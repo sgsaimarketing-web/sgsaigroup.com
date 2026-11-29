@@ -143,15 +143,21 @@ test('injectPrerenderedRootHtml populates #root and syncs title and description 
   const rendered = injectPrerenderedRootHtml(SAMPLE_INDEX_TEMPLATE, DEFAULT_CRAWLER_SITE_DATA);
 
   assert.ok(rendered.includes('<div id="root">\n<div data-sgs-prerender="true"'));
-  assert.ok(rendered.includes('<title>SGS AI Group | Creative Intelligence × AI Engineering</title>'));
+  assert.ok(rendered.includes('<title>SGS AI Marketing Malaysia | SGS AI Group</title>'));
+  assert.ok(
+    rendered.includes(
+      'content="SGS AI Marketing is a Malaysia-based creative and digital solutions agency specialising in brand strategy, AI video production, digital marketing and business automation."'
+    )
+  );
   assert.ok(rendered.includes('<script type="module" src="/assets/index-test.js"></script>'));
   assert.ok(rendered.includes('WE BUILD WHAT MOVES BUSINESS FORWARD.'));
+  assert.ok(rendered.includes('operating under SGS AI Group'));
 });
 
 test('renderLlmsMarkdown produces valid Markdown summary with all major sections and canonical URLs', () => {
   const md = renderLlmsMarkdown(DEFAULT_CRAWLER_SITE_DATA);
 
-  assert.ok(md.startsWith('# SGS AI Group\n'));
+  assert.ok(md.startsWith('# SGS AI Group (SGS AI Marketing)\n'));
   assert.ok(md.includes('https://sgsaigroup.com/'));
   assert.ok(md.includes('## WHO WE ARE'));
   assert.ok(md.includes('## INDUSTRIES WE SERVE'));

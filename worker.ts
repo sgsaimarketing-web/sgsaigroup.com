@@ -190,11 +190,15 @@ function buildResponse(
   status: number,
   contentType: string,
   cacheControl: string,
-  method: string
+  method: string,
+  noIndex = false
 ): Response {
   const headers = new Headers(SECURITY_HEADERS);
   headers.set('Content-Type', contentType);
   headers.set('Cache-Control', cacheControl);
+  if (noIndex) {
+    headers.set('X-Robots-Tag', 'noindex, nofollow');
+  }
   return new Response(method === 'HEAD' ? null : body, { status, headers });
 }
 
@@ -214,7 +218,12 @@ export default {
       return env.ASSETS.fetch(request);
     }
 
-    const edgeCache = getDefaultEdgeCache();
+    const isCmsAdminUrl =
+      url.searchParams.has('edit') ||
+      url.searchParams.has('editor') ||
+      url.searchParams.has('cms');
+
+    const edgeCache = !isCmsAdminUrl ? getDefaultEdgeCache() : null;
     const cacheKeyUrl = new URL(url.origin + (pathname === '/index.html' ? '/' : pathname));
     const cacheKey = new Request(cacheKeyUrl.toString(), { method: 'GET' });
 
@@ -238,8 +247,9 @@ export default {
         renderedHtml,
         200,
         'text/html; charset=utf-8',
-        'public, max-age=60, stale-while-revalidate=300',
-        method
+        isCmsAdminUrl ? 'private, no-store' : 'public, max-age=60, stale-while-revalidate=300',
+        method,
+        isCmsAdminUrl
       );
     } else if (pathname === '/llms.txt') {
       const { siteData } = await loadLiveSiteContent(env, url.origin);

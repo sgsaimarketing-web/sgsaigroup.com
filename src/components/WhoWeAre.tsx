@@ -85,6 +85,9 @@ export const WhoWeAre: React.FC = () => {
                 <p className="font-display text-xs font-bold uppercase tracking-[0.2em] text-[#101318]">
                   {whoWeAre.baseline}
                 </p>
+                <p className="mt-2 text-xs text-[#64748B] leading-relaxed">
+                  {siteData.config.marketingBrandName} operates in Malaysia as the creative and digital marketing agency division of {siteData.config.brandName} — strategy-led, human-led, and AI-powered.
+                </p>
               </div>
             </div>
 

@@ -293,7 +293,7 @@ export const WHO_WE_ARE_CONTENT: WhoWeAreContent = {
   "eyebrow": "WHO WE ARE",
   "headlineMain": "Creative by instinct.",
   "headlineAccent": "Intelligent by design.",
-  "description": "SGS AI Group is a Malaysia-based creative intelligence and AI engineering partner, with SGS AI Marketing driving commercial growth across Malaysia and Singapore. One team connecting market demand directly to automated execution.",
+  "description": "SGS AI Marketing is the Malaysia-based creative and digital solutions agency operating under SGS AI Group—strategy-led, human-led, and AI-powered. Together, our team unites brand strategy, AI video production, digital marketing, and business automation across Malaysia and Singapore.",
   "baseline": "— CREATE. CONNECT. ENGINEER.",
   "cards": [
     {
@@ -906,6 +906,6 @@ export const CONTACT_CONTENT: ContactContent = {
   "cardTitle": "Start a conversation",
   "cardIntro": "Skip slow agency retainers. Send your brief below or reach TK directly on WhatsApp or email to align on scope, ROI, and launch timeline.",
   "successMessage": "Your structured project brief is ready. Choose WhatsApp or Email below to send it directly to our leadership team—typical response within 2–4 business hours.",
-  "footerTagline": "Creative intelligence, commercial production, and custom AI engineering—built to move Malaysia and Singapore businesses forward.",
+  "footerTagline": "SGS AI Marketing is the Malaysia-based creative and digital solutions agency of SGS AI Group—strategy-led, human-led, and AI-powered across brand strategy, AI video production, digital marketing, and business automation.",
   "footerPrivacy": "Details you share by email or phone are used only to respond to your enquiry."
 };

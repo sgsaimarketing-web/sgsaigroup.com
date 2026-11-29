@@ -12,6 +12,9 @@ import {
 } from '../data/siteContent.ts';
 
 export const CANONICAL_ORIGIN = 'https://sgsaigroup.com';
+export const SEO_PAGE_TITLE = 'SGS AI Marketing Malaysia | SGS AI Group';
+export const SEO_META_DESCRIPTION =
+  'SGS AI Marketing is a Malaysia-based creative and digital solutions agency specialising in brand strategy, AI video production, digital marketing and business automation.';
 const DEFAULT_SITEMAP_LASTMOD = '2026-11-26';
 
 export const DEFAULT_CRAWLER_SITE_DATA: SiteData = {
@@ -488,7 +491,8 @@ export function renderCrawlerSemanticHtml(data: SiteData): string {
             <p class="text-xs font-semibold uppercase tracking-[0.2em] text-blue-600 mb-3">${escapeHtml(data.whoWeAre.num)} · ${escapeHtml(data.whoWeAre.eyebrow)}</p>
             <h2 class="text-3xl md:text-5xl font-extrabold tracking-tight mb-4">${escapeHtml(data.whoWeAre.headlineMain)} <span class="text-blue-600">${escapeHtml(data.whoWeAre.headlineAccent)}</span></h2>
             <p class="text-lg text-slate-600 max-w-3xl mb-3 leading-relaxed">${escapeHtml(data.whoWeAre.description)}</p>
-            <p class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 mb-10">${escapeHtml(data.whoWeAre.baseline)}</p>
+            <p class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 mb-2">${escapeHtml(data.whoWeAre.baseline)}</p>
+            <p class="text-xs text-slate-600 mb-10">${escapeHtml(data.config.marketingBrandName)} operates in Malaysia as the creative and digital marketing agency division of ${escapeHtml(data.config.brandName)} — strategy-led, human-led, and AI-powered.</p>
             <div class="grid md:grid-cols-3 gap-6">
           ${whoCardsHtml}
             </div>
@@ -554,7 +558,7 @@ export function renderCrawlerSemanticHtml(data: SiteData): string {
       <footer class="border-t border-white/10 bg-[#0B0E14] text-slate-300 px-6 py-10">
         <div class="mx-auto max-w-7xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div>
-            <p class="font-bold text-white">${escapeHtml(data.config.brandName)} · ${escapeHtml(data.config.marketingBrandName)}</p>
+            <p class="font-bold text-white">${escapeHtml(data.config.marketingBrandName)} — Malaysia creative, digital marketing &amp; AI solutions agency operating under ${escapeHtml(data.config.brandName)}.</p>
             <p class="text-xs text-slate-400 mt-1">${escapeHtml(data.config.philosophy)} — ${escapeHtml(data.contact.footerTagline)}</p>
             <p class="text-xs text-slate-500 mt-1">${escapeHtml(data.contact.footerPrivacy)}</p>
           </div>
@@ -569,12 +573,12 @@ export function renderCrawlerSemanticHtml(data: SiteData): string {
 
 /**
  * Injects pre-rendered semantic HTML into the Vite `index.html` `#root` mount point
- * while syncing `<title>` and meta descriptions to match live CMS content.
+ * while preserving aligned SEO title and meta description tags.
  */
 export function injectPrerenderedRootHtml(templateHtml: string, data: SiteData): string {
   const semanticHtml = renderCrawlerSemanticHtml(data);
-  const titleText = escapeHtml(`${data.config.brandName} | ${data.config.positioning}`);
-  const descriptionText = escapeHtml(data.hero.supportParagraph);
+  const titleText = escapeHtml(SEO_PAGE_TITLE);
+  const descriptionText = escapeHtml(SEO_META_DESCRIPTION);
 
   let output = templateHtml;
 
@@ -616,14 +620,15 @@ export function renderLlmsMarkdown(data: SiteData): string {
   const headline = data.hero.headlineLines.join(' ');
   const whatsappUrl = buildWhatsAppUrl(data.config.phoneTK);
 
-  lines.push(`# ${data.config.brandName}`);
+  lines.push(`# ${data.config.brandName} (${data.config.marketingBrandName})`);
   lines.push('');
   lines.push(
-    `> ${data.config.philosophy} ${data.config.positioning}. ${data.hero.supportParagraph}`
+    `> Strategy-led. Human-led. AI-powered. ${SEO_META_DESCRIPTION}`
   );
   lines.push('');
   lines.push(`- Official Website: ${CANONICAL_ORIGIN}/`);
-  lines.push(`- Marketing Division: ${data.config.marketingBrandName}`);
+  lines.push(`- Umbrella Brand: ${data.config.brandName}`);
+  lines.push(`- Malaysia Operating Brand: ${data.config.marketingBrandName}`);
   lines.push(`- Service Regions: ${data.config.regions}`);
   lines.push(`- Sitemap: ${CANONICAL_ORIGIN}/sitemap.xml`);
   lines.push('');

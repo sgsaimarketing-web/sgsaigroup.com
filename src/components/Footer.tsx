@@ -123,8 +123,8 @@ export const Footer: React.FC = () => {
             <p className="text-xs uppercase tracking-[0.16em] text-[#2563EB] font-bold">
               {config.philosophy}
             </p>
-            <p className="mt-1 text-xs text-[#94A3B8]">
-              {config.brandName} · {config.marketingBrandName}
+            <p className="mt-1.5 text-xs text-[#94A3B8] leading-relaxed">
+              {config.marketingBrandName} — Malaysia creative, digital marketing &amp; AI solutions agency operating under {config.brandName}.
             </p>
           </div>
         </div>

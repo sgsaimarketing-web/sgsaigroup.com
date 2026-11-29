@@ -1,4 +1,7 @@
 User-agent: *
 Allow: /
+Disallow: /*?edit=
+Disallow: /*?editor=
+Disallow: /*?cms=
 
 Sitemap: https://sgsaigroup.com/sitemap.xml
