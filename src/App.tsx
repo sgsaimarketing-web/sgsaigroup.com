@@ -19,8 +19,11 @@ import { Contact } from './components/Contact.tsx';
 import { Footer } from './components/Footer.tsx';
 import { ProjectModal } from './components/ProjectModal.tsx';
 import { ShowreelModal } from './components/ShowreelModal.tsx';
+import { ConsentBanner } from './components/ConsentBanner.tsx';
 import { ContentProvider, useSiteContent } from './context/ContentContext.tsx';
-import { CaseStudy } from './data/siteContent.ts';
+import { CaseStudy, SEO_SETTINGS } from './data/siteContent.ts';
+import { buildStructuredDataGraph, serializeJsonLd } from './utils/crawlerRenderer.ts';
+import { initializeAnalyticsTags, trackConversionEvent } from './utils/analytics.ts';
 
 const EditorToolbar = lazy(() =>
   import('./components/editor/EditorToolbar.tsx').then((m) => ({ default: m.EditorToolbar }))
@@ -56,6 +59,10 @@ function WebsiteContent() {
   };
 
   const handleNavigateToContact = (objective?: string) => {
+    trackConversionEvent('consultation_cta_click', {
+      placement: objective ? 'expertise_scope' : 'page_cta',
+      service_category: objective || 'General Inquiry',
+    });
     if (objective) {
       setPreselectedObjective(objective);
     }
@@ -64,6 +71,37 @@ function WebsiteContent() {
       target.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   };
+
+  useEffect(() => {
+    initializeAnalyticsTags(siteData.analytics);
+  }, [siteData.analytics]);
+
+  useEffect(() => {
+    const title = siteData.seo?.title?.trim() || SEO_SETTINGS.title;
+    const description = siteData.seo?.description?.trim() || SEO_SETTINGS.description;
+    document.title = title;
+
+    const setMeta = (selector: string, content: string) => {
+      const el = document.querySelector(selector);
+      if (el && content) {
+        el.setAttribute('content', content);
+      }
+    };
+    setMeta('meta[name="description"]', description);
+    setMeta('meta[property="og:title"]', title);
+    setMeta('meta[property="og:description"]', description);
+    setMeta('meta[name="twitter:title"]', title);
+    setMeta('meta[name="twitter:description"]', description);
+    if (siteData.seo?.ogImage) {
+      setMeta('meta[property="og:image"]', siteData.seo.ogImage);
+      setMeta('meta[name="twitter:image"]', siteData.seo.ogImage);
+    }
+
+    const ldScript = document.querySelector('script[type="application/ld+json"]');
+    if (ldScript) {
+      ldScript.textContent = serializeJsonLd(buildStructuredDataGraph(siteData));
+    }
+  }, [siteData]);
 
   useEffect(() => {
     const revealElements = Array.from(document.querySelectorAll('.reveal')) as HTMLElement[];
@@ -166,7 +204,10 @@ function WebsiteContent() {
         <main id="main-content">
           {/* 01 — Hero: Cinematic NIRA AI World Widescreen Teaser & Headlines */}
           <Hero
-            onOpenShowreel={() => setShowShowreel(true)}
+            onOpenShowreel={() => {
+              trackConversionEvent('showreel_play', { placement: 'hero_cta' });
+              setShowShowreel(true);
+            }}
             shouldPauseBackground={Boolean(showShowreel || selectedProject)}
           />
 
@@ -186,7 +227,13 @@ function WebsiteContent() {
           <SelectedWork
             activeCategory={activeWorkCategory}
             onCategoryChange={setActiveWorkCategory}
-            onSelectProject={(project) => setSelectedProject(project)}
+            onSelectProject={(project) => {
+              trackConversionEvent('case_study_view', {
+                project_id: project.id,
+                category_id: project.categoryId,
+              });
+              setSelectedProject(project);
+            }}
             shouldPauseVideos={Boolean(selectedProject || showShowreel)}
           />
 
@@ -241,6 +288,8 @@ function WebsiteContent() {
           </button>
         </aside>
       )}
+      {/* Privacy-first Analytics Consent Bar (only shown if tracking tags are configured) */}
+      <ConsentBanner />
     </div>
   );
 }

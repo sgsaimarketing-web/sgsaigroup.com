@@ -4,6 +4,7 @@ import { useSiteContent } from '../context/ContentContext.tsx';
 import { EditableBlock } from './editor/EditableBlock.tsx';
 import { useEffectiveDevice } from '../hooks/useEffectiveDevice.ts';
 import { getSectionPaddingClass, resolveSectionLayoutForDevice } from '../utils/responsiveMedia.ts';
+import { trackConversionEvent } from '../utils/analytics.ts';
 
 interface ContactProps {
   preselectedObjective?: string;
@@ -122,6 +123,10 @@ export const Contact: React.FC<ContactProps> = ({ preselectedObjective }) => {
     submitTimerRef.current = setTimeout(() => {
       setLoading(false);
       setSubmitted(true);
+      trackConversionEvent('contact_brief_prepared', {
+        service_category: formData.service,
+        placement: 'contact_form',
+      });
     }, 220);
   };
 
@@ -193,6 +198,13 @@ export const Contact: React.FC<ContactProps> = ({ preselectedObjective }) => {
                     {item.href ? (
                       <a
                         href={item.href}
+                        onClick={() => {
+                          if (item.href?.startsWith('mailto:')) {
+                            trackConversionEvent('email_enquiry_click', { placement: 'contact_directory' });
+                          } else if (item.href?.startsWith('tel:')) {
+                            trackConversionEvent('consultation_cta_click', { placement: 'contact_phone_link' });
+                          }
+                        }}
                         className={`font-display ${
                           device === 'mobile' ? 'text-lg' : 'text-xl'
                         } font-bold text-[#101318] hover:text-[#2563EB] transition-colors inline-block py-1 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#2563EB] rounded-sm break-all`}
@@ -263,6 +275,12 @@ export const Contact: React.FC<ContactProps> = ({ preselectedObjective }) => {
                       href={generateWhatsAppUrl()}
                       target="_blank"
                       rel="noopener noreferrer"
+                      onClick={() =>
+                        trackConversionEvent('whatsapp_enquiry_click', {
+                          placement: 'contact_brief_handoff',
+                          service_category: formData.service,
+                        })
+                      }
                       className="w-full flex items-center justify-center gap-2 rounded-full bg-[#16A34A] hover:bg-[#15803D] px-5 py-3 min-h-[46px] text-xs font-bold uppercase tracking-wider text-white shadow-md transition-all cursor-pointer"
                     >
                       <MessageSquare className="size-4" />
@@ -272,6 +290,12 @@ export const Contact: React.FC<ContactProps> = ({ preselectedObjective }) => {
 
                     <a
                       href={generateMailtoUrl()}
+                      onClick={() =>
+                        trackConversionEvent('email_enquiry_click', {
+                          placement: 'contact_brief_handoff',
+                          service_category: formData.service,
+                        })
+                      }
                       className="w-full flex items-center justify-center gap-2 rounded-full bg-white hover:bg-emerald-50 border border-emerald-300 px-5 py-3 min-h-[46px] text-xs font-bold uppercase tracking-wider text-emerald-900 shadow-sm transition-all cursor-pointer"
                     >
                       <Mail className="size-4 text-emerald-700" />

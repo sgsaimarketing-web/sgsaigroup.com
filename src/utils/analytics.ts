@@ -1,0 +1,290 @@
+import type { AnalyticsConfig } from '../data/siteContent.ts';
+
+export type ConsentChoice = 'granted' | 'denied';
+
+export interface AttributionParams {
+  utm_source?: string;
+  utm_medium?: string;
+  utm_campaign?: string;
+  utm_term?: string;
+  utm_content?: string;
+  gclid?: string;
+  fbclid?: string;
+  ttclid?: string;
+  landing_path?: string;
+}
+
+const ATTRIBUTION_STORAGE_KEY = 'sgs_utm_attribution_v1';
+const CONSENT_STORAGE_KEY = 'sgs_analytics_consent_v1';
+
+const UTM_KEYS: Array<keyof AttributionParams> = [
+  'utm_source',
+  'utm_medium',
+  'utm_campaign',
+  'utm_term',
+  'utm_content',
+  'gclid',
+  'fbclid',
+  'ttclid',
+];
+
+declare global {
+  interface Window {
+    dataLayer?: unknown[];
+    gtag?: (...args: unknown[]) => void;
+  }
+}
+
+const recentEvents = new Map<string, number>();
+let initializedTagSignature = '';
+let activeConfigSnapshot: AnalyticsConfig = {};
+
+export function isValidGa4Id(val?: string): boolean {
+  return typeof val === 'string' && /^G-[A-Z0-9]{6,14}$/i.test(val.trim());
+}
+
+export function isValidGtmId(val?: string): boolean {
+  return typeof val === 'string' && /^GTM-[A-Z0-9]{5,12}$/i.test(val.trim());
+}
+
+export function isValidGoogleAdsId(val?: string): boolean {
+  return typeof val === 'string' && /^AW-[0-9]{6,14}$/i.test(val.trim());
+}
+
+export function hasConfiguredTrackingTags(config?: AnalyticsConfig): boolean {
+  if (!config) return false;
+  return (
+    isValidGa4Id(config.ga4MeasurementId) ||
+    isValidGtmId(config.gtmContainerId) ||
+    isValidGoogleAdsId(config.googleAdsId)
+  );
+}
+
+/**
+ * Captures UTM parameters and ad click IDs into sessionStorage without storing any PII.
+ */
+export function captureAttributionFromUrl(): AttributionParams {
+  if (typeof window === 'undefined') return {};
+
+  let existing: AttributionParams = {};
+  try {
+    const raw = window.sessionStorage.getItem(ATTRIBUTION_STORAGE_KEY);
+    if (raw) {
+      existing = JSON.parse(raw) as AttributionParams;
+    }
+  } catch {
+    existing = {};
+  }
+
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const next: AttributionParams = { ...existing };
+    let updated = false;
+
+    for (const key of UTM_KEYS) {
+      const val = params.get(key)?.trim();
+      if (val && val.length <= 120) {
+        next[key] = val;
+        updated = true;
+      }
+    }
+
+    if (!next.landing_path) {
+      next.landing_path = window.location.pathname || '/';
+      updated = true;
+    }
+
+    if (updated) {
+      window.sessionStorage.setItem(ATTRIBUTION_STORAGE_KEY, JSON.stringify(next));
+    }
+    return next;
+  } catch {
+    return existing;
+  }
+}
+
+export function getStoredAttribution(): AttributionParams {
+  if (typeof window === 'undefined') return {};
+  try {
+    const raw = window.sessionStorage.getItem(ATTRIBUTION_STORAGE_KEY);
+    return raw ? (JSON.parse(raw) as AttributionParams) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function getStoredConsent(): ConsentChoice | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(CONSENT_STORAGE_KEY);
+    if (raw === 'granted' || raw === 'denied') return raw;
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
+function ensureGtagStub(): void {
+  if (typeof window === 'undefined') return;
+  window.dataLayer = window.dataLayer || [];
+  if (typeof window.gtag !== 'function') {
+    window.gtag = function gtagProxy(...args: unknown[]) {
+      window.dataLayer?.push(args);
+    };
+  }
+}
+
+export function updateConsentState(choice: ConsentChoice): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(CONSENT_STORAGE_KEY, choice);
+  } catch {
+    // ignore
+  }
+
+  ensureGtagStub();
+  window.gtag?.('consent', 'update', {
+    analytics_storage: choice,
+    ad_storage: choice,
+    ad_user_data: choice,
+    ad_personalization: choice,
+  });
+
+  if (choice === 'granted' && hasConfiguredTrackingTags(activeConfigSnapshot)) {
+    initializeAnalyticsTags(activeConfigSnapshot);
+  }
+}
+
+function appendScriptOnce(id: string, src: string): void {
+  if (typeof document === 'undefined') return;
+  if (document.getElementById(id)) return;
+  const script = document.createElement('script');
+  script.id = id;
+  script.async = true;
+  script.src = src;
+  document.head.appendChild(script);
+}
+
+/**
+ * Lazily initializes Google Tag Manager / GA4 / Google Ads tags only when configured
+ * and aligned with Google Consent Mode v2.
+ */
+export function initializeAnalyticsTags(config?: AnalyticsConfig): void {
+  if (typeof window === 'undefined' || !config) return;
+  activeConfigSnapshot = config;
+  captureAttributionFromUrl();
+
+  if (!hasConfiguredTrackingTags(config)) return;
+
+  const consentRequired = config.consentBannerEnabled !== false;
+  const storedConsent = getStoredConsent();
+  const effectiveConsent: ConsentChoice = consentRequired
+    ? storedConsent || 'denied'
+    : 'granted';
+
+  ensureGtagStub();
+  window.gtag?.('consent', 'default', {
+    analytics_storage: effectiveConsent,
+    ad_storage: effectiveConsent,
+    ad_user_data: effectiveConsent,
+    ad_personalization: effectiveConsent,
+  });
+
+  const ga4Id = isValidGa4Id(config.ga4MeasurementId) ? config.ga4MeasurementId!.trim() : '';
+  const adsId = isValidGoogleAdsId(config.googleAdsId) ? config.googleAdsId!.trim() : '';
+  const gtmId = isValidGtmId(config.gtmContainerId) ? config.gtmContainerId!.trim() : '';
+
+  const signature = `${ga4Id}|${adsId}|${gtmId}|${effectiveConsent}`;
+  if (signature === initializedTagSignature) return;
+  initializedTagSignature = signature;
+
+  // Respect explicit denial or unconsented mode when consent banner is enabled
+  if (consentRequired && effectiveConsent !== 'granted') {
+    return;
+  }
+
+  if (gtmId) {
+    window.dataLayer?.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
+    appendScriptOnce(
+      'sgs-gtm-script',
+      `https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(gtmId)}`
+    );
+  }
+
+  const primaryGtagId = ga4Id || adsId;
+  if (primaryGtagId) {
+    window.gtag?.('js', new Date());
+    appendScriptOnce(
+      'sgs-gtag-script',
+      `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(primaryGtagId)}`
+    );
+    if (ga4Id) {
+      window.gtag?.('config', ga4Id, { send_page_view: true });
+    }
+    if (adsId) {
+      window.gtag?.('config', adsId);
+    }
+  }
+}
+
+export type ConversionEventName =
+  | 'consultation_cta_click'
+  | 'contact_brief_prepared'
+  | 'whatsapp_enquiry_click'
+  | 'email_enquiry_click'
+  | 'showreel_play'
+  | 'case_study_view';
+
+/**
+ * Tracks a deduplicated, strictly non-PII conversion or engagement event to dataLayer / GA4 / Ads.
+ */
+export function trackConversionEvent(
+  eventName: ConversionEventName,
+  params: Record<string, string | number | boolean> = {}
+): void {
+  if (typeof window === 'undefined') return;
+
+  const dedupeKey = `${eventName}:${params.placement || params.project_id || params.service_category || 'global'}`;
+  const now = Date.now();
+  const prev = recentEvents.get(dedupeKey);
+  if (prev && now - prev < 1500) {
+    return;
+  }
+  recentEvents.set(dedupeKey, now);
+
+  const attribution = getStoredAttribution();
+  const safePayload: Record<string, string | number | boolean> = {
+    ...params,
+    ...Object.fromEntries(
+      Object.entries(attribution).filter(([, v]) => typeof v === 'string' && v.length > 0)
+    ),
+  };
+
+  if (!hasConfiguredTrackingTags(activeConfigSnapshot)) {
+    return;
+  }
+
+  const consentRequired = activeConfigSnapshot.consentBannerEnabled !== false;
+  if (consentRequired && getStoredConsent() !== 'granted') {
+    return;
+  }
+
+  ensureGtagStub();
+  window.dataLayer?.push({ event: eventName, ...safePayload });
+  window.gtag?.('event', eventName, safePayload);
+
+  const isLeadConversion =
+    eventName === 'contact_brief_prepared' ||
+    eventName === 'whatsapp_enquiry_click' ||
+    eventName === 'email_enquiry_click';
+
+  if (
+    isLeadConversion &&
+    isValidGoogleAdsId(activeConfigSnapshot.googleAdsId) &&
+    activeConfigSnapshot.googleAdsConversionLabel?.trim()
+  ) {
+    window.gtag?.('event', 'conversion', {
+      send_to: `${activeConfigSnapshot.googleAdsId!.trim()}/${activeConfigSnapshot.googleAdsConversionLabel.trim()}`,
+    });
+  }
+}

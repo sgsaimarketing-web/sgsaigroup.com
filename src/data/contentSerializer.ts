@@ -8,6 +8,9 @@ import type {
   WorkCategory,
   CaseStudy,
   ContactContent,
+  SeoSettings,
+  SocialProfiles,
+  AnalyticsConfig,
 } from './siteContent.ts';
 
 export interface SiteData {
@@ -20,6 +23,9 @@ export interface SiteData {
   workCategories: WorkCategory[];
   caseStudies: CaseStudy[];
   contact: ContactContent;
+  seo?: SeoSettings;
+  social?: SocialProfiles;
+  analytics?: AnalyticsConfig;
 }
 
 /**
@@ -232,6 +238,38 @@ export interface ContactContent {
   successMessage?: string;
   responsiveLayout?: ResponsiveSectionOverrides;
 }
+
+export interface SeoSettings {
+  title: string;
+  description: string;
+  ogImage: string;
+  legalName?: string;
+  googleSiteVerification?: string;
+  bingSiteVerification?: string;
+}
+
+export interface SocialProfiles {
+  tiktok?: string;
+  facebook?: string;
+  instagram?: string;
+  linkedin?: string;
+  youtube?: string;
+}
+
+export interface AnalyticsConfig {
+  ga4MeasurementId?: string;
+  gtmContainerId?: string;
+  googleAdsId?: string;
+  googleAdsConversionLabel?: string;
+  indexNowKey?: string;
+  consentBannerEnabled?: boolean;
+}
+
+export const SEO_SETTINGS: SeoSettings = ${JSON.stringify(data.seo || {}, null, 2)};
+
+export const SOCIAL_PROFILES: SocialProfiles = ${JSON.stringify(data.social || {}, null, 2)};
+
+export const ANALYTICS_CONFIG: AnalyticsConfig = ${JSON.stringify(data.analytics || {}, null, 2)};
 
 export const SITE_CONFIG: SiteConfig = ${JSON.stringify(data.config, null, 2)};
 

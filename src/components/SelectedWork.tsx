@@ -350,7 +350,7 @@ export const SelectedWork: React.FC<SelectedWorkProps> = ({
                     ) : (
                       <img
                         src={getCardPoster(project)}
-                        alt={project.title}
+                        alt={`${project.title} — ${project.categoryLabel} (${project.sector}) by ${siteData.config.marketingBrandName}`}
                         loading="lazy"
                         decoding="async"
                         width={540}

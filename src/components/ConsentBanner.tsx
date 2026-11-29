@@ -1,0 +1,76 @@
+import React, { useState, useEffect } from 'react';
+import { Shield, X } from 'lucide-react';
+import { useSiteContent } from '../context/ContentContext.tsx';
+import {
+  getStoredConsent,
+  hasConfiguredTrackingTags,
+  updateConsentState,
+} from '../utils/analytics.ts';
+
+export const ConsentBanner: React.FC = () => {
+  const { siteData, isEditorOpen } = useSiteContent();
+  const analytics = siteData.analytics;
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    if (!analytics || analytics.consentBannerEnabled === false) {
+      setVisible(false);
+      return;
+    }
+    if (!hasConfiguredTrackingTags(analytics)) {
+      setVisible(false);
+      return;
+    }
+    const choice = getStoredConsent();
+    setVisible(choice === null);
+  }, [analytics]);
+
+  if (!visible || isEditorOpen) return null;
+
+  const handleDecision = (choice: 'granted' | 'denied') => {
+    updateConsentState(choice);
+    setVisible(false);
+  };
+
+  return (
+    <aside
+      role="region"
+      aria-label="Cookie and analytics privacy preferences"
+      className="fixed bottom-4 left-4 z-[95] max-w-sm rounded-xl border border-white/15 bg-[#101318]/95 p-4 text-xs text-white shadow-2xl backdrop-blur-md"
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex items-center gap-2 font-display font-bold text-white">
+          <Shield className="size-4 text-[#38BDF8] shrink-0" />
+          <span>Privacy &amp; Analytics</span>
+        </div>
+        <button
+          type="button"
+          onClick={() => handleDecision('denied')}
+          aria-label="Decline optional analytics"
+          className="text-white/50 hover:text-white transition cursor-pointer"
+        >
+          <X className="size-3.5" />
+        </button>
+      </div>
+      <p className="mt-2 text-[11px] leading-relaxed text-[#CBD5E1]">
+        We use privacy-safe analytics to measure website performance and enquiry channels. No personal form inputs are shared in analytics events.
+      </p>
+      <div className="mt-3 flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => handleDecision('granted')}
+          className="rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] px-3.5 py-1.5 text-[11px] font-bold text-white transition cursor-pointer"
+        >
+          Accept Analytics
+        </button>
+        <button
+          type="button"
+          onClick={() => handleDecision('denied')}
+          className="rounded-full border border-white/20 hover:border-white/40 px-3.5 py-1.5 text-[11px] font-semibold text-[#CBD5E1] hover:text-white transition cursor-pointer"
+        >
+          Essential Only
+        </button>
+      </div>
+    </aside>
+  );
+};

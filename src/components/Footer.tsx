@@ -3,6 +3,7 @@ import { useSiteContent } from '../context/ContentContext.tsx';
 import { Lock, Sliders } from 'lucide-react';
 import { useEffectiveDevice } from '../hooks/useEffectiveDevice.ts';
 import { useFocusTrap } from '../hooks/useFocusTrap.ts';
+import { trackConversionEvent } from '../utils/analytics.ts';
 
 export const Footer: React.FC = () => {
   const {
@@ -23,6 +24,13 @@ export const Footer: React.FC = () => {
   const config = siteData.config;
   const navLinks = siteData.navLinks;
   const contact = siteData.contact;
+  const verifiedSocialLinks = [
+    { label: 'TikTok', url: siteData.social?.tiktok },
+    { label: 'Facebook', url: siteData.social?.facebook },
+    { label: 'Instagram', url: siteData.social?.instagram },
+    { label: 'LinkedIn', url: siteData.social?.linkedin },
+    { label: 'YouTube', url: siteData.social?.youtube },
+  ].filter((item): item is { label: string; url: string } => Boolean(item.url && item.url.startsWith('https://')));
 
   const [email, setEmail] = useState('');
   const [passcode, setPasscode] = useState('');
@@ -158,6 +166,7 @@ export const Footer: React.FC = () => {
           </p>
           <a
             href={`mailto:${config.email}`}
+            onClick={() => trackConversionEvent('email_enquiry_click', { placement: 'footer' })}
             className="text-white hover:text-[#2563EB] transition-colors block font-semibold break-all"
           >
             {config.email}
@@ -168,6 +177,21 @@ export const Footer: React.FC = () => {
           <p className="text-xs text-[#94A3B8] pt-2">
             TK: {config.phoneTK}
           </p>
+          {verifiedSocialLinks.length > 0 && (
+            <div className="pt-3 flex flex-wrap gap-x-4 gap-y-1.5" aria-label="Official Social Channels">
+              {verifiedSocialLinks.map((item) => (
+                <a
+                  key={item.label}
+                  href={item.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs font-medium text-[#94A3B8] hover:text-white transition-colors"
+                >
+                  {item.label}
+                </a>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 

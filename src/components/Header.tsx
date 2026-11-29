@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { ArrowRight, Menu, X } from 'lucide-react';
 import { useSiteContent } from '../context/ContentContext.tsx';
 import { useEffectiveDevice } from '../hooks/useEffectiveDevice.ts';
+import { trackConversionEvent } from '../utils/analytics.ts';
 
 export const Header: React.FC = () => {
   const { siteData, isAuthorized, isEditorOpen, previewDevice } = useSiteContent();
@@ -151,6 +152,7 @@ export const Header: React.FC = () => {
           <div className="flex items-center gap-4 shrink-0">
             <a
               href="#contact"
+              onClick={() => trackConversionEvent('consultation_cta_click', { placement: 'header' })}
               className={`group relative inline-flex items-center justify-center gap-2 rounded-full bg-[#2563EB] ${
                 device === 'tablet' ? 'px-4 py-2 text-[11px]' : 'px-5 py-2.5 text-xs'
               } font-bold uppercase tracking-wider text-white shadow-lg shadow-[#2563EB]/25 transition-all duration-300 hover:bg-[#1D4ED8] hover:shadow-[0_0_24px_rgba(37,99,235,0.4)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] whitespace-nowrap`}
@@ -209,7 +211,10 @@ export const Header: React.FC = () => {
             <div className="pt-6 border-t border-white/10 mt-3">
               <a
                 href="#contact"
-                onClick={handleNavClick}
+                onClick={() => {
+                  trackConversionEvent('consultation_cta_click', { placement: 'mobile_header' });
+                  handleNavClick();
+                }}
                 className="flex w-full items-center justify-center gap-2 rounded-full bg-[#2563EB] px-5 py-3.5 min-h-[46px] text-xs font-bold uppercase tracking-wider text-white hover:bg-[#1D4ED8] transition-colors shadow-lg shadow-[#2563EB]/25"
               >
                 <span>Let's Talk</span>

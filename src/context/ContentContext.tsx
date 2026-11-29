@@ -9,6 +9,9 @@ import {
   WORK_CATEGORIES,
   CASE_STUDIES,
   CONTACT_CONTENT,
+  SEO_SETTINGS,
+  SOCIAL_PROFILES,
+  ANALYTICS_CONFIG,
   SiteConfig,
   HeroContent,
   WhoWeAreContent,
@@ -17,6 +20,9 @@ import {
   WorkCategory,
   CaseStudy,
   ContactContent,
+  SeoSettings,
+  SocialProfiles,
+  AnalyticsConfig,
 } from '../data/siteContent.ts';
 import { SiteData, generateSiteContentTs } from '../data/contentSerializer.ts';
 import {
@@ -50,6 +56,9 @@ export const DEFAULT_SITE_DATA: SiteData = {
   workCategories: WORK_CATEGORIES,
   caseStudies: CASE_STUDIES,
   contact: CONTACT_CONTENT,
+  seo: SEO_SETTINGS,
+  social: SOCIAL_PROFILES,
+  analytics: ANALYTICS_CONFIG,
 };
 
 const DEFAULT_SITE_DATA_JSON = JSON.stringify(DEFAULT_SITE_DATA);
@@ -144,6 +153,9 @@ function hydrateSiteData(
     industries: { ...DEFAULT_SITE_DATA.industries, ...(incoming.industries || {}) },
     expertise: { ...DEFAULT_SITE_DATA.expertise, ...(incoming.expertise || {}) },
     contact: { ...DEFAULT_SITE_DATA.contact, ...(incoming.contact || {}) },
+    seo: { ...SEO_SETTINGS, ...(incoming.seo || {}) },
+    social: { ...SOCIAL_PROFILES, ...(incoming.social || {}) },
+    analytics: { ...ANALYTICS_CONFIG, ...(incoming.analytics || {}) },
     workCategories: incoming.workCategories || DEFAULT_SITE_DATA.workCategories,
     caseStudies: sanitizeCaseStudies(
       incoming.caseStudies || DEFAULT_SITE_DATA.caseStudies,
@@ -192,6 +204,7 @@ export type EditorTab =
   | 'expertise'
   | 'work'
   | 'contact'
+  | 'growth'
   | 'config'
   | 'media'
   | 'export';
@@ -250,6 +263,9 @@ interface ContentContextType {
   deleteCaseStudy: (id: string) => void;
   duplicateCaseStudy: (id: string) => void;
   updateContact: (patch: Partial<ContactContent>) => void;
+  updateSeo: (patch: Partial<SeoSettings>) => void;
+  updateSocial: (patch: Partial<SocialProfiles>) => void;
+  updateAnalytics: (patch: Partial<AnalyticsConfig>) => void;
   // History & Storage
   undo: () => void;
   redo: () => void;
@@ -1171,6 +1187,30 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
     [pushState]
   );
 
+  const updateSeo = useCallback(
+    (patch: Partial<SeoSettings>) => {
+      const curr = latestSiteDataRef.current;
+      pushState({ ...curr, seo: { ...SEO_SETTINGS, ...(curr.seo || {}), ...patch } });
+    },
+    [pushState]
+  );
+
+  const updateSocial = useCallback(
+    (patch: Partial<SocialProfiles>) => {
+      const curr = latestSiteDataRef.current;
+      pushState({ ...curr, social: { ...SOCIAL_PROFILES, ...(curr.social || {}), ...patch } });
+    },
+    [pushState]
+  );
+
+  const updateAnalytics = useCallback(
+    (patch: Partial<AnalyticsConfig>) => {
+      const curr = latestSiteDataRef.current;
+      pushState({ ...curr, analytics: { ...ANALYTICS_CONFIG, ...(curr.analytics || {}), ...patch } });
+    },
+    [pushState]
+  );
+
   const saveDraft = useCallback(() => {
     cancelPendingAutoSave();
     saveToServer(latestSiteDataRef.current);
@@ -1432,6 +1472,9 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
         deleteCaseStudy,
         duplicateCaseStudy,
         updateContact,
+        updateSeo,
+        updateSocial,
+        updateAnalytics,
         undo,
         redo,
         saveDraft,

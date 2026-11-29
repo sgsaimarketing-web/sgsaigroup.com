@@ -595,7 +595,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                     <img
                       key={`modal-img-${currentMedia.id || activeMediaIndex}-${getMediaDisplaySrc(currentMedia)}`}
                       src={getMediaDisplaySrc(currentMedia)}
-                      alt={`${project.title} asset 0${activeMediaIndex + 1}`}
+                      alt={`${project.title} — ${currentMedia.caption || `Visual 0${activeMediaIndex + 1}`} (${project.categoryLabel})`}
                       onError={handleImageError}
                       className={`h-full w-full select-none ${fitClass} ${focalClass}`}
                     />
@@ -638,6 +638,14 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
               </div>
             </div>
 
+            {(currentMedia.type === 'video' || currentMedia.caption) && (
+              <p className="mt-2.5 text-center text-[11px] text-[#94A3B8] max-w-md leading-relaxed px-2">
+                {currentMedia.type === 'video'
+                  ? `Video Showcase: ${currentMedia.caption || project.subtitle}`
+                  : currentMedia.caption}
+              </p>
+            )}
+
             {/* Filmstrip Thumbnails */}
             <div className="mt-3 sm:mt-4 flex items-center gap-2 overflow-x-auto w-full pb-2 no-scrollbar justify-start sm:justify-center">
               {galleryItems.map((thumb, idx) => {
@@ -666,7 +674,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                     <img
                       key={`thumb-img-${thumb.id || idx}-${thumbImg}`}
                       src={thumbImg}
-                      alt={`Thumbnail 0${idx + 1}`}
+                      alt={`${project.title} — ${thumb.caption || `Thumbnail 0${idx + 1}`}`}
                       onError={handleImageError}
                       className="h-full w-full object-cover"
                     />

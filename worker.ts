@@ -208,6 +208,36 @@ export default {
     const pathname = url.pathname;
     const method = request.method.toUpperCase();
 
+    // Enforce canonical apex host (https://sgsaigroup.com) via permanent 301 redirect
+    if (
+      url.hostname.toLowerCase() === 'www.sgsaigroup.com' ||
+      (url.protocol === 'http:' && url.hostname.toLowerCase() === 'sgsaigroup.com')
+    ) {
+      const targetUrl = new URL(url.toString());
+      targetUrl.protocol = 'https:';
+      targetUrl.hostname = 'sgsaigroup.com';
+      return Response.redirect(targetUrl.toString(), 301);
+    }
+
+    const isPotentialIndexNow =
+      /^\/[a-zA-Z0-9_-]{8,128}\.txt$/.test(pathname) &&
+      pathname !== '/robots.txt' &&
+      pathname !== '/llms.txt';
+
+    if (isPotentialIndexNow && (method === 'GET' || method === 'HEAD')) {
+      const { siteData } = await loadLiveSiteContent(env, url.origin);
+      const configuredKey = siteData.analytics?.indexNowKey;
+      if (configuredKey && pathname === `/${configuredKey}.txt`) {
+        return buildResponse(
+          configuredKey,
+          200,
+          'text/plain; charset=utf-8',
+          'public, max-age=300',
+          method
+        );
+      }
+    }
+
     const isHandledRoute =
       pathname === '/' ||
       pathname === '/index.html' ||

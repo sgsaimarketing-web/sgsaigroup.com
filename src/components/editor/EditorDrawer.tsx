@@ -6,6 +6,7 @@ import { IndustriesEditor } from './IndustriesEditor.tsx';
 import { ExpertiseEditor } from './ExpertiseEditor.tsx';
 import { SelectedWorkEditor } from './SelectedWorkEditor.tsx';
 import { ContactEditor } from './ContactEditor.tsx';
+import { GrowthSeoEditor } from './GrowthSeoEditor.tsx';
 import { X, ChevronRight, Sliders, Sparkles } from 'lucide-react';
 
 interface EditorDrawerProps {
@@ -25,6 +26,7 @@ export const EditorDrawer: React.FC<EditorDrawerProps> = ({ isOpen, onClose }) =
     { id: 'expertise', label: 'Expertise', num: '04' },
     { id: 'work', label: 'Selected Work', num: '05' },
     { id: 'contact', label: 'Contact', num: '06' },
+    { id: 'growth', label: 'SEO & Ads', num: '07' },
   ];
 
   return (
@@ -82,6 +84,7 @@ export const EditorDrawer: React.FC<EditorDrawerProps> = ({ isOpen, onClose }) =
         {activeTab === 'expertise' && <ExpertiseEditor />}
         {activeTab === 'work' && <SelectedWorkEditor />}
         {activeTab === 'contact' && <ContactEditor />}
+        {activeTab === 'growth' && <GrowthSeoEditor />}
       </div>
     </aside>
   );

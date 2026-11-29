@@ -6,6 +6,8 @@ import {
   sanitizePublicUrl,
   hydrateCrawlerSiteData,
   renderCrawlerSemanticHtml,
+  buildStructuredDataGraph,
+  serializeJsonLd,
   injectPrerenderedRootHtml,
   renderLlmsMarkdown,
   renderSitemapXml,
@@ -19,8 +21,11 @@ const SAMPLE_INDEX_TEMPLATE = `<!doctype html>
     <meta name="description" content="Placeholder Description" />
     <meta property="og:title" content="Placeholder OG Title" />
     <meta property="og:description" content="Placeholder OG Description" />
+    <meta property="og:image" content="https://sgsaigroup.com/assets/placeholder.jpg" />
     <meta name="twitter:title" content="Placeholder Twitter Title" />
     <meta name="twitter:description" content="Placeholder Twitter Description" />
+    <meta name="twitter:image" content="https://sgsaigroup.com/assets/placeholder.jpg" />
+    <script type="application/ld+json">{}</script>
   </head>
   <body>
     <div id="root"></div>
@@ -148,12 +153,65 @@ test('injectPrerenderedRootHtml populates #root and syncs title and description 
   assert.ok(rendered.includes('<title>SGS AI Marketing Malaysia | SGS AI Group</title>'));
   assert.ok(
     rendered.includes(
-      'content="SGS AI Marketing is a Malaysia-based creative and digital solutions agency specialising in brand strategy, AI video production, digital marketing and business automation."'
+      'content="SGS AI Marketing delivers brand strategy, AI video production, digital marketing and intelligent business solutions across Malaysia and Singapore."'
     )
   );
   assert.ok(rendered.includes('<script type="module" src="/assets/index-test.js"></script>'));
   assert.ok(rendered.includes('WE BUILD WHAT MOVES BUSINESS FORWARD.'));
   assert.ok(rendered.includes('operating under SGS AI Group'));
+});
+
+test('buildStructuredDataGraph emits valid Schema.org graph and omits unconfirmed legalName or sameAs', () => {
+  const graph = buildStructuredDataGraph(DEFAULT_CRAWLER_SITE_DATA) as {
+    '@context': string;
+    '@graph': Array<Record<string, unknown>>;
+  };
+
+  assert.equal(graph['@context'], 'https://schema.org');
+  const org = graph['@graph'].find((n) => n['@type'] === 'Organization');
+  const website = graph['@graph'].find((n) => n['@type'] === 'WebSite');
+  const videos = graph['@graph'].filter((n) => n['@type'] === 'VideoObject');
+  const images = graph['@graph'].filter((n) => n['@type'] === 'ImageObject');
+
+  assert.ok(org);
+  assert.equal(org.name, 'SGS AI Group');
+  assert.equal(org.alternateName, 'SGS AI Marketing');
+  assert.equal(org.legalName, undefined);
+  assert.equal(org.sameAs, undefined);
+  assert.ok(org.hasOfferCatalog);
+
+  assert.ok(website);
+  assert.equal(website.url, 'https://sgsaigroup.com/');
+  assert.ok(images.length >= 1);
+  assert.ok(videos.length >= 1);
+
+  const customized = hydrateCrawlerSiteData({
+    seo: {
+      legalName: 'SGS AI Group Sdn. Bhd.',
+      googleSiteVerification: 'abcDEF_123456',
+      bingSiteVerification: 'BING987654321',
+    },
+    social: {
+      tiktok: 'https://www.tiktok.com/@sgsaimarketing',
+      linkedin: 'javascript:alert(1)',
+    },
+  });
+
+  const customGraph = buildStructuredDataGraph(customized) as {
+    '@graph': Array<Record<string, unknown>>;
+  };
+  const customOrg = customGraph['@graph'].find((n) => n['@type'] === 'Organization');
+  assert.equal(customOrg?.legalName, 'SGS AI Group Sdn. Bhd.');
+  assert.deepEqual(customOrg?.sameAs, ['https://www.tiktok.com/@sgsaimarketing']);
+
+  const serialized = serializeJsonLd(customGraph);
+  const reparsed = JSON.parse(serialized);
+  assert.ok(Array.isArray(reparsed['@graph']));
+
+  const html = injectPrerenderedRootHtml(SAMPLE_INDEX_TEMPLATE, customized);
+  assert.ok(html.includes('<meta name="google-site-verification" content="abcDEF_123456" />'));
+  assert.ok(html.includes('<meta name="msvalidate.01" content="BING987654321" />'));
+  assert.ok(html.includes('SGS AI Group Sdn. Bhd.'));
 });
 
 test('renderLlmsMarkdown produces valid Markdown summary with all major sections and canonical URLs', () => {

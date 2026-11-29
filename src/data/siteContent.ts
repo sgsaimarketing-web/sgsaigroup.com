@@ -204,6 +204,58 @@ export interface ContactContent {
   responsiveLayout?: ResponsiveSectionOverrides;
 }
 
+export interface SeoSettings {
+  title: string;
+  description: string;
+  ogImage: string;
+  legalName?: string;
+  googleSiteVerification?: string;
+  bingSiteVerification?: string;
+}
+
+export interface SocialProfiles {
+  tiktok?: string;
+  facebook?: string;
+  instagram?: string;
+  linkedin?: string;
+  youtube?: string;
+}
+
+export interface AnalyticsConfig {
+  ga4MeasurementId?: string;
+  gtmContainerId?: string;
+  googleAdsId?: string;
+  googleAdsConversionLabel?: string;
+  indexNowKey?: string;
+  consentBannerEnabled?: boolean;
+}
+
+export const SEO_SETTINGS: SeoSettings = {
+  "title": "SGS AI Marketing Malaysia | SGS AI Group",
+  "description": "SGS AI Marketing delivers brand strategy, AI video production, digital marketing and intelligent business solutions across Malaysia and Singapore.",
+  "ogImage": "https://sgsaigroup.com/assets/og-share.jpg",
+  "legalName": "",
+  "googleSiteVerification": "",
+  "bingSiteVerification": ""
+};
+
+export const SOCIAL_PROFILES: SocialProfiles = {
+  "tiktok": "",
+  "facebook": "",
+  "instagram": "",
+  "linkedin": "",
+  "youtube": ""
+};
+
+export const ANALYTICS_CONFIG: AnalyticsConfig = {
+  "ga4MeasurementId": "",
+  "gtmContainerId": "",
+  "googleAdsId": "",
+  "googleAdsConversionLabel": "",
+  "indexNowKey": "",
+  "consentBannerEnabled": true
+};
+
 export const SITE_CONFIG: SiteConfig = {
   "brandName": "SGS AI Group",
   "marketingBrandName": "SGS AI Marketing",
@@ -291,29 +343,29 @@ export const HERO_CONTENT: HeroContent = {
 
 export const WHO_WE_ARE_CONTENT: WhoWeAreContent = {
   "num": "02",
-  "eyebrow": "WHO WE ARE",
+  "eyebrow": "WHO WE ARE & OUR PROCESS",
   "headlineMain": "Creative by instinct.",
   "headlineAccent": "Intelligent by design.",
-  "description": "SGS AI Marketing is the Malaysia-based creative and digital solutions agency operating under SGS AI Group—strategy-led, human-led, and AI-powered. Together, our team unites brand strategy, AI video production, digital marketing, and business automation across Malaysia and Singapore.",
-  "baseline": "— CREATE. CONNECT. ENGINEER.",
+  "description": "SGS AI Marketing is the Malaysia-based AI marketing agency and creative production arm operating under SGS AI Group—strategy-led, human-led, and AI-powered. Through our 3-stage process (Create, Connect, Engineer), we unite brand strategy, commercial AI video production, digital marketing, and custom business automation across Malaysia and Singapore.",
+  "baseline": "— 01 CREATE. 02 CONNECT. 03 ENGINEER.",
   "cards": [
     {
       "title": "CREATE",
-      "subtitle": "Category-defining brand systems and cinema-grade campaigns built to command shelf space and buyer preference.",
+      "subtitle": "01 Brand Strategy & Production — Category-defining brand systems, packaging design, AI commercial video, and product photography built to command shelf space.",
       "image": "/assets/who-we-are/create.jpg",
-      "imageAlt": "Creative director evaluating glowing futuristic holographic interfaces"
+      "imageAlt": "Creative director evaluating holographic brand strategy and visual production systems at SGS AI Marketing"
     },
     {
       "title": "CONNECT",
-      "subtitle": "Omnichannel digital platforms and performance storytelling that convert attention into qualified pipeline.",
+      "subtitle": "02 Digital Marketing & Conversion — Targeted social media campaigns, organic discovery platforms, and performance storytelling that turn attention into qualified B2B pipeline.",
       "image": "/assets/who-we-are/connect.jpg",
-      "imageAlt": "Business leaders silhouetted against a golden hour city skyline"
+      "imageAlt": "Business leaders connecting regional market strategy across Malaysia and Singapore skylines"
     },
     {
       "title": "ENGINEER",
-      "subtitle": "Bespoke AI tools and workflow automation that reclaim team hours and accelerate executive decisions.",
+      "subtitle": "03 AI Applications & Automation — Custom business applications and workflow automation engineered to eliminate manual bottlenecks and accelerate decisions.",
       "image": "/assets/who-we-are/engineer.jpg",
-      "imageAlt": "Hands interacting with node graph holographic architecture"
+      "imageAlt": "Custom AI business application and workflow engineering architecture by SGS AI Group"
     }
   ]
 };
@@ -323,47 +375,47 @@ export const INDUSTRIES_CONTENT: IndustriesContent = {
   "eyebrow": "INDUSTRIES WE SERVE",
   "headlineMain": "Different industries.",
   "headlineAccent": "A smarter tomorrow.",
-  "description": "Different markets face different bottlenecks. We combine sharp creative positioning with practical AI systems engineered for measurable ROI across your value chain.",
+  "description": "Different markets face different bottlenecks. We pair FMCG & retail creative positioning with practical AI business solutions engineered for measurable ROI across Malaysia and Singapore.",
   "items": [
     {
       "id": "fmcg",
       "num": "01",
       "title": "FMCG & Consumer Brands",
-      "description": "Win crowded retail shelves with distinctive packaging, festive storytelling, and regional demand campaigns.",
+      "description": "Win crowded retail shelves in Malaysia and Singapore with distinctive FMCG marketing, packaging architecture, festive storytelling, and AI commercial reels.",
       "image": "/assets/industry-fmcg.jpg",
-      "imageAlt": "Consumer packaged goods and olive oil bottles on artisanal store shelf"
+      "imageAlt": "FMCG consumer packaged goods and artisanal food bottles showcased on retail shelves"
     },
     {
       "id": "industrial",
       "num": "02",
       "title": "Industrial & Essential Services",
-      "description": "Turn complex technical and ESG capabilities into clear stakeholder hubs and streamlined field workflows.",
+      "description": "Turn complex engineering and ESG capabilities into high-trust corporate websites, stakeholder hubs, and streamlined field workflows.",
       "image": "/assets/industry-industrial.jpg",
-      "imageAlt": "Modern industrial processing plant illuminated at dusk"
+      "imageAlt": "Industrial and essential services facility illuminated at dusk"
     },
     {
       "id": "retail",
       "num": "03",
       "title": "Retail & Commerce",
-      "description": "Increase store dwell time and repeat basket value by linking experiential merchandising with targeted digital conversion.",
+      "description": "Increase store dwell time and basket value by connecting experiential retail merchandising, product photography, and digital conversion funnels.",
       "image": "/assets/industry-retail.jpg",
-      "imageAlt": "Luxury retail boutique with modern architectural interior lighting"
+      "imageAlt": "Modern luxury retail store and merchandising lighting experience"
     },
     {
       "id": "sme",
       "num": "04",
       "title": "SMEs & Professional Services",
-      "description": "Command enterprise credibility with sharp digital presence and automated lead handling—without adding headcount.",
+      "description": "Command enterprise credibility across Malaysia and Singapore with sharp brand positioning, corporate video production, and automated lead workflows.",
       "image": "/assets/industry-sme.jpg",
-      "imageAlt": "Executive partners collaborating on strategy with laptop"
+      "imageAlt": "SME and professional services executives reviewing digital growth strategy"
     },
     {
       "id": "distribution",
       "num": "05",
       "title": "Distribution & Supply Chain",
-      "description": "Sync trade dealers, warehouse dispatches, and regional sales teams through unified B2B portals and automated alerts.",
+      "description": "Sync trade dealers, warehouse dispatches, and regional sales teams through custom B2B business applications and automated dispatch alerts.",
       "image": "/assets/industry-logistics.jpg",
-      "imageAlt": "Commercial freight transport truck parked at distribution terminal"
+      "imageAlt": "Commercial distribution fleet and supply chain operations terminal"
     }
   ]
 };
@@ -380,37 +432,37 @@ export const EXPERTISE_CONTENT: ExpertiseContent = {
     {
       "num": "01",
       "title": "Brand Strategy & Creative",
-      "description": "Positioning, visual identity, and launch campaigns engineered to command price premiums and buyer recall.",
+      "description": "Brand strategy, creative advertising, packaging identity, and regional launch campaigns built to command price premiums and buyer recall in Malaysia and Singapore.",
       "iconName": "lightbulb"
     },
     {
       "num": "02",
       "title": "Digital Marketing",
-      "description": "Targeted social, paid acquisition, and conversion funnels measured by pipeline velocity—not vanity impressions.",
+      "description": "Search-friendly digital marketing, social media marketing, and paid acquisition funnels measured by qualified B2B pipeline—not vanity impressions.",
       "iconName": "chart"
     },
     {
       "num": "03",
       "title": "Content & Media Production",
-      "description": "Vertical 9:16 commercial reels, product photography, and acoustic sound design built for modern feeds.",
+      "description": "AI video production, commercial and corporate video shoots, and AI product photography engineered for social feeds, retail launches, and broadcast.",
       "iconName": "video"
     },
     {
       "num": "04",
       "title": "AI Applications & Engineering",
-      "description": "Custom internal copilots, executive data cockpits, and generative content engines tailored to your stack.",
+      "description": "Custom business application development, internal AI copilots, and executive intelligence dashboards tailored to Malaysian and Singaporean operations.",
       "iconName": "cpu"
     },
     {
       "num": "05",
       "title": "Business Process Automation",
-      "description": "Automated reporting, dispatch routing, and workflow elimination delivering measurable ROI in weeks.",
+      "description": "End-to-end business automation connecting CRM, WhatsApp workflows, reporting, and dealer dispatches to reclaim team hours in weeks.",
       "iconName": "settings"
     },
     {
       "num": "06",
       "title": "Websites & Digital Experiences",
-      "description": "Fast, mobile-first corporate hubs and product showcases designed to turn high-intent visitors into direct enquiries.",
+      "description": "Fast, search-optimised corporate websites and interactive product showcases built to convert high-intent organic and paid visitors into direct enquiries.",
       "iconName": "monitor"
     }
   ]
@@ -977,9 +1029,9 @@ export const CASE_STUDIES: CaseStudy[] = [
 
 export const CONTACT_CONTENT: ContactContent = {
   "num": "06",
-  "eyebrow": "CONTACT",
+  "eyebrow": "CONTACT & CONSULTATION",
   "headline": "Let's build what's next.",
-  "intro": "Ready to accelerate brand demand or eliminate manual workflow bottlenecks? Share your objective—our leadership team responds within one business day.",
+  "intro": "Ready to scale brand demand across Malaysia and Singapore or automate manual workflows? Request a consultation—our leadership team responds within one business day.",
   "details": [
     {
       "label": "Business enquiries · TK",
@@ -1006,9 +1058,9 @@ export const CONTACT_CONTENT: ContactContent = {
       "type": "text"
     }
   ],
-  "cardTitle": "Start a conversation",
-  "cardIntro": "Skip slow agency retainers. Send your brief below or reach TK directly on WhatsApp or email to align on scope, ROI, and launch timeline.",
+  "cardTitle": "Request a consultation",
+  "cardIntro": "Skip slow agency retainers. Share your project brief below or reach TK directly via WhatsApp or email to align on strategy, scope, and timeline.",
   "successMessage": "Your structured project brief is ready. Choose WhatsApp or Email below to send it directly to our leadership team—typical response within 2–4 business hours.",
-  "footerTagline": "SGS AI Marketing is the Malaysia-based creative and digital solutions agency of SGS AI Group—strategy-led, human-led, and AI-powered across brand strategy, AI video production, digital marketing, and business automation.",
+  "footerTagline": "SGS AI Marketing is the Malaysia-based creative and digital solutions agency of SGS AI Group—strategy-led, human-led, and AI-powered across brand strategy, AI video production, digital marketing, and business automation in Malaysia and Singapore.",
   "footerPrivacy": "Details you share by email or phone are used only to respond to your enquiry."
 };
