@@ -1,0 +1,121 @@
+# SGS AI Group
+
+> Human Thinking. Intelligent Execution. Creative Intelligence × AI Engineering. We pair revenue-driven brand campaigns with custom AI workflows—helping Malaysia and Singapore leaders win market share faster and cut operational drag in weeks, not quarters.
+
+- Official Website: https://sgsaigroup.com/
+- Marketing Division: SGS AI Marketing
+- Service Regions: Malaysia · Singapore
+- Sitemap: https://sgsaigroup.com/sitemap.xml
+
+## HUMAN THINKING. INTELLIGENT EXECUTION.
+**WE BUILD WHAT MOVES BUSINESS FORWARD.**
+
+We pair revenue-driven brand campaigns with custom AI workflows—helping Malaysia and Singapore leaders win market share faster and cut operational drag in weeks, not quarters.
+
+## WHO WE ARE
+**Creative by instinct. Intelligent by design.**
+
+SGS AI Group is a Malaysia-based creative intelligence and AI engineering partner, with SGS AI Marketing driving commercial growth across Malaysia and Singapore. One team connecting market demand directly to automated execution.
+
+- **CREATE**: Category-defining brand systems and cinema-grade campaigns built to command shelf space and buyer preference.
+- **CONNECT**: Omnichannel digital platforms and performance storytelling that convert attention into qualified pipeline.
+- **ENGINEER**: Bespoke AI tools and workflow automation that reclaim team hours and accelerate executive decisions.
+
+## INDUSTRIES WE SERVE
+Different markets face different bottlenecks. We combine sharp creative positioning with practical AI systems engineered for measurable ROI across your value chain.
+
+- **01. FMCG & Consumer Brands**: Win crowded retail shelves with distinctive packaging, festive storytelling, and regional demand campaigns.
+- **02. Industrial & Essential Services**: Turn complex technical and ESG capabilities into clear stakeholder hubs and streamlined field workflows.
+- **03. Retail & Commerce**: Increase store dwell time and repeat basket value by linking experiential merchandising with targeted digital conversion.
+- **04. SMEs & Professional Services**: Command enterprise credibility with sharp digital presence and automated lead handling—without adding headcount.
+- **05. Distribution & Supply Chain**: Sync trade dealers, warehouse dispatches, and regional sales teams through unified B2B portals and automated alerts.
+
+## OUR EXPERTISE
+- **01. Brand Strategy & Creative**: Positioning, visual identity, and launch campaigns engineered to command price premiums and buyer recall.
+- **02. Digital Marketing**: Targeted social, paid acquisition, and conversion funnels measured by pipeline velocity—not vanity impressions.
+- **03. Content & Media Production**: Vertical 9:16 commercial reels, product photography, and acoustic sound design built for modern feeds.
+- **04. AI Applications & Engineering**: Custom internal copilots, executive data cockpits, and generative content engines tailored to your stack.
+- **05. Business Process Automation**: Automated reporting, dispatch routing, and workflow elimination delivering measurable ROI in weeks.
+- **06. Websites & Digital Experiences**: Fast, mobile-first corporate hubs and product showcases designed to turn high-intent visitors into direct enquiries.
+
+## Selected Work & Case Studies
+Categories: Brand & Campaigns · Packaging & Product Experience · Corporate & Industrial Solutions · AI Systems & Business Automation
+
+### Nelson Trading Launch (Brand & Campaigns · FMCG)
+A strategic campaign, cinema-grade content production, and digital rollout to build a stronger brand presence and drive regional sales impact.
+- **Challenge**: Establish immediate market presence, distributor trust, and brand differentiation in a highly competitive commodities landscape.
+- **Approach**: Engineered a high-impact visual identity, digital-first campaign assets, and cinema-grade vertical video to drive regional awareness.
+- **Execution**: Master brand identity, 9:16 vertical video reel, digital and retail rollout assets, and executive storytelling.
+- **Outcome**: Successful regional market rollout, enhanced consumer recall, and robust retail distribution traction.
+
+### Biho Food Festive Campaign (Brand & Campaigns · FMCG · Food & Confectionery)
+Multicultural festive campaign uniting celebratory gift-giving rituals, packaging merchandising, and heartfelt community connection across Malaysia.
+- **Challenge**: Differentiating Biho festive confectionery in a competitive holiday retail season while forging deep cross-cultural emotional affinity.
+- **Approach**: Crafted an authentic Malaysian festive open-house narrative celebrating shared cultural harmony, family traditions, and warm hospitality.
+- **Execution**: Commercial visual direction, branded gift packaging, festive POS displays, and digital campaign creative across social channels.
+- **Outcome**: Record holiday season retail sell-through and widespread social sharing across diverse Malaysian communities.
+
+### Alzara Selera Terangkat (Brand & Campaigns · FMCG · Spices & Culinary)
+Dynamic commercial campaign featuring master chef culinary demonstration, aromatic spice sensory visuals, and omnichannel retail launch.
+- **Challenge**: Establishing immediate credibility and consumer appetite against well-entrenched legacy curry powder brands in Malaysia.
+- **Approach**: Leveraged high-energy kitchen cinematography with live sizzling wok action, highlighting authentic aromatic flavor ("Selera Terangkat").
+- **Execution**: Full 9:16 vertical commercial video production, color grading, sound design with authentic wok acoustic sizzle, and digital retail assets.
+- **Outcome**: Rapid supermarket distribution uptake and a 38% surge in consumer trial across West Malaysia retail chains.
+
+### My Kaapie Filter Coffee (Brand & Campaigns · FMCG · Specialty Beverages)
+Sensorial beverage brand launch celebrating authentic South Indian filter coffee brewing, traditional brass dabara rituals, and modern packaging.
+- **Challenge**: Introducing traditional South Indian filter coffee to contemporary specialty coffee drinkers while preserving generational ritual authenticity.
+- **Approach**: Combined macro cinematography and slow-motion liquid dynamics with warm acoustic sound design capturing the soothing coffee brewing ritual.
+- **Execution**: Cinema-grade 9:16 vertical video reel, typography animation, acoustic foley sound mixing, and high-contrast digital marketing kits.
+- **Outcome**: Phenomenal social engagement across coffee enthusiasts and rapid onboarding into artisanal cafes and retail grocery stores.
+
+### Artisanal Reserve Packaging Architecture (Packaging & Product Experience · FMCG & Retail)
+Structural box engineering, custom embossed labeling, and tactile sustainable materials for luxury consumer goods.
+- **Challenge**: Re-engineering legacy product packaging into a sustainable premium format that justifies luxury price positioning.
+- **Approach**: Designed unboxing touchpoints utilizing post-consumer recycled paperboard, gold foil stampings, and airtight cork seals.
+- **Execution**: Structural packaging prototypes, dieline engineering, print vendor press checks, and barcode compliance testing.
+- **Outcome**: Achieved prestigious international packaging design accolades and lowered logistics breakage by 18%.
+
+### Flagship Merchandising & POS Displays (Packaging & Product Experience · Retail & Commerce)
+Modular experiential floor displays and lighted acrylic vitrines engineered for prime department store environments.
+- **Challenge**: Creating high-touch interactive display fixtures that entice tactile customer sampling without staff intervention.
+- **Approach**: Engineered illuminated magnetic product pedestals with embedded NFC chips that trigger interactive tablet specs.
+- **Execution**: CAD fabrication drawings, prototype material stress tests, nationwide rollout logistics, and installation guides.
+- **Outcome**: Demonstrated 35% higher in-store dwell times and elevated direct boutique purchase conversions.
+
+### Essential Services Digital Hub & Stakeholder Platform (Corporate & Industrial Solutions · Industrial & Essential Services)
+Unified enterprise portal communicating environmental governance, real-time facility telemetry, and investor reporting.
+- **Challenge**: Modernizing public utility communication to satisfy strict ESG reporting requirements and consumer transparency expectations.
+- **Approach**: Engineered an intuitive corporate storytelling experience backed by live operational metrics and interactive compliance audits.
+- **Execution**: Enterprise React architecture, WCAG AA accessibility audits, secure stakeholder document vaults, and press distribution tools.
+- **Outcome**: Pioneered transparent utility communications across Malaysia and eliminated 80% of routine investor inquiry calls.
+
+### Fleet & Distributor Communications Network (Corporate & Industrial Solutions · Distribution & Supply Chain)
+Integrated trade communications and digital dispatch tools connecting warehouse logistics hubs with regional retail partners.
+- **Challenge**: Bridging fragmented communication gaps between warehouse logistics operators and hundreds of independent trade retail dealers.
+- **Approach**: Built a low-latency web application streamlining order acknowledgments, delivery window tracking, and real-time inventory updates.
+- **Execution**: Mobile-optimized driver web consoles, automated SMS/WhatsApp dispatch triggers, and executive logistics dashboards.
+- **Outcome**: Reduced turnaround dispatch discrepancies by 29% and consolidated regional dealer inquiries into a single channel.
+
+### Automated Multi-Channel Content & Reporting Engine (AI Systems & Business Automation · Enterprise AI)
+Custom machine intelligence pipeline turning raw business data into branded executive presentations and campaign assets.
+- **Challenge**: Marketing teams spent over 30 hours per week manually consolidating regional sales reports and generating repetitive social assets.
+- **Approach**: Architected a proprietary node-based generative pipeline automating report summarization and localized graphic generation.
+- **Execution**: Internal REST API connectors, automated template styling engines, LLM-based commercial copy generation, and PDF export workers.
+- **Outcome**: Reclaimed 85% of creative team production hours while maintaining 100% brand guideline typography compliance.
+
+### Southeast Asia Cross-Border Intelligence Matrix (AI Systems & Business Automation · Regional Intelligence)
+Real-time data visualization connecting market signals, competitor sentiment, and campaign performance across ASEAN hubs.
+- **Challenge**: Executive leadership required a unified cockpit to monitor regional digital campaign performance across currency boundaries.
+- **Approach**: Developed an animated geographic mapping interface with automated anomaly alerts and multi-tier role permissions.
+- **Execution**: WebGL particle trajectory maps, real-time Firestore synchronization, high-frequency currency conversions, and automated audit trails.
+- **Outcome**: Accelerated strategic budget allocation decisions from weeks to minutes across Malaysia, Singapore, and regional partners.
+
+## Contact & Inquiries
+Ready to accelerate brand demand or eliminate manual workflow bottlenecks? Share your objective—our leadership team responds within one business day.
+
+- **Business enquiries · TK**: +60 11-3944 0907 (AI Business Solutions Consultant · Executive Director)
+- **Appointments**: +60 17-270 8575
+- **Email**: sgsaimarketing@gmail.com
+- **Regional coverage**: Malaysia · Singapore
+- **Direct WhatsApp**: https://wa.me/601139440907

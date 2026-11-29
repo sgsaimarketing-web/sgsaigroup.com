@@ -1,0 +1,172 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  DEFAULT_CRAWLER_SITE_DATA,
+  escapeHtml,
+  sanitizePublicUrl,
+  hydrateCrawlerSiteData,
+  renderCrawlerSemanticHtml,
+  injectPrerenderedRootHtml,
+  renderLlmsMarkdown,
+  renderSitemapXml,
+} from './crawlerRenderer.ts';
+
+const SAMPLE_INDEX_TEMPLATE = `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Placeholder Title</title>
+    <meta name="description" content="Placeholder Description" />
+    <meta property="og:title" content="Placeholder OG Title" />
+    <meta property="og:description" content="Placeholder OG Description" />
+    <meta name="twitter:title" content="Placeholder Twitter Title" />
+    <meta name="twitter:description" content="Placeholder Twitter Description" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/assets/index-test.js"></script>
+  </body>
+</html>`;
+
+test('renderCrawlerSemanticHtml includes all core sections, 5 industries, 6 capabilities, and 10 case studies', () => {
+  const html = renderCrawlerSemanticHtml(DEFAULT_CRAWLER_SITE_DATA);
+
+  assert.ok(html.includes('WE BUILD WHAT MOVES BUSINESS FORWARD.'));
+  assert.ok(html.includes('Creative by instinct.'));
+  assert.ok(html.includes('Different industries.'));
+  assert.ok(html.includes('Good ideas need great execution.'));
+  assert.ok(html.includes('Let&#39;s build what&#39;s next.'));
+
+  for (const industry of DEFAULT_CRAWLER_SITE_DATA.industries.items) {
+    assert.ok(html.includes(escapeHtml(industry.title)), `Missing industry ${industry.title}`);
+  }
+
+  for (const capability of DEFAULT_CRAWLER_SITE_DATA.expertise.capabilities) {
+    assert.ok(html.includes(escapeHtml(capability.title)), `Missing capability ${capability.title}`);
+  }
+
+  assert.equal(DEFAULT_CRAWLER_SITE_DATA.caseStudies.length, 10);
+  for (const cs of DEFAULT_CRAWLER_SITE_DATA.caseStudies) {
+    assert.ok(html.includes(escapeHtml(cs.title)), `Missing case study ${cs.title}`);
+    assert.ok(html.includes(escapeHtml(cs.outcome)), `Missing outcome for ${cs.title}`);
+  }
+
+  assert.ok(html.includes('+60 11-3944 0907'));
+  assert.ok(html.includes('sgsaimarketing@gmail.com'));
+  assert.ok(html.includes('https://wa.me/601139440907'));
+});
+
+test('crawler output never exposes CMS admin internals or private recipientEmail', () => {
+  const polluted = {
+    ...DEFAULT_CRAWLER_SITE_DATA,
+    contact: {
+      ...DEFAULT_CRAWLER_SITE_DATA.contact,
+      recipientEmail: 'private-internal-routing@example.com',
+    },
+  };
+  const hydrated = hydrateCrawlerSiteData(polluted);
+  const html = renderCrawlerSemanticHtml(hydrated);
+  const llms = renderLlmsMarkdown(hydrated);
+
+  for (const forbidden of [
+    'private-internal-routing@example.com',
+    'cms_admins',
+    'site_content_versions',
+    'EditorDrawer',
+    'EditorToolbar',
+    'passcode',
+  ]) {
+    assert.equal(html.includes(forbidden), false, `Forbidden token leaked in HTML: ${forbidden}`);
+    assert.equal(llms.includes(forbidden), false, `Forbidden token leaked in llms.txt: ${forbidden}`);
+  }
+});
+
+test('hydrateCrawlerSiteData and renderCrawlerSemanticHtml neutralize XSS and unsafe URL schemes', () => {
+  const maliciousPayload = {
+    config: {
+      brandName: 'SGS <script>alert(1)</script>',
+      logoWhite: 'javascript:alert(1)',
+    },
+    navLinks: [
+      { label: 'Evil', href: 'javascript:alert(document.cookie)' },
+      { label: 'About', href: '#about' },
+    ],
+    hero: {
+      headlineLines: ['" onmouseover="alert(1)'],
+      supportParagraph: 'Safe & <img src=x onerror=alert(1)> paragraph',
+      backgroundImage: 'data:text/html,<script>alert(1)</script>',
+    },
+    caseStudies: [
+      {
+        id: 'xss-case',
+        title: '<script>evil()</script> Case',
+        subtitle: 'Testing XSS escape',
+        coverImage: '//evil.example.com/steal.png',
+        videoUrl: 'vbscript:msgbox(1)',
+        hasVideo: true,
+        challenge: 'Challenge <tag>',
+        approach: 'Approach',
+        execution: 'Execution',
+        outcome: 'Outcome',
+        tags: ['<script>'],
+      },
+    ],
+  };
+
+  const hydrated = hydrateCrawlerSiteData(maliciousPayload);
+  const html = renderCrawlerSemanticHtml(hydrated);
+
+  assert.equal(html.includes('<script>'), false);
+  assert.equal(html.includes('javascript:'), false);
+  assert.equal(html.includes('vbscript:'), false);
+  assert.equal(html.includes('data:text/html'), false);
+  assert.equal(html.includes('//evil.example.com'), false);
+  assert.ok(html.includes('&lt;script&gt;alert(1)&lt;/script&gt;'));
+  assert.ok(html.includes('href="#about"'));
+});
+
+test('sanitizePublicUrl allows valid relative paths, https URLs, and safe hashes while blocking protocols', () => {
+  assert.equal(sanitizePublicUrl('/assets/nira-official.webp'), '/assets/nira-official.webp');
+  assert.equal(sanitizePublicUrl('https://bhnrghkqxhqpvahuidfd.supabase.co/storage/v1/object/public/a.webp'), 'https://bhnrghkqxhqpvahuidfd.supabase.co/storage/v1/object/public/a.webp');
+  assert.equal(sanitizePublicUrl('#our-work', { allowHash: true }), '#our-work');
+  assert.equal(sanitizePublicUrl('mailto:sgsaimarketing@gmail.com', { allowMailtoTel: true }), 'mailto:sgsaimarketing@gmail.com');
+  assert.equal(sanitizePublicUrl('tel:+601139440907', { allowMailtoTel: true }), 'tel:+601139440907');
+
+  assert.equal(sanitizePublicUrl('javascript:alert(1)'), '');
+  assert.equal(sanitizePublicUrl('data:image/svg+xml,<svg></svg>'), '');
+  assert.equal(sanitizePublicUrl('//evil.com/path'), '');
+  assert.equal(sanitizePublicUrl('#bad"onclick'), '');
+  assert.equal(sanitizePublicUrl('/assets/a.png\n'), '');
+});
+
+test('injectPrerenderedRootHtml populates #root and syncs title and description metadata while preserving script tags', () => {
+  const rendered = injectPrerenderedRootHtml(SAMPLE_INDEX_TEMPLATE, DEFAULT_CRAWLER_SITE_DATA);
+
+  assert.ok(rendered.includes('<div id="root">\n<div data-sgs-prerender="true"'));
+  assert.ok(rendered.includes('<title>SGS AI Group | Creative Intelligence × AI Engineering</title>'));
+  assert.ok(rendered.includes('<script type="module" src="/assets/index-test.js"></script>'));
+  assert.ok(rendered.includes('WE BUILD WHAT MOVES BUSINESS FORWARD.'));
+});
+
+test('renderLlmsMarkdown produces valid Markdown summary with all major sections and canonical URLs', () => {
+  const md = renderLlmsMarkdown(DEFAULT_CRAWLER_SITE_DATA);
+
+  assert.ok(md.startsWith('# SGS AI Group\n'));
+  assert.ok(md.includes('https://sgsaigroup.com/'));
+  assert.ok(md.includes('## WHO WE ARE'));
+  assert.ok(md.includes('## INDUSTRIES WE SERVE'));
+  assert.ok(md.includes('## OUR EXPERTISE'));
+  assert.ok(md.includes('## Selected Work & Case Studies'));
+  assert.ok(md.includes('### Nelson Trading Launch'));
+  assert.ok(md.includes('https://sgsaigroup.com/assets/work/nelson-diamond.png'));
+  assert.ok(md.includes('## Contact & Inquiries'));
+});
+
+test('renderSitemapXml formats valid ISO timestamps and falls back safely on invalid dates', () => {
+  const xmlLive = renderSitemapXml('2026-11-28T14:20:00.000Z');
+  assert.ok(xmlLive.includes('<loc>https://sgsaigroup.com/</loc>'));
+  assert.ok(xmlLive.includes('<lastmod>2026-11-28</lastmod>'));
+
+  const xmlInvalid = renderSitemapXml('not-a-valid-date');
+  assert.ok(xmlInvalid.includes('<lastmod>2026-11-26</lastmod>'));
+});

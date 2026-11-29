@@ -1,0 +1,725 @@
+import type { SiteData } from '../data/contentSerializer.ts';
+import {
+  SITE_CONFIG,
+  NAV_LINKS,
+  HERO_CONTENT,
+  WHO_WE_ARE_CONTENT,
+  INDUSTRIES_CONTENT,
+  EXPERTISE_CONTENT,
+  WORK_CATEGORIES,
+  CASE_STUDIES,
+  CONTACT_CONTENT,
+} from '../data/siteContent.ts';
+
+export const CANONICAL_ORIGIN = 'https://sgsaigroup.com';
+const DEFAULT_SITEMAP_LASTMOD = '2026-11-26';
+
+export const DEFAULT_CRAWLER_SITE_DATA: SiteData = {
+  config: SITE_CONFIG,
+  navLinks: NAV_LINKS,
+  hero: HERO_CONTENT,
+  whoWeAre: WHO_WE_ARE_CONTENT,
+  industries: INDUSTRIES_CONTENT,
+  expertise: EXPERTISE_CONTENT,
+  workCategories: WORK_CATEGORIES,
+  caseStudies: CASE_STUDIES,
+  contact: CONTACT_CONTENT,
+};
+
+export function escapeHtml(value: unknown): string {
+  const str = typeof value === 'string' ? value : value == null ? '' : String(value);
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+export function sanitizePublicUrl(
+  rawUrl: unknown,
+  options: { allowHash?: boolean; allowMailtoTel?: boolean; absoluteBase?: string } = {}
+): string {
+  if (typeof rawUrl !== 'string') return '';
+  // Reject ASCII control chars or embedded newlines/tabs before trimming
+  if (/[\u0000-\u001F\u007F]/.test(rawUrl)) return '';
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return '';
+
+  if (trimmed.startsWith('#')) {
+    if (!options.allowHash) return '';
+    return /^#[a-zA-Z0-9_-]+$/.test(trimmed) ? trimmed : '';
+  }
+
+  // Allow root-relative paths (/assets/...) but block protocol-relative URLs (//evil.com)
+  if (trimmed.startsWith('/')) {
+    if (trimmed.startsWith('//')) return '';
+    return options.absoluteBase ? `${options.absoluteBase}${trimmed}` : trimmed;
+  }
+
+  try {
+    const parsed = new URL(trimmed);
+    const protocol = parsed.protocol.toLowerCase();
+    if (protocol === 'https:' || protocol === 'http:') {
+      return parsed.href;
+    }
+    if (options.allowMailtoTel && (protocol === 'mailto:' || protocol === 'tel:')) {
+      return parsed.href;
+    }
+  } catch {
+    return '';
+  }
+
+  return '';
+}
+
+function asNonEmptyString(value: unknown, fallback: string): string {
+  return typeof value === 'string' && value.trim().length > 0 ? value.trim() : fallback;
+}
+
+function asStringArray(value: unknown, fallback: string[]): string[] {
+  if (!Array.isArray(value)) return fallback;
+  const filtered = value.filter((item): item is string => typeof item === 'string' && item.trim().length > 0);
+  return filtered.length > 0 ? filtered : fallback;
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/**
+ * Safely merges partial/untrusted Supabase `site_content.data` with bundled baseline defaults.
+ * Never propagates unexpected admin/credential fields.
+ */
+export function hydrateCrawlerSiteData(raw: unknown): SiteData {
+  if (!isPlainObject(raw)) {
+    return DEFAULT_CRAWLER_SITE_DATA;
+  }
+
+  const rawConfig = isPlainObject(raw.config) ? raw.config : {};
+  const rawHero = isPlainObject(raw.hero) ? raw.hero : {};
+  const rawWho = isPlainObject(raw.whoWeAre) ? raw.whoWeAre : {};
+  const rawIndustries = isPlainObject(raw.industries) ? raw.industries : {};
+  const rawExpertise = isPlainObject(raw.expertise) ? raw.expertise : {};
+  const rawContact = isPlainObject(raw.contact) ? raw.contact : {};
+
+  const config = {
+    ...DEFAULT_CRAWLER_SITE_DATA.config,
+    brandName: asNonEmptyString(rawConfig.brandName, SITE_CONFIG.brandName),
+    marketingBrandName: asNonEmptyString(rawConfig.marketingBrandName, SITE_CONFIG.marketingBrandName),
+    philosophy: asNonEmptyString(rawConfig.philosophy, SITE_CONFIG.philosophy),
+    positioning: asNonEmptyString(rawConfig.positioning, SITE_CONFIG.positioning),
+    logoWhite: sanitizePublicUrl(rawConfig.logoWhite) || SITE_CONFIG.logoWhite,
+    logoDark: sanitizePublicUrl(rawConfig.logoDark) || SITE_CONFIG.logoDark,
+    heroImage: sanitizePublicUrl(rawConfig.heroImage) || SITE_CONFIG.heroImage,
+    earthImage: sanitizePublicUrl(rawConfig.earthImage) || SITE_CONFIG.earthImage,
+    email: asNonEmptyString(rawConfig.email, SITE_CONFIG.email),
+    phoneTK: asNonEmptyString(rawConfig.phoneTK, SITE_CONFIG.phoneTK),
+    phoneAppointments: asNonEmptyString(rawConfig.phoneAppointments, SITE_CONFIG.phoneAppointments),
+    regions: asNonEmptyString(rawConfig.regions, SITE_CONFIG.regions),
+    copyright: asNonEmptyString(rawConfig.copyright, SITE_CONFIG.copyright),
+  };
+
+  const navLinks =
+    Array.isArray(raw.navLinks) && raw.navLinks.length > 0
+      ? raw.navLinks
+          .filter(isPlainObject)
+          .map((item) => ({
+            label: asNonEmptyString(item.label, ''),
+            href: sanitizePublicUrl(item.href, { allowHash: true }),
+          }))
+          .filter((item) => item.label && item.href)
+      : NAV_LINKS;
+
+  const rawPrimaryCta = isPlainObject(rawHero.primaryCta) ? rawHero.primaryCta : {};
+  const rawSecondaryCta = isPlainObject(rawHero.secondaryCta) ? rawHero.secondaryCta : {};
+  const rawNiraBadge = isPlainObject(rawHero.niraBadge) ? rawHero.niraBadge : {};
+
+  const hero = {
+    ...HERO_CONTENT,
+    eyebrow: asNonEmptyString(rawHero.eyebrow, HERO_CONTENT.eyebrow),
+    headlineLines: asStringArray(rawHero.headlineLines, HERO_CONTENT.headlineLines),
+    supportParagraph: asNonEmptyString(rawHero.supportParagraph, HERO_CONTENT.supportParagraph),
+    primaryCta: {
+      label: asNonEmptyString(rawPrimaryCta.label, HERO_CONTENT.primaryCta.label),
+      href: sanitizePublicUrl(rawPrimaryCta.href, { allowHash: true }) || HERO_CONTENT.primaryCta.href,
+    },
+    secondaryCta: {
+      label: asNonEmptyString(rawSecondaryCta.label, HERO_CONTENT.secondaryCta.label),
+      href: sanitizePublicUrl(rawSecondaryCta.href, { allowHash: true }) || HERO_CONTENT.secondaryCta.href,
+    },
+    niraBadge: {
+      title: asNonEmptyString(rawNiraBadge.title, HERO_CONTENT.niraBadge.title),
+      subtitle: asNonEmptyString(rawNiraBadge.subtitle, HERO_CONTENT.niraBadge.subtitle),
+    },
+    backgroundImage: sanitizePublicUrl(rawHero.backgroundImage) || HERO_CONTENT.backgroundImage,
+    backgroundVideo: sanitizePublicUrl(rawHero.backgroundVideo) || HERO_CONTENT.backgroundVideo,
+  };
+
+  const whoCards =
+    Array.isArray(rawWho.cards) && rawWho.cards.length > 0
+      ? rawWho.cards
+          .filter(isPlainObject)
+          .map((card, idx) => {
+            const fallbackCard = WHO_WE_ARE_CONTENT.cards[idx];
+            return {
+              title: asNonEmptyString(card.title, fallbackCard?.title || ''),
+              subtitle: asNonEmptyString(card.subtitle, fallbackCard?.subtitle || ''),
+              image: sanitizePublicUrl(card.image) || fallbackCard?.image || '',
+              imageAlt: asNonEmptyString(card.imageAlt, fallbackCard?.imageAlt || ''),
+            };
+          })
+          .filter((card) => card.title && card.subtitle)
+      : WHO_WE_ARE_CONTENT.cards;
+
+  const whoWeAre = {
+    ...WHO_WE_ARE_CONTENT,
+    num: asNonEmptyString(rawWho.num, WHO_WE_ARE_CONTENT.num),
+    eyebrow: asNonEmptyString(rawWho.eyebrow, WHO_WE_ARE_CONTENT.eyebrow),
+    headlineMain: asNonEmptyString(rawWho.headlineMain, WHO_WE_ARE_CONTENT.headlineMain),
+    headlineAccent: asNonEmptyString(rawWho.headlineAccent, WHO_WE_ARE_CONTENT.headlineAccent),
+    description: asNonEmptyString(rawWho.description, WHO_WE_ARE_CONTENT.description),
+    baseline: asNonEmptyString(rawWho.baseline, WHO_WE_ARE_CONTENT.baseline),
+    cards: whoCards.length > 0 ? whoCards : WHO_WE_ARE_CONTENT.cards,
+  };
+
+  const industryItems =
+    Array.isArray(rawIndustries.items) && rawIndustries.items.length > 0
+      ? rawIndustries.items
+          .filter(isPlainObject)
+          .map((item, idx) => {
+            const fallbackItem = INDUSTRIES_CONTENT.items[idx];
+            return {
+              id: asNonEmptyString(item.id, fallbackItem?.id || `industry-${idx + 1}`),
+              num: asNonEmptyString(item.num, fallbackItem?.num || String(idx + 1).padStart(2, '0')),
+              title: asNonEmptyString(item.title, fallbackItem?.title || ''),
+              description: asNonEmptyString(item.description, fallbackItem?.description || ''),
+              image: sanitizePublicUrl(item.image) || fallbackItem?.image || '',
+              imageAlt: asNonEmptyString(item.imageAlt, fallbackItem?.imageAlt || ''),
+            };
+          })
+          .filter((item) => item.title && item.description)
+      : INDUSTRIES_CONTENT.items;
+
+  const industries = {
+    ...INDUSTRIES_CONTENT,
+    num: asNonEmptyString(rawIndustries.num, INDUSTRIES_CONTENT.num),
+    eyebrow: asNonEmptyString(rawIndustries.eyebrow, INDUSTRIES_CONTENT.eyebrow),
+    headlineMain: asNonEmptyString(rawIndustries.headlineMain, INDUSTRIES_CONTENT.headlineMain),
+    headlineAccent: asNonEmptyString(rawIndustries.headlineAccent, INDUSTRIES_CONTENT.headlineAccent),
+    description: asNonEmptyString(rawIndustries.description, INDUSTRIES_CONTENT.description),
+    items: industryItems.length > 0 ? industryItems : INDUSTRIES_CONTENT.items,
+  };
+
+  const capabilities =
+    Array.isArray(rawExpertise.capabilities) && rawExpertise.capabilities.length > 0
+      ? rawExpertise.capabilities
+          .filter(isPlainObject)
+          .map((cap, idx) => {
+            const fallbackCap = EXPERTISE_CONTENT.capabilities[idx];
+            return {
+              num: asNonEmptyString(cap.num, fallbackCap?.num || String(idx + 1).padStart(2, '0')),
+              title: asNonEmptyString(cap.title, fallbackCap?.title || ''),
+              description: asNonEmptyString(cap.description, fallbackCap?.description || ''),
+              iconName: fallbackCap?.iconName || 'cpu',
+            };
+          })
+          .filter((cap) => cap.title && cap.description)
+      : EXPERTISE_CONTENT.capabilities;
+
+  const expertise = {
+    ...EXPERTISE_CONTENT,
+    num: asNonEmptyString(rawExpertise.num, EXPERTISE_CONTENT.num),
+    eyebrow: asNonEmptyString(rawExpertise.eyebrow, EXPERTISE_CONTENT.eyebrow),
+    headlineLines: asStringArray(rawExpertise.headlineLines, EXPERTISE_CONTENT.headlineLines),
+    capabilities: capabilities.length > 0 ? capabilities : EXPERTISE_CONTENT.capabilities,
+  };
+
+  const workCategories =
+    Array.isArray(raw.workCategories) && raw.workCategories.length > 0
+      ? raw.workCategories
+          .filter(isPlainObject)
+          .map((cat, idx) => ({
+            id: asNonEmptyString(cat.id, `category-${idx + 1}`),
+            label: asNonEmptyString(cat.label, ''),
+          }))
+          .filter((cat) => cat.label)
+      : WORK_CATEGORIES;
+
+  const caseStudies =
+    Array.isArray(raw.caseStudies) && raw.caseStudies.length > 0
+      ? raw.caseStudies
+          .filter(isPlainObject)
+          .map((cs, idx) => {
+            const fallbackCs = CASE_STUDIES[idx];
+            const rawThumbnails = Array.isArray(cs.thumbnails)
+              ? cs.thumbnails.map((u) => sanitizePublicUrl(u)).filter(Boolean)
+              : fallbackCs?.thumbnails || [];
+            return {
+              id: asNonEmptyString(cs.id, fallbackCs?.id || `case-${idx + 1}`),
+              categoryId: asNonEmptyString(cs.categoryId, fallbackCs?.categoryId || 'brand-campaigns'),
+              categoryLabel: asNonEmptyString(cs.categoryLabel, fallbackCs?.categoryLabel || 'Selected Work'),
+              sector: asNonEmptyString(cs.sector, fallbackCs?.sector || ''),
+              index: asNonEmptyString(cs.index, fallbackCs?.index || String(idx + 1).padStart(2, '0')),
+              total: asNonEmptyString(cs.total, fallbackCs?.total || ''),
+              title: asNonEmptyString(cs.title, fallbackCs?.title || ''),
+              subtitle: asNonEmptyString(cs.subtitle, fallbackCs?.subtitle || ''),
+              coverImage: sanitizePublicUrl(cs.coverImage) || fallbackCs?.coverImage || '',
+              posterUrl: sanitizePublicUrl(cs.posterUrl) || fallbackCs?.posterUrl,
+              videoUrl: sanitizePublicUrl(cs.videoUrl) || fallbackCs?.videoUrl,
+              hasVideo: typeof cs.hasVideo === 'boolean' ? cs.hasVideo : fallbackCs?.hasVideo,
+              thumbnails: rawThumbnails,
+              challenge: asNonEmptyString(cs.challenge, fallbackCs?.challenge || ''),
+              approach: asNonEmptyString(cs.approach, fallbackCs?.approach || ''),
+              execution: asNonEmptyString(cs.execution, fallbackCs?.execution || ''),
+              outcome: asNonEmptyString(cs.outcome, fallbackCs?.outcome || ''),
+              tags: asStringArray(cs.tags, fallbackCs?.tags || []),
+            };
+          })
+          .filter((cs) => cs.title)
+      : CASE_STUDIES;
+
+  const contactDetails =
+    Array.isArray(rawContact.details) && rawContact.details.length > 0
+      ? rawContact.details
+          .filter(isPlainObject)
+          .map((detail, idx) => {
+            const fallbackDetail = CONTACT_CONTENT.details[idx];
+            const safeHref = sanitizePublicUrl(detail.href, { allowMailtoTel: true });
+            return {
+              label: asNonEmptyString(detail.label, fallbackDetail?.label || ''),
+              value: asNonEmptyString(detail.value, fallbackDetail?.value || ''),
+              subtext: typeof detail.subtext === 'string' ? detail.subtext.trim() : fallbackDetail?.subtext,
+              href: safeHref || undefined,
+              type: fallbackDetail?.type || 'text',
+            };
+          })
+          .filter((detail) => detail.label && detail.value)
+      : CONTACT_CONTENT.details;
+
+  // Deliberately omit recipientEmail from public pre-rendered output
+  const contact = {
+    num: asNonEmptyString(rawContact.num, CONTACT_CONTENT.num),
+    eyebrow: asNonEmptyString(rawContact.eyebrow, CONTACT_CONTENT.eyebrow),
+    headline: asNonEmptyString(rawContact.headline, CONTACT_CONTENT.headline),
+    intro: asNonEmptyString(rawContact.intro, CONTACT_CONTENT.intro),
+    details: contactDetails.length > 0 ? contactDetails : CONTACT_CONTENT.details,
+    cardTitle: asNonEmptyString(rawContact.cardTitle, CONTACT_CONTENT.cardTitle),
+    cardIntro: asNonEmptyString(rawContact.cardIntro, CONTACT_CONTENT.cardIntro),
+    footerTagline: asNonEmptyString(rawContact.footerTagline, CONTACT_CONTENT.footerTagline),
+    footerPrivacy: asNonEmptyString(rawContact.footerPrivacy, CONTACT_CONTENT.footerPrivacy),
+  };
+
+  return {
+    config,
+    navLinks: navLinks.length > 0 ? navLinks : NAV_LINKS,
+    hero,
+    whoWeAre,
+    industries,
+    expertise,
+    workCategories: workCategories.length > 0 ? workCategories : WORK_CATEGORIES,
+    caseStudies: caseStudies.length > 0 ? caseStudies : CASE_STUDIES,
+    contact,
+  };
+}
+
+function buildWhatsAppUrl(phoneRaw: string): string {
+  const digits = phoneRaw.replace(/[^0-9]/g, '');
+  if (!digits) return '';
+  return `https://wa.me/${digits}`;
+}
+
+function toAbsolutePublicUrl(url: string): string {
+  if (!url) return '';
+  if (url.startsWith('/')) return `${CANONICAL_ORIGIN}${url}`;
+  return url;
+}
+
+/**
+ * Generates visible, semantic HTML representing all public sections of SGS AI Group
+ * for non-JS crawlers (ChatGPT-User, OAI-SearchBot, Googlebot) and instant SSR-style paint.
+ */
+export function renderCrawlerSemanticHtml(data: SiteData): string {
+  const safeHeroLines = data.hero.headlineLines.map(escapeHtml).join(' ');
+  const heroPoster = sanitizePublicUrl(data.hero.backgroundImage || data.config.heroImage);
+  const heroVideo = sanitizePublicUrl(data.hero.backgroundVideo);
+  const logoWhite = sanitizePublicUrl(data.config.logoWhite);
+  const whatsappUrl = buildWhatsAppUrl(data.config.phoneTK);
+  const emailHref = data.config.email ? sanitizePublicUrl(`mailto:${data.config.email}`, { allowMailtoTel: true }) : '';
+
+  const navHtml = data.navLinks
+    .map((item) => {
+      const href = sanitizePublicUrl(item.href, { allowHash: true }) || '#top';
+      return `<a href="${escapeHtml(href)}" class="text-sm font-medium text-white/85 hover:text-white transition-colors">${escapeHtml(item.label)}</a>`;
+    })
+    .join('\n          ');
+
+  const whoCardsHtml = data.whoWeAre.cards
+    .map((card) => {
+      const imgUrl = sanitizePublicUrl(card.image);
+      return `<article class="rounded-2xl border border-slate-200 bg-white overflow-hidden">
+            ${imgUrl ? `<img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(card.imageAlt || card.title)}" class="w-full h-56 object-cover" loading="lazy" />` : ''}
+            <div class="p-6">
+              <h3 class="text-xl font-bold text-slate-900 mb-2">${escapeHtml(card.title)}</h3>
+              <p class="text-slate-600 text-sm leading-relaxed">${escapeHtml(card.subtitle)}</p>
+            </div>
+          </article>`;
+    })
+    .join('\n          ');
+
+  const industriesHtml = data.industries.items
+    .map((item) => {
+      const imgUrl = sanitizePublicUrl(item.image);
+      return `<article class="rounded-2xl border border-slate-200 bg-white overflow-hidden">
+            ${imgUrl ? `<img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(item.imageAlt || item.title)}" class="w-full h-48 object-cover" loading="lazy" />` : ''}
+            <div class="p-6">
+              <p class="text-xs font-semibold tracking-widest text-blue-600 uppercase mb-1">${escapeHtml(item.num)}</p>
+              <h3 class="text-lg font-bold text-slate-900 mb-2">${escapeHtml(item.title)}</h3>
+              <p class="text-slate-600 text-sm leading-relaxed">${escapeHtml(item.description)}</p>
+            </div>
+          </article>`;
+    })
+    .join('\n          ');
+
+  const capabilitiesHtml = data.expertise.capabilities
+    .map(
+      (cap) => `<article class="rounded-2xl border border-white/10 bg-white/5 p-6">
+            <p class="text-xs font-semibold tracking-widest text-sky-400 uppercase mb-2">${escapeHtml(cap.num)}</p>
+            <h3 class="text-lg font-bold text-white mb-2">${escapeHtml(cap.title)}</h3>
+            <p class="text-slate-300 text-sm leading-relaxed">${escapeHtml(cap.description)}</p>
+          </article>`
+    )
+    .join('\n          ');
+
+  const categoriesHtml = data.workCategories
+    .map(
+      (cat) =>
+        `<span class="inline-block rounded-lg border border-slate-300 bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-800">${escapeHtml(cat.label)}</span>`
+    )
+    .join('\n          ');
+
+  const caseStudiesHtml = data.caseStudies
+    .map((cs) => {
+      const coverUrl = sanitizePublicUrl(cs.coverImage || cs.posterUrl);
+      const safeVideoUrl = cs.hasVideo ? sanitizePublicUrl(cs.videoUrl) : '';
+      const tagsHtml = cs.tags
+        .map(
+          (tag) =>
+            `<span class="inline-block rounded bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">${escapeHtml(tag)}</span>`
+        )
+        .join(' ');
+      return `<article id="case-${escapeHtml(cs.id)}" class="rounded-2xl border border-slate-200 bg-white p-6 md:p-8 shadow-sm">
+            <div class="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wider text-blue-600 mb-2">
+              <span>${escapeHtml(cs.index)}</span>
+              <span>·</span>
+              <span>${escapeHtml(cs.categoryLabel)}</span>
+              ${cs.sector ? `<span>·</span><span>${escapeHtml(cs.sector)}</span>` : ''}
+            </div>
+            <h3 class="text-2xl font-bold text-slate-900 mb-2">${escapeHtml(cs.title)}</h3>
+            <p class="text-slate-600 mb-5 leading-relaxed">${escapeHtml(cs.subtitle)}</p>
+            ${coverUrl ? `<img src="${escapeHtml(coverUrl)}" alt="${escapeHtml(cs.title)}" class="w-full max-h-96 object-cover rounded-xl mb-5" loading="lazy" />` : ''}
+            <dl class="grid md:grid-cols-2 gap-4 text-sm">
+              <div><dt class="font-semibold text-slate-900">Challenge</dt><dd class="text-slate-600 mt-1">${escapeHtml(cs.challenge)}</dd></div>
+              <div><dt class="font-semibold text-slate-900">Approach</dt><dd class="text-slate-600 mt-1">${escapeHtml(cs.approach)}</dd></div>
+              <div><dt class="font-semibold text-slate-900">Execution</dt><dd class="text-slate-600 mt-1">${escapeHtml(cs.execution)}</dd></div>
+              <div><dt class="font-semibold text-slate-900">Outcome</dt><dd class="text-slate-600 mt-1">${escapeHtml(cs.outcome)}</dd></div>
+            </dl>
+            ${tagsHtml ? `<div class="mt-4 flex flex-wrap gap-2">${tagsHtml}</div>` : ''}
+            ${safeVideoUrl ? `<p class="mt-4 text-xs text-slate-500">Showreel video: <a href="${escapeHtml(safeVideoUrl)}" class="text-blue-600 underline">${escapeHtml(toAbsolutePublicUrl(safeVideoUrl))}</a></p>` : ''}
+          </article>`;
+    })
+    .join('\n          ');
+
+  const contactDetailsHtml = data.contact.details
+    .map((detail) => {
+      const href = sanitizePublicUrl(detail.href, { allowMailtoTel: true });
+      const valueHtml = href
+        ? `<a href="${escapeHtml(href)}" class="text-base font-semibold text-white underline decoration-white/30 hover:decoration-white">${escapeHtml(detail.value)}</a>`
+        : `<span class="text-base font-semibold text-white">${escapeHtml(detail.value)}</span>`;
+      return `<div class="rounded-xl border border-white/10 bg-white/5 p-4">
+              <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">${escapeHtml(detail.label)}</p>
+              <div class="mt-1">${valueHtml}</div>
+              ${detail.subtext ? `<p class="text-xs text-slate-300 mt-1">${escapeHtml(detail.subtext)}</p>` : ''}
+            </div>`;
+    })
+    .join('\n          ');
+
+  const primaryCtaHref = sanitizePublicUrl(data.hero.primaryCta.href, { allowHash: true }) || '#our-work';
+  const secondaryCtaHref = sanitizePublicUrl(data.hero.secondaryCta.href, { allowHash: true }) || '#showreel';
+
+  return `<div data-sgs-prerender="true" class="min-h-screen bg-[#0F1218] text-white">
+      <header class="sticky top-0 z-40 border-b border-white/10 bg-[#0F1218]/95 backdrop-blur">
+        <div class="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
+          <a href="${CANONICAL_ORIGIN}/" class="flex items-center gap-3">
+            ${logoWhite ? `<img src="${escapeHtml(logoWhite)}" alt="${escapeHtml(data.config.brandName)}" class="h-8 w-auto" />` : ''}
+            <span class="font-bold tracking-tight text-white">${escapeHtml(data.config.brandName)}</span>
+          </a>
+          <nav aria-label="Primary Navigation" class="hidden md:flex items-center gap-6">
+          ${navHtml}
+          </nav>
+          <a href="#contact" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-500">Let's Talk</a>
+        </div>
+      </header>
+
+      <main>
+        <section id="hero" class="relative overflow-hidden bg-[#0F1218] px-6 py-20 md:py-28">
+          <div class="mx-auto max-w-7xl grid lg:grid-cols-12 gap-10 items-center">
+            <div class="lg:col-span-7">
+              <p class="text-xs font-semibold uppercase tracking-[0.2em] text-sky-400 mb-4">01 | ${escapeHtml(data.hero.eyebrow)}</p>
+              <h1 class="text-4xl md:text-6xl font-extrabold tracking-tight text-white leading-[1.06] mb-6">${safeHeroLines}</h1>
+              <p class="text-lg text-slate-300 max-w-2xl mb-8 leading-relaxed">${escapeHtml(data.hero.supportParagraph)}</p>
+              <div class="flex flex-wrap gap-4 mb-8">
+                <a href="${escapeHtml(primaryCtaHref)}" class="rounded-lg bg-blue-600 px-6 py-3 text-sm font-semibold text-white">${escapeHtml(data.hero.primaryCta.label)}</a>
+                <a href="${escapeHtml(secondaryCtaHref)}" class="rounded-lg border border-white/25 px-6 py-3 text-sm font-semibold text-white">${escapeHtml(data.hero.secondaryCta.label)}</a>
+              </div>
+              <div class="text-xs tracking-wider text-slate-300">
+                <strong class="text-white">${escapeHtml(data.hero.niraBadge.title)}</strong> — ${escapeHtml(data.hero.niraBadge.subtitle)} · ${escapeHtml(data.config.positioning)}
+              </div>
+            </div>
+            <div class="lg:col-span-5">
+              ${heroPoster ? `<img src="${escapeHtml(heroPoster)}" alt="${escapeHtml(data.config.brandName)} — ${escapeHtml(data.config.positioning)}" class="w-full rounded-2xl border border-white/10 object-cover" />` : ''}
+              ${heroVideo ? `<p class="mt-2 text-xs text-slate-400">Featured showreel: <a href="${escapeHtml(heroVideo)}" class="underline">${escapeHtml(toAbsolutePublicUrl(heroVideo))}</a></p>` : ''}
+            </div>
+          </div>
+        </section>
+
+        <section id="about" class="bg-slate-50 text-slate-900 px-6 py-20">
+          <div class="mx-auto max-w-7xl">
+            <p class="text-xs font-semibold uppercase tracking-[0.2em] text-blue-600 mb-3">${escapeHtml(data.whoWeAre.num)} · ${escapeHtml(data.whoWeAre.eyebrow)}</p>
+            <h2 class="text-3xl md:text-5xl font-extrabold tracking-tight mb-4">${escapeHtml(data.whoWeAre.headlineMain)} <span class="text-blue-600">${escapeHtml(data.whoWeAre.headlineAccent)}</span></h2>
+            <p class="text-lg text-slate-600 max-w-3xl mb-3 leading-relaxed">${escapeHtml(data.whoWeAre.description)}</p>
+            <p class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 mb-10">${escapeHtml(data.whoWeAre.baseline)}</p>
+            <div class="grid md:grid-cols-3 gap-6">
+          ${whoCardsHtml}
+            </div>
+          </div>
+        </section>
+
+        <section id="industries" class="bg-white text-slate-900 px-6 py-20 border-t border-slate-200">
+          <div class="mx-auto max-w-7xl">
+            <p class="text-xs font-semibold uppercase tracking-[0.2em] text-blue-600 mb-3">${escapeHtml(data.industries.num)} · ${escapeHtml(data.industries.eyebrow)}</p>
+            <h2 class="text-3xl md:text-5xl font-extrabold tracking-tight mb-4">${escapeHtml(data.industries.headlineMain)} <span class="text-blue-600">${escapeHtml(data.industries.headlineAccent)}</span></h2>
+            <p class="text-lg text-slate-600 max-w-3xl mb-10 leading-relaxed">${escapeHtml(data.industries.description)}</p>
+            <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+          ${industriesHtml}
+            </div>
+          </div>
+        </section>
+
+        <section id="expertise" class="bg-[#0F1218] text-white px-6 py-20">
+          <div class="mx-auto max-w-7xl">
+            <p class="text-xs font-semibold uppercase tracking-[0.2em] text-sky-400 mb-3">${escapeHtml(data.expertise.num)} · ${escapeHtml(data.expertise.eyebrow)}</p>
+            <h2 class="text-3xl md:text-5xl font-extrabold tracking-tight mb-10">${escapeHtml(data.expertise.headlineLines.join(' '))}</h2>
+            <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+          ${capabilitiesHtml}
+            </div>
+          </div>
+        </section>
+
+        <section id="our-work" class="bg-slate-50 text-slate-900 px-6 py-20">
+          <div class="mx-auto max-w-7xl">
+            <p class="text-xs font-semibold uppercase tracking-[0.2em] text-blue-600 mb-3">05 · SELECTED WORK</p>
+            <h2 class="text-3xl md:text-5xl font-extrabold tracking-tight mb-6">Selected Case Studies &amp; Production Portfolio</h2>
+            <div class="flex flex-wrap gap-2 mb-10">
+          ${categoriesHtml}
+            </div>
+            <div class="grid gap-8">
+          ${caseStudiesHtml}
+            </div>
+          </div>
+        </section>
+
+        <section id="contact" class="bg-[#0F1218] text-white px-6 py-20">
+          <div class="mx-auto max-w-7xl grid lg:grid-cols-12 gap-10">
+            <div class="lg:col-span-6">
+              <p class="text-xs font-semibold uppercase tracking-[0.2em] text-sky-400 mb-3">${escapeHtml(data.contact.num)} · ${escapeHtml(data.contact.eyebrow)}</p>
+              <h2 class="text-3xl md:text-5xl font-extrabold tracking-tight mb-4">${escapeHtml(data.contact.headline)}</h2>
+              <p class="text-slate-300 mb-8 leading-relaxed">${escapeHtml(data.contact.intro)}</p>
+              <div class="grid sm:grid-cols-2 gap-4">
+          ${contactDetailsHtml}
+              </div>
+            </div>
+            <div class="lg:col-span-6 rounded-2xl border border-white/10 bg-white/5 p-8">
+              <h3 class="text-2xl font-bold text-white mb-3">${escapeHtml(data.contact.cardTitle)}</h3>
+              <p class="text-slate-300 text-sm leading-relaxed mb-6">${escapeHtml(data.contact.cardIntro)}</p>
+              <div class="flex flex-wrap gap-3">
+                ${whatsappUrl ? `<a href="${escapeHtml(whatsappUrl)}" class="rounded-lg bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white">Chat on WhatsApp (${escapeHtml(data.config.phoneTK)})</a>` : ''}
+                ${emailHref ? `<a href="${escapeHtml(emailHref)}" class="rounded-lg border border-white/25 px-5 py-2.5 text-sm font-semibold text-white">Email ${escapeHtml(data.config.email)}</a>` : ''}
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="border-t border-white/10 bg-[#0B0E14] text-slate-300 px-6 py-10">
+        <div class="mx-auto max-w-7xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+          <div>
+            <p class="font-bold text-white">${escapeHtml(data.config.brandName)} · ${escapeHtml(data.config.marketingBrandName)}</p>
+            <p class="text-xs text-slate-400 mt-1">${escapeHtml(data.config.philosophy)} — ${escapeHtml(data.contact.footerTagline)}</p>
+            <p class="text-xs text-slate-500 mt-1">${escapeHtml(data.contact.footerPrivacy)}</p>
+          </div>
+          <div class="text-xs text-slate-400">
+            <p>${escapeHtml(data.config.regions)}</p>
+            <p class="mt-1">${escapeHtml(data.config.copyright)}</p>
+          </div>
+        </div>
+      </footer>
+    </div>`;
+}
+
+/**
+ * Injects pre-rendered semantic HTML into the Vite `index.html` `#root` mount point
+ * while syncing `<title>` and meta descriptions to match live CMS content.
+ */
+export function injectPrerenderedRootHtml(templateHtml: string, data: SiteData): string {
+  const semanticHtml = renderCrawlerSemanticHtml(data);
+  const titleText = escapeHtml(`${data.config.brandName} | ${data.config.positioning}`);
+  const descriptionText = escapeHtml(data.hero.supportParagraph);
+
+  let output = templateHtml;
+
+  output = output.replace(/<title>[\s\S]*?<\/title>/i, `<title>${titleText}</title>`);
+  output = output.replace(
+    /<meta\s+name=["']description["']\s+content=["'][^"']*["']\s*\/?>/i,
+    `<meta name="description" content="${descriptionText}" />`
+  );
+  output = output.replace(
+    /<meta\s+property=["']og:title["']\s+content=["'][^"']*["']\s*\/?>/i,
+    `<meta property="og:title" content="${titleText}" />`
+  );
+  output = output.replace(
+    /<meta\s+property=["']og:description["']\s+content=["'][^"']*["']\s*\/?>/i,
+    `<meta property="og:description" content="${descriptionText}" />`
+  );
+  output = output.replace(
+    /<meta\s+name=["']twitter:title["']\s+content=["'][^"']*["']\s*\/?>/i,
+    `<meta name="twitter:title" content="${titleText}" />`
+  );
+  output = output.replace(
+    /<meta\s+name=["']twitter:description["']\s+content=["'][^"']*["']\s*\/?>/i,
+    `<meta name="twitter:description" content="${descriptionText}" />`
+  );
+
+  const rootDivPattern = /<div\s+id=["']root["']\s*>\s*<\/div>/i;
+  if (rootDivPattern.test(output)) {
+    output = output.replace(rootDivPattern, `<div id="root">\n${semanticHtml}\n</div>`);
+  }
+
+  return output;
+}
+
+/**
+ * Generates clean, live Markdown for `/llms.txt` following llmstxt.org conventions.
+ */
+export function renderLlmsMarkdown(data: SiteData): string {
+  const lines: string[] = [];
+  const headline = data.hero.headlineLines.join(' ');
+  const whatsappUrl = buildWhatsAppUrl(data.config.phoneTK);
+
+  lines.push(`# ${data.config.brandName}`);
+  lines.push('');
+  lines.push(
+    `> ${data.config.philosophy} ${data.config.positioning}. ${data.hero.supportParagraph}`
+  );
+  lines.push('');
+  lines.push(`- Official Website: ${CANONICAL_ORIGIN}/`);
+  lines.push(`- Marketing Division: ${data.config.marketingBrandName}`);
+  lines.push(`- Service Regions: ${data.config.regions}`);
+  lines.push(`- Sitemap: ${CANONICAL_ORIGIN}/sitemap.xml`);
+  lines.push('');
+
+  lines.push(`## ${data.hero.eyebrow}`);
+  lines.push(`**${headline}**`);
+  lines.push('');
+  lines.push(data.hero.supportParagraph);
+  lines.push('');
+
+  lines.push(`## ${data.whoWeAre.eyebrow}`);
+  lines.push(`**${data.whoWeAre.headlineMain} ${data.whoWeAre.headlineAccent}**`);
+  lines.push('');
+  lines.push(data.whoWeAre.description);
+  lines.push('');
+  for (const card of data.whoWeAre.cards) {
+    lines.push(`- **${card.title}**: ${card.subtitle}`);
+  }
+  lines.push('');
+
+  lines.push(`## ${data.industries.eyebrow}`);
+  lines.push(data.industries.description);
+  lines.push('');
+  for (const item of data.industries.items) {
+    lines.push(`- **${item.num}. ${item.title}**: ${item.description}`);
+  }
+  lines.push('');
+
+  lines.push(`## ${data.expertise.eyebrow}`);
+  for (const cap of data.expertise.capabilities) {
+    lines.push(`- **${cap.num}. ${cap.title}**: ${cap.description}`);
+  }
+  lines.push('');
+
+  lines.push('## Selected Work & Case Studies');
+  lines.push(
+    `Categories: ${data.workCategories.map((cat) => cat.label).join(' · ')}`
+  );
+  lines.push('');
+
+  for (const cs of data.caseStudies) {
+    lines.push(`### ${cs.title} (${cs.categoryLabel} · ${cs.sector})`);
+    lines.push(cs.subtitle);
+    lines.push(`- **Challenge**: ${cs.challenge}`);
+    lines.push(`- **Approach**: ${cs.approach}`);
+    lines.push(`- **Execution**: ${cs.execution}`);
+    lines.push(`- **Outcome**: ${cs.outcome}`);
+    if (cs.tags.length > 0) {
+      lines.push(`- **Tags**: ${cs.tags.join(', ')}`);
+    }
+    const coverAbs = toAbsolutePublicUrl(sanitizePublicUrl(cs.coverImage || cs.posterUrl));
+    if (coverAbs) {
+      lines.push(`- **Visual Asset**: ${coverAbs}`);
+    }
+    const videoAbs = cs.hasVideo ? toAbsolutePublicUrl(sanitizePublicUrl(cs.videoUrl)) : '';
+    if (videoAbs) {
+      lines.push(`- **Showreel Video**: ${videoAbs}`);
+    }
+    lines.push('');
+  }
+
+  lines.push('## Contact & Inquiries');
+  lines.push(data.contact.intro);
+  lines.push('');
+  for (const detail of data.contact.details) {
+    const sub = detail.subtext ? ` (${detail.subtext})` : '';
+    lines.push(`- **${detail.label}**: ${detail.value}${sub}`);
+  }
+  if (whatsappUrl) {
+    lines.push(`- **Direct WhatsApp**: ${whatsappUrl}`);
+  }
+  lines.push('');
+
+  return lines.join('\n');
+}
+
+/**
+ * Formats an accurate ISO date (`YYYY-MM-DD`) `<lastmod>` sitemap.xml document.
+ */
+export function renderSitemapXml(updatedAtIso?: string | null): string {
+  let lastMod = DEFAULT_SITEMAP_LASTMOD;
+  if (typeof updatedAtIso === 'string' && updatedAtIso.trim().length > 0) {
+    const parsedMs = Date.parse(updatedAtIso);
+    if (!Number.isNaN(parsedMs)) {
+      lastMod = new Date(parsedMs).toISOString().slice(0, 10);
+    }
+  }
+
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>${CANONICAL_ORIGIN}/</loc>
+    <lastmod>${lastMod}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+  </url>
+</urlset>
+`;
+}
