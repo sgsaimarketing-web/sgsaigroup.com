@@ -302,7 +302,7 @@ export const HERO_CONTENT: HeroContent = {
     "MOVES BUSINESS",
     "FORWARD."
   ],
-  "supportParagraph": "We pair revenue-driven brand campaigns with custom AI workflows—helping Malaysia and Singapore leaders win market share faster and cut operational drag in weeks, not quarters.",
+  "supportParagraph": "Combining human creativity, brand strategy and AI engineering to build stronger brands and smarter businesses—delivered across Malaysia and Singapore through SGS AI Marketing.",
   "primaryCta": {
     "label": "Explore Our Work",
     "href": "#our-work"
@@ -346,24 +346,24 @@ export const WHO_WE_ARE_CONTENT: WhoWeAreContent = {
   "eyebrow": "WHO WE ARE & OUR PROCESS",
   "headlineMain": "Creative by instinct.",
   "headlineAccent": "Intelligent by design.",
-  "description": "SGS AI Marketing is the Malaysia-based AI marketing agency and creative production arm operating under SGS AI Group—strategy-led, human-led, and AI-powered. Through our 3-stage process (Create, Connect, Engineer), we unite brand strategy, commercial AI video production, digital marketing, and custom business automation across Malaysia and Singapore.",
+  "description": "SGS AI Group is a creative intelligence and AI engineering company. Through SGS AI Marketing, our Malaysia and Singapore operating brand, we deliver strategy-led, human-led, AI-powered solutions uniting brand strategy, commercial production, digital marketing, and business automation.",
   "baseline": "— 01 CREATE. 02 CONNECT. 03 ENGINEER.",
   "cards": [
     {
       "title": "CREATE",
-      "subtitle": "01 Brand Strategy & Production — Category-defining brand systems, packaging design, AI commercial video, and product photography built to command shelf space.",
+      "subtitle": "Brand strategy, packaging architecture, product photography, and cinematic AI commercial video crafted to establish clear category authority.",
       "image": "/assets/who-we-are/create.jpg",
       "imageAlt": "Creative director evaluating holographic brand strategy and visual production systems at SGS AI Marketing"
     },
     {
       "title": "CONNECT",
-      "subtitle": "02 Digital Marketing & Conversion — Targeted social media campaigns, organic discovery platforms, and performance storytelling that turn attention into qualified B2B pipeline.",
+      "subtitle": "Targeted digital marketing, social media campaigns, and search-ready web platforms designed to convert regional demand into qualified B2B enquiries.",
       "image": "/assets/who-we-are/connect.jpg",
       "imageAlt": "Business leaders connecting regional market strategy across Malaysia and Singapore skylines"
     },
     {
       "title": "ENGINEER",
-      "subtitle": "03 AI Applications & Automation — Custom business applications and workflow automation engineered to eliminate manual bottlenecks and accelerate decisions.",
+      "subtitle": "Custom AI business applications and automated operational workflows built to eliminate manual bottlenecks and accelerate leadership decisions.",
       "image": "/assets/who-we-are/engineer.jpg",
       "imageAlt": "Custom AI business application and workflow engineering architecture by SGS AI Group"
     }
@@ -375,47 +375,47 @@ export const INDUSTRIES_CONTENT: IndustriesContent = {
   "eyebrow": "INDUSTRIES WE SERVE",
   "headlineMain": "Different industries.",
   "headlineAccent": "A smarter tomorrow.",
-  "description": "Different markets face different bottlenecks. We pair FMCG & retail creative positioning with practical AI business solutions engineered for measurable ROI across Malaysia and Singapore.",
+  "description": "Every sector faces distinct commercial and operational demands. We unite regional brand experience across Malaysia and Singapore with practical creative production and AI systems.",
   "items": [
     {
       "id": "fmcg",
       "num": "01",
       "title": "FMCG & Consumer Brands",
-      "description": "Win crowded retail shelves in Malaysia and Singapore with distinctive FMCG marketing, packaging architecture, festive storytelling, and AI commercial reels.",
+      "description": "Stand out on crowded Malaysia and Singapore retail shelves with strategic packaging, festive campaigns, and commercial AI video.",
       "image": "/assets/industry-fmcg.jpg",
       "imageAlt": "FMCG consumer packaged goods and artisanal food bottles showcased on retail shelves"
     },
     {
       "id": "industrial",
       "num": "02",
-      "title": "Industrial & Essential Services",
-      "description": "Turn complex engineering and ESG capabilities into high-trust corporate websites, stakeholder hubs, and streamlined field workflows.",
+      "title": "Industrial & Engineering",
+      "description": "Translate complex engineering, infrastructure, and ESG capabilities into credible corporate platforms and structured stakeholder communications.",
       "image": "/assets/industry-industrial.jpg",
       "imageAlt": "Industrial and essential services facility illuminated at dusk"
     },
     {
       "id": "retail",
       "num": "03",
-      "title": "Retail & Commerce",
-      "description": "Increase store dwell time and basket value by connecting experiential retail merchandising, product photography, and digital conversion funnels.",
+      "title": "Retail & Consumer Experience",
+      "description": "Connect experiential POS merchandising, commercial product photography, and digital campaigns to strengthen shopper engagement.",
       "image": "/assets/industry-retail.jpg",
       "imageAlt": "Modern luxury retail store and merchandising lighting experience"
     },
     {
       "id": "sme",
       "num": "04",
-      "title": "SMEs & Professional Services",
-      "description": "Command enterprise credibility across Malaysia and Singapore with sharp brand positioning, corporate video production, and automated lead workflows.",
+      "title": "Corporate & Professional Services",
+      "description": "Strengthen enterprise trust across Malaysia and Singapore through clear brand positioning, corporate video production, and automated enquiry workflows.",
       "image": "/assets/industry-sme.jpg",
-      "imageAlt": "SME and professional services executives reviewing digital growth strategy"
+      "imageAlt": "Corporate and professional services executives reviewing digital growth strategy"
     },
     {
       "id": "distribution",
       "num": "05",
-      "title": "Distribution & Supply Chain",
-      "description": "Sync trade dealers, warehouse dispatches, and regional sales teams through custom B2B business applications and automated dispatch alerts.",
+      "title": "Trading & Distribution",
+      "description": "Align warehouse operations, trade dealers, and regional sales teams with commercial rollout campaigns and streamlined B2B communication tools.",
       "image": "/assets/industry-logistics.jpg",
-      "imageAlt": "Commercial distribution fleet and supply chain operations terminal"
+      "imageAlt": "Commercial trading fleet and distribution operations terminal"
     }
   ]
 };
@@ -432,37 +432,37 @@ export const EXPERTISE_CONTENT: ExpertiseContent = {
     {
       "num": "01",
       "title": "Brand Strategy & Creative",
-      "description": "Brand strategy, creative advertising, packaging identity, and regional launch campaigns built to command price premiums and buyer recall in Malaysia and Singapore.",
+      "description": "Brand positioning, visual identity systems, and packaging design engineered for stronger shelf authority and buyer recall across Malaysia and Singapore.",
       "iconName": "lightbulb"
     },
     {
       "num": "02",
       "title": "Digital Marketing",
-      "description": "Search-friendly digital marketing, social media marketing, and paid acquisition funnels measured by qualified B2B pipeline—not vanity impressions.",
+      "description": "Organic SEO, social media marketing, and structured B2B acquisition funnels built to generate qualified business enquiries rather than vanity impressions.",
       "iconName": "chart"
     },
     {
       "num": "03",
       "title": "Content & Media Production",
-      "description": "AI video production, commercial and corporate video shoots, and AI product photography engineered for social feeds, retail launches, and broadcast.",
+      "description": "Cinematic AI video production, commercial reels, and studio product photography tailored for social channels, retail launches, and brand storytelling.",
       "iconName": "video"
     },
     {
       "num": "04",
       "title": "AI Applications & Engineering",
-      "description": "Custom business application development, internal AI copilots, and executive intelligence dashboards tailored to Malaysian and Singaporean operations.",
+      "description": "Custom AI business applications, internal copilots, and executive intelligence dashboards tailored around your workflows across Malaysia and Singapore.",
       "iconName": "cpu"
     },
     {
       "num": "05",
       "title": "Business Process Automation",
-      "description": "End-to-end business automation connecting CRM, WhatsApp workflows, reporting, and dealer dispatches to reclaim team hours in weeks.",
+      "description": "Practical business automation connecting enquiries, CRM updates, reporting, and dealer communications to reduce manual administrative drag.",
       "iconName": "settings"
     },
     {
       "num": "06",
       "title": "Websites & Digital Experiences",
-      "description": "Fast, search-optimised corporate websites and interactive product showcases built to convert high-intent organic and paid visitors into direct enquiries.",
+      "description": "Fast, mobile-first corporate websites and interactive product showcases structured for search visibility and direct consultation conversions.",
       "iconName": "monitor"
     }
   ]
@@ -602,7 +602,7 @@ export const CASE_STUDIES: CaseStudy[] = [
     "challenge": "Differentiating Biho festive confectionery in a competitive holiday retail season while forging deep cross-cultural emotional affinity.",
     "approach": "Crafted an authentic Malaysian festive open-house narrative celebrating shared cultural harmony, family traditions, and warm hospitality.",
     "execution": "Commercial visual direction, branded gift packaging, festive POS displays, and digital campaign creative across social channels.",
-    "outcome": "Record holiday season retail sell-through and widespread social sharing across diverse Malaysian communities.",
+    "outcome": "Delivered multicultural festive key visuals, gift hamper packaging artwork, and coordinated retail and social campaign assets across Malaysia.",
     "tags": [
       "Festive Campaign",
       "FMCG Food",
@@ -664,7 +664,7 @@ export const CASE_STUDIES: CaseStudy[] = [
     "challenge": "Establishing immediate credibility and consumer appetite against well-entrenched legacy curry powder brands in Malaysia.",
     "approach": "Leveraged high-energy kitchen cinematography with live sizzling wok action, highlighting authentic aromatic flavor (\"Selera Terangkat\").",
     "execution": "Full 9:16 vertical commercial video production, color grading, sound design with authentic wok acoustic sizzle, and digital retail assets.",
-    "outcome": "Rapid supermarket distribution uptake and a 38% surge in consumer trial across West Malaysia retail chains.",
+    "outcome": "Delivered a complete 9:16 culinary video reel, sound-designed commercial edits, and retail launch assets supporting West Malaysia supermarket distribution.",
     "tags": [
       "Culinary Campaign",
       "9:16 Video Reel",
@@ -736,7 +736,7 @@ export const CASE_STUDIES: CaseStudy[] = [
     "challenge": "Introducing traditional South Indian filter coffee to contemporary specialty coffee drinkers while preserving generational ritual authenticity.",
     "approach": "Combined macro cinematography and slow-motion liquid dynamics with warm acoustic sound design capturing the soothing coffee brewing ritual.",
     "execution": "Cinema-grade 9:16 vertical video reel, typography animation, acoustic foley sound mixing, and high-contrast digital marketing kits.",
-    "outcome": "Phenomenal social engagement across coffee enthusiasts and rapid onboarding into artisanal cafes and retail grocery stores.",
+    "outcome": "Delivered a cinema-grade 9:16 sensory video reel, motion typography, and digital launch assets for specialty coffee retail and cafe channels.",
     "tags": [
       "Beverage Launch",
       "9:16 Video Reel",
@@ -765,7 +765,7 @@ export const CASE_STUDIES: CaseStudy[] = [
     "challenge": "Re-engineering legacy product packaging into a sustainable premium format that justifies luxury price positioning.",
     "approach": "Designed unboxing touchpoints utilizing post-consumer recycled paperboard, gold foil stampings, and airtight cork seals.",
     "execution": "Structural packaging prototypes, dieline engineering, print vendor press checks, and barcode compliance testing.",
-    "outcome": "Achieved prestigious international packaging design accolades and lowered logistics breakage by 18%.",
+    "outcome": "Delivered production-ready dielines, foil-stamped packaging specifications, and print press-check documentation prepared for specialty retail.",
     "tags": [
       "Packaging Design",
       "Structural Engineering",
@@ -794,7 +794,7 @@ export const CASE_STUDIES: CaseStudy[] = [
     "challenge": "Creating high-touch interactive display fixtures that entice tactile customer sampling without staff intervention.",
     "approach": "Engineered illuminated magnetic product pedestals with embedded NFC chips that trigger interactive tablet specs.",
     "execution": "CAD fabrication drawings, prototype material stress tests, nationwide rollout logistics, and installation guides.",
-    "outcome": "Demonstrated 35% higher in-store dwell times and elevated direct boutique purchase conversions.",
+    "outcome": "Delivered CAD display specifications, NFC-enabled showcase concepts, and nationwide installation documentation for retail rollout.",
     "tags": [
       "Retail Displays",
       "POS Merchandising",
@@ -845,7 +845,7 @@ export const CASE_STUDIES: CaseStudy[] = [
     "challenge": "Elevating Mallora Wellness from an emerging botanical wellness label into a cohesive, shelf-commanding retail range across pharmacies and lifestyle boutiques.",
     "approach": "Unified bottle silhouettes, serene botanical color coding, embossed carton finishes, and clear ingredient typography tailored for health-conscious buyers.",
     "execution": "Complete SKU packaging architecture, label compliance hierarchy, metallic accent specifications, and commercial product photography direction.",
-    "outcome": "Secured multi-outlet specialty retail placement and boosted first-glance buyer conversion across flagship wellness shelves.",
+    "outcome": "Delivered unified bottle hierarchy, embossed carton specifications, and commercial product photography assets prepared for retail and pharmacy placement.",
     "tags": [
       "Mallora Wellness",
       "Wellness Packaging",
@@ -896,7 +896,7 @@ export const CASE_STUDIES: CaseStudy[] = [
     "challenge": "Standardising multiple regional culinary SKUs under the Rasa Dunia name with airtight barrier pouches and stronger visual distinction in crowded grocery aisles.",
     "approach": "Created a warm heritage-modern packaging grid combining tactile matte pouches, glass jar labels, and colour-coded flavour seals for instant SKU recognition.",
     "execution": "Stand-up pouch and jar dielines, nutrition & halal-ready label layouts, print production press checks, and retail display guidelines.",
-    "outcome": "Accelerated distributor onboarding across Malaysia grocers and strengthened repeat household brand recall across the full Rasa Dunia range.",
+    "outcome": "Delivered standardized stand-up pouch dielines, label systems, and retail display guidelines across the Rasa Dunia culinary SKU range.",
     "tags": [
       "Rasa Dunia",
       "Food Packaging",
@@ -909,7 +909,7 @@ export const CASE_STUDIES: CaseStudy[] = [
     "id": "infrastructure-digital-portal",
     "categoryId": "corporate-solutions",
     "categoryLabel": "Corporate & Industrial Solutions",
-    "sector": "Industrial & Essential Services",
+    "sector": "Industrial & Engineering",
     "index": "01",
     "total": "02",
     "title": "Essential Services Digital Hub & Stakeholder Platform",
@@ -922,10 +922,10 @@ export const CASE_STUDIES: CaseStudy[] = [
       "/assets/who-we-are/connect.jpg",
       "/assets/nira-connected-earth.webp"
     ],
-    "challenge": "Modernizing public utility communication to satisfy strict ESG reporting requirements and consumer transparency expectations.",
-    "approach": "Engineered an intuitive corporate storytelling experience backed by live operational metrics and interactive compliance audits.",
-    "execution": "Enterprise React architecture, WCAG AA accessibility audits, secure stakeholder document vaults, and press distribution tools.",
-    "outcome": "Pioneered transparent utility communications across Malaysia and eliminated 80% of routine investor inquiry calls.",
+    "challenge": "Modernizing corporate and utility communication to satisfy structured ESG reporting requirements and stakeholder transparency expectations.",
+    "approach": "Engineered an intuitive corporate storytelling experience paired with live operational views and accessible compliance documentation.",
+    "execution": "Enterprise React architecture, WCAG AA accessibility audits, structured stakeholder document vaults, and press distribution tools.",
+    "outcome": "Delivered an accessible corporate stakeholder portal unifying ESG documentation, investor updates, and digital press communications.",
     "tags": [
       "Corporate Platforms",
       "ESG Reporting",
@@ -938,7 +938,7 @@ export const CASE_STUDIES: CaseStudy[] = [
     "id": "supply-chain-network-suite",
     "categoryId": "corporate-solutions",
     "categoryLabel": "Corporate & Industrial Solutions",
-    "sector": "Distribution & Supply Chain",
+    "sector": "Trading & Distribution",
     "index": "02",
     "total": "02",
     "title": "Fleet & Distributor Communications Network",
@@ -951,10 +951,10 @@ export const CASE_STUDIES: CaseStudy[] = [
       "/assets/who-we-are/connect.jpg",
       "/assets/industry-sme.jpg"
     ],
-    "challenge": "Bridging fragmented communication gaps between warehouse logistics operators and hundreds of independent trade retail dealers.",
-    "approach": "Built a low-latency web application streamlining order acknowledgments, delivery window tracking, and real-time inventory updates.",
+    "challenge": "Bridging fragmented communication gaps between warehouse logistics operators and independent trade retail dealers.",
+    "approach": "Built a low-latency web application streamlining order acknowledgments, delivery window tracking, and inventory visibility.",
     "execution": "Mobile-optimized driver web consoles, automated SMS/WhatsApp dispatch triggers, and executive logistics dashboards.",
-    "outcome": "Reduced turnaround dispatch discrepancies by 29% and consolidated regional dealer inquiries into a single channel.",
+    "outcome": "Delivered mobile-ready dealer communication workflows, structured dispatch triggers, and a unified trade order status interface.",
     "tags": [
       "Supply Chain",
       "Logistics UX",
@@ -980,10 +980,10 @@ export const CASE_STUDIES: CaseStudy[] = [
       "/assets/work/cinema-camera.jpg",
       "/assets/who-we-are/create.jpg"
     ],
-    "challenge": "Marketing teams spent over 30 hours per week manually consolidating regional sales reports and generating repetitive social assets.",
+    "challenge": "Marketing teams faced repetitive manual effort consolidating regional sales reports and producing localized social graphics.",
     "approach": "Architected a proprietary node-based generative pipeline automating report summarization and localized graphic generation.",
     "execution": "Internal REST API connectors, automated template styling engines, LLM-based commercial copy generation, and PDF export workers.",
-    "outcome": "Reclaimed 85% of creative team production hours while maintaining 100% brand guideline typography compliance.",
+    "outcome": "Delivered an automated reporting and creative production workflow aligning raw inputs with brand-compliant presentation outputs.",
     "tags": [
       "AI Automation",
       "Workflow Orchestration",
@@ -1011,10 +1011,10 @@ export const CASE_STUDIES: CaseStudy[] = [
       "/assets/nira-official.webp",
       "/assets/industry-industrial.jpg"
     ],
-    "challenge": "Executive leadership required a unified cockpit to monitor regional digital campaign performance across currency boundaries.",
+    "challenge": "Executive leadership required a unified cockpit to monitor regional digital campaign activity across currency boundaries.",
     "approach": "Developed an animated geographic mapping interface with automated anomaly alerts and multi-tier role permissions.",
-    "execution": "WebGL particle trajectory maps, real-time Firestore synchronization, high-frequency currency conversions, and automated audit trails.",
-    "outcome": "Accelerated strategic budget allocation decisions from weeks to minutes across Malaysia, Singapore, and regional partners.",
+    "execution": "WebGL particle trajectory maps, real-time cloud synchronization, multi-currency normalization, and audit trails.",
+    "outcome": "Delivered a unified ASEAN visibility dashboard consolidating regional campaign tracking and currency-normalized reporting across Malaysia and Singapore.",
     "tags": [
       "Data Visualization",
       "Executive Cockpit",
@@ -1031,17 +1031,17 @@ export const CONTACT_CONTENT: ContactContent = {
   "num": "06",
   "eyebrow": "CONTACT & CONSULTATION",
   "headline": "Let's build what's next.",
-  "intro": "Ready to scale brand demand across Malaysia and Singapore or automate manual workflows? Request a consultation—our leadership team responds within one business day.",
+  "intro": "Looking to elevate your brand through SGS AI Marketing or deploy custom AI systems under SGS AI Group? Connect via WhatsApp, email, or our consultation form across Malaysia and Singapore.",
   "details": [
     {
-      "label": "Business enquiries · TK",
+      "label": "Phone & WhatsApp · TK",
       "value": "+60 11-3944 0907",
       "subtext": "AI Business Solutions Consultant · Executive Director",
       "href": "tel:+601139440907",
       "type": "tel"
     },
     {
-      "label": "Appointments",
+      "label": "Consultations & Appointments",
       "value": "+60 17-270 8575",
       "href": "tel:+60172708575",
       "type": "tel"
@@ -1059,8 +1059,8 @@ export const CONTACT_CONTENT: ContactContent = {
     }
   ],
   "cardTitle": "Request a consultation",
-  "cardIntro": "Skip slow agency retainers. Share your project brief below or reach TK directly via WhatsApp or email to align on strategy, scope, and timeline.",
+  "cardIntro": "Start a direct WhatsApp or email enquiry with TK right away, or prepare a structured project brief below.",
   "successMessage": "Your structured project brief is ready. Choose WhatsApp or Email below to send it directly to our leadership team—typical response within 2–4 business hours.",
-  "footerTagline": "SGS AI Marketing is the Malaysia-based creative and digital solutions agency of SGS AI Group—strategy-led, human-led, and AI-powered across brand strategy, AI video production, digital marketing, and business automation in Malaysia and Singapore.",
-  "footerPrivacy": "Details you share by email or phone are used only to respond to your enquiry."
+  "footerTagline": "SGS AI Group is the umbrella brand of SGS AI Marketing—combining human creativity, brand strategy, AI video production, digital marketing, and business automation across Malaysia and Singapore.",
+  "footerPrivacy": "Details you share by email, WhatsApp, or phone are used only to respond to your enquiry."
 };

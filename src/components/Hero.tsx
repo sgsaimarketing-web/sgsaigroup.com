@@ -9,6 +9,7 @@ import {
   resolveMediaForDevice,
   resolveSectionLayoutForDevice,
 } from '../utils/responsiveMedia.ts';
+import { trackConversionEvent } from '../utils/analytics.ts';
 
 interface HeroProps {
   onOpenShowreel: () => void;
@@ -338,10 +339,10 @@ export const Hero: React.FC<HeroProps> = ({
           isSimulatedDevice
             ? 'pt-0'
             : device === 'mobile'
-            ? 'pt-16'
+            ? 'pt-[68px]'
             : device === 'tablet'
-            ? 'pt-[72px]'
-            : 'pt-20'
+            ? 'pt-[76px]'
+            : 'pt-[84px]'
         } text-white ${sectionMinHeight} flex flex-col justify-between`}
       >
         {/* Mobile: Dedicated clean 16:9 widescreen teaser stage above editorial copy */}
@@ -436,7 +437,8 @@ export const Hero: React.FC<HeroProps> = ({
               >
                 <a
                   href={hero.primaryCta.href || '#our-work'}
-                  className="group relative inline-flex items-center justify-center gap-3 rounded-full bg-[#2563EB] px-6 sm:px-7 py-3.5 min-h-[46px] text-xs font-bold uppercase tracking-wider text-white shadow-xl transition-all duration-300 hover:bg-[#1D4ED8] hover:shadow-[0_0_28px_rgba(37,99,235,0.45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] whitespace-nowrap"
+                  onClick={() => trackConversionEvent('consultation_cta_click', { placement: 'hero_primary' })}
+                  className="group relative inline-flex items-center justify-center gap-3 rounded-full bg-[#2563EB] px-7 sm:px-8 py-3.5 min-h-[48px] text-xs font-bold uppercase tracking-wider text-white shadow-[0_12px_30px_rgba(37,99,235,0.4)] transition-all duration-300 hover:bg-[#1D4ED8] hover:shadow-[0_16px_36px_rgba(37,99,235,0.55)] hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8] whitespace-nowrap"
                 >
                   <span>{hero.primaryCta.label}</span>
                   <ArrowRight className="size-4 shrink-0 transition-transform duration-300 group-hover:translate-x-1" />
@@ -444,13 +446,16 @@ export const Hero: React.FC<HeroProps> = ({
 
                 <button
                   type="button"
-                  onClick={onOpenShowreel}
-                  className="group inline-flex items-center justify-center gap-2.5 rounded-full border border-white/25 bg-[#101318]/65 px-5 sm:px-6 py-3.5 min-h-[46px] text-xs font-semibold uppercase tracking-wider text-white backdrop-blur-md transition-all duration-300 hover:border-white/60 hover:bg-white/[0.12] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] cursor-pointer whitespace-nowrap"
+                  onClick={() => {
+                    trackConversionEvent('showreel_play', { placement: 'hero_cta' });
+                    onOpenShowreel();
+                  }}
+                  className="group inline-flex items-center justify-center gap-2.5 rounded-full border border-white/20 bg-white/[0.04] px-5 py-3 min-h-[46px] text-xs font-medium uppercase tracking-wider text-white/90 backdrop-blur-md transition-all duration-300 hover:border-white/50 hover:bg-white/[0.12] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] cursor-pointer whitespace-nowrap"
                 >
-                  <span>{hero.secondaryCta.label}</span>
                   <span className="flex size-5 items-center justify-center rounded-full bg-white/15 group-hover:bg-[#2563EB] transition-colors shrink-0">
                     <Play className="size-2.5 fill-white text-white ml-0.5" />
                   </span>
+                  <span>{hero.secondaryCta.label}</span>
                 </button>
               </div>
             </div>

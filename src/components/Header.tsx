@@ -83,7 +83,7 @@ export const Header: React.FC = () => {
     : { top: '0' };
 
   const containerHeight =
-    device === 'mobile' ? 'h-16 px-5' : device === 'tablet' ? 'h-[72px] px-6' : 'h-20 px-6 lg:px-8';
+    device === 'mobile' ? 'h-[68px] px-5' : device === 'tablet' ? 'h-[76px] px-6' : 'h-[84px] px-6 lg:px-8';
 
   return (
     <header
@@ -106,10 +106,10 @@ export const Header: React.FC = () => {
         >
           <img
             src={config.logoWhite}
-            alt="SGS AI Group"
-            width={180}
-            height={48}
-            className={`${device === 'mobile' ? 'h-9' : device === 'tablet' ? 'h-10' : 'h-11 lg:h-12'} w-auto object-contain shrink-0`}
+            alt="SGS AI Group — SGS AI Marketing"
+            width={196}
+            height={52}
+            className={`${device === 'mobile' ? 'h-10' : device === 'tablet' ? 'h-11' : 'h-12 lg:h-[52px]'} w-auto object-contain shrink-0`}
           />
         </a>
 
@@ -184,10 +184,10 @@ export const Header: React.FC = () => {
         <div className="border-b border-white/10 bg-[#101318]/98 px-5 pt-2 pb-8 backdrop-blur-xl animate-in fade-in slide-in-from-top-2 duration-200">
           <div className="pb-4 border-b border-white/10 mb-4">
             <p className="font-display font-bold text-xs uppercase tracking-wider text-[#2563EB]">
-              SGS AI Group
+              SGS AI Group · SGS AI Marketing
             </p>
             <p className="text-sm text-[#94A3B8] mt-1 font-normal">
-              Creative Intelligence × AI Engineering
+              Strategy-led. Human-led. AI-powered.
             </p>
           </div>
           <nav className="flex flex-col space-y-1" aria-label="Mobile Navigation">

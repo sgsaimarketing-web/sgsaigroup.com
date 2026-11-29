@@ -253,6 +253,42 @@ export const Contact: React.FC<ContactProps> = ({ preselectedObjective }) => {
                 {contact.cardIntro}
               </p>
 
+              {/* Direct One-Click Enquiry Channels (Always Visible) */}
+              <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <a
+                  href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
+                    `Hello SGS AI Group / SGS AI Marketing, I would like to enquire about ${formData.service}.`
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() =>
+                    trackConversionEvent('whatsapp_enquiry_click', {
+                      placement: 'contact_quick_action',
+                      service_category: formData.service,
+                    })
+                  }
+                  className="inline-flex items-center justify-center gap-2 rounded-full bg-[#16A34A] hover:bg-[#15803D] px-4 py-2.5 min-h-[44px] text-xs font-bold uppercase tracking-wider text-white shadow-sm transition-all"
+                >
+                  <MessageSquare className="size-3.5 shrink-0" />
+                  <span>WhatsApp Enquiry</span>
+                </a>
+                <a
+                  href={`mailto:${TARGET_EMAIL}?subject=${encodeURIComponent(
+                    `Consultation Request — ${formData.service} | SGS AI Group`
+                  )}`}
+                  onClick={() =>
+                    trackConversionEvent('email_enquiry_click', {
+                      placement: 'contact_quick_action',
+                      service_category: formData.service,
+                    })
+                  }
+                  className="inline-flex items-center justify-center gap-2 rounded-full border border-black/15 bg-[#F8FAFC] hover:border-[#2563EB] hover:text-[#2563EB] px-4 py-2.5 min-h-[44px] text-xs font-bold uppercase tracking-wider text-[#101318] transition-all"
+                >
+                  <Mail className="size-3.5 shrink-0" />
+                  <span>Direct Email</span>
+                </a>
+              </div>
+
               {submitted ? (
                 <div className="mt-6 sm:mt-8 p-5 sm:p-8 rounded-sm bg-[#F0FDF4] border border-emerald-300 text-emerald-950 animate-in fade-in space-y-5">
                   <div className="flex items-start gap-3.5">
@@ -415,14 +451,19 @@ export const Contact: React.FC<ContactProps> = ({ preselectedObjective }) => {
                     />
                   </div>
 
-                  <button
-                    type="submit"
-                    disabled={loading}
-                    className="w-full flex items-center justify-center gap-2 rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] px-6 py-3.5 min-h-[48px] text-xs font-bold uppercase tracking-wider text-white shadow-xl shadow-[#2563EB]/25 transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] cursor-pointer disabled:opacity-60"
-                  >
-                    <span>{loading ? 'Submitting...' : 'Send Direct Inquiry'}</span>
-                    <ArrowRight className="size-4" />
-                  </button>
+                  <div className="pt-1 space-y-2">
+                    <button
+                      type="submit"
+                      disabled={loading}
+                      className="w-full flex items-center justify-center gap-2 rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] px-6 py-3.5 min-h-[48px] text-xs font-bold uppercase tracking-wider text-white shadow-xl shadow-[#2563EB]/25 transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] cursor-pointer disabled:opacity-60"
+                    >
+                      <span>{loading ? 'Preparing Brief...' : 'Prepare Project Brief'}</span>
+                      <ArrowRight className="size-4" />
+                    </button>
+                    <p className="text-center text-[11px] text-[#64748B]">
+                      Formats your brief for instant WhatsApp or direct email handoff.
+                    </p>
+                  </div>
                 </form>
               )}
 

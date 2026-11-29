@@ -158,7 +158,8 @@ test('injectPrerenderedRootHtml populates #root and syncs title and description 
   );
   assert.ok(rendered.includes('<script type="module" src="/assets/index-test.js"></script>'));
   assert.ok(rendered.includes('WE BUILD WHAT MOVES BUSINESS FORWARD.'));
-  assert.ok(rendered.includes('operating under SGS AI Group'));
+  assert.ok(rendered.includes('Operating Brand: SGS AI Marketing (SGS AI Group)'));
+  assert.ok(rendered.includes('SGS AI Group is the umbrella brand behind SGS AI Marketing'));
 });
 
 test('buildStructuredDataGraph emits valid Schema.org graph and omits unconfirmed legalName or sameAs', () => {

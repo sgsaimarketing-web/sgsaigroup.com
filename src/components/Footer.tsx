@@ -132,7 +132,7 @@ export const Footer: React.FC = () => {
               {config.philosophy}
             </p>
             <p className="mt-1.5 text-xs text-[#94A3B8] leading-relaxed">
-              {config.marketingBrandName} — Malaysia creative, digital marketing &amp; AI solutions agency operating under {config.brandName}.
+              <strong className="text-white font-semibold">{config.brandName}</strong> is the umbrella brand behind <strong className="text-white font-semibold">{config.marketingBrandName}</strong> — serving Malaysia and Singapore.
             </p>
           </div>
         </div>
@@ -174,9 +174,26 @@ export const Footer: React.FC = () => {
           <p className="text-xs text-[#94A3B8]">
             {config.regions}
           </p>
-          <p className="text-xs text-[#94A3B8] pt-2">
-            TK: {config.phoneTK}
-          </p>
+          <div className="pt-2 space-y-1 text-xs text-[#94A3B8]">
+            <a
+              href={`https://wa.me/${(config.phoneTK || '+601139440907').replace(/\D/g, '')}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => trackConversionEvent('whatsapp_enquiry_click', { placement: 'footer' })}
+              className="block hover:text-white transition-colors"
+            >
+              WhatsApp / TK: {config.phoneTK}
+            </a>
+            {config.phoneAppointments && (
+              <a
+                href={`tel:${config.phoneAppointments.replace(/[^+\d]/g, '')}`}
+                onClick={() => trackConversionEvent('consultation_cta_click', { placement: 'footer_appointments' })}
+                className="block hover:text-white transition-colors"
+              >
+                Appointments: {config.phoneAppointments}
+              </a>
+            )}
+          </div>
           {verifiedSocialLinks.length > 0 && (
             <div className="pt-3 flex flex-wrap gap-x-4 gap-y-1.5" aria-label="Official Social Channels">
               {verifiedSocialLinks.map((item) => (
@@ -202,7 +219,17 @@ export const Footer: React.FC = () => {
             device === 'mobile' ? 'px-5 flex-col items-start' : 'px-6 lg:px-8 flex-row items-center justify-between'
           } flex gap-3`}
         >
-          <p>{config.copyright}</p>
+          <div>
+            <p>
+              {config.copyright}
+              {siteData.seo?.legalName ? ` · ${siteData.seo.legalName}` : ''}
+            </p>
+            {contact.footerPrivacy && (
+              <p className="mt-1 text-[11px] text-[#64748B]">
+                {contact.footerPrivacy}
+              </p>
+            )}
+          </div>
 
           <div className="flex items-center gap-4">
             <span className="text-[11px] text-[#64748B]">

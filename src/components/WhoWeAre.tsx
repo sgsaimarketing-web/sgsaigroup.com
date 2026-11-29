@@ -86,7 +86,7 @@ export const WhoWeAre: React.FC = () => {
                   {whoWeAre.baseline}
                 </p>
                 <p className="mt-2 text-xs text-[#64748B] leading-relaxed">
-                  {siteData.config.marketingBrandName} operates in Malaysia as the creative and digital marketing agency division of {siteData.config.brandName} — strategy-led, human-led, and AI-powered.
+                  Strategy-led. Human-led. AI-powered. · Operating Brand: <strong className="font-semibold text-[#101318]">{siteData.config.marketingBrandName}</strong> ({siteData.config.brandName})
                 </p>
               </div>
             </div>

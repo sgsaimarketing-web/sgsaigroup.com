@@ -550,7 +550,7 @@ export function renderCrawlerSemanticHtml(data: SiteData): string {
             <h2 class="text-3xl md:text-5xl font-extrabold tracking-tight mb-4">${escapeHtml(data.whoWeAre.headlineMain)} <span class="text-blue-600">${escapeHtml(data.whoWeAre.headlineAccent)}</span></h2>
             <p class="text-lg text-slate-600 max-w-3xl mb-3 leading-relaxed">${escapeHtml(data.whoWeAre.description)}</p>
             <p class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 mb-2">${escapeHtml(data.whoWeAre.baseline)}</p>
-            <p class="text-xs text-slate-600 mb-10">${escapeHtml(data.config.marketingBrandName)} operates in Malaysia as the creative and digital marketing agency division of ${escapeHtml(data.config.brandName)} — strategy-led, human-led, and AI-powered.</p>
+            <p class="text-xs text-slate-600 mb-10">Strategy-led. Human-led. AI-powered. · Operating Brand: ${escapeHtml(data.config.marketingBrandName)} (${escapeHtml(data.config.brandName)})</p>
             <div class="grid md:grid-cols-3 gap-6">
           ${whoCardsHtml}
             </div>
@@ -616,13 +616,14 @@ export function renderCrawlerSemanticHtml(data: SiteData): string {
       <footer class="border-t border-white/10 bg-[#0B0E14] text-slate-300 px-6 py-10">
         <div class="mx-auto max-w-7xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div>
-            <p class="font-bold text-white">${escapeHtml(data.config.marketingBrandName)} — Malaysia creative, digital marketing &amp; AI solutions agency operating under ${escapeHtml(data.config.brandName)}.</p>
+            <p class="font-bold text-white">${escapeHtml(data.config.brandName)} is the umbrella brand behind ${escapeHtml(data.config.marketingBrandName)} — serving Malaysia and Singapore.</p>
             <p class="text-xs text-slate-400 mt-1">${escapeHtml(data.config.philosophy)} — ${escapeHtml(data.contact.footerTagline)}</p>
             <p class="text-xs text-slate-500 mt-1">${escapeHtml(data.contact.footerPrivacy)}</p>
           </div>
           <div class="text-xs text-slate-400">
             <p>${escapeHtml(data.config.regions)}</p>
-            <p class="mt-1">${escapeHtml(data.config.copyright)}</p>
+            <p class="mt-1">WhatsApp / TK: ${escapeHtml(data.config.phoneTK)}${data.config.phoneAppointments ? ` · Appointments: ${escapeHtml(data.config.phoneAppointments)}` : ''}</p>
+            <p class="mt-1">${escapeHtml(data.config.copyright)}${data.seo?.legalName ? ` · ${escapeHtml(data.seo.legalName)}` : ''}</p>
           </div>
         </div>
       </footer>

@@ -48,10 +48,10 @@ test('industries section contains all 5 required industries', () => {
   const titles = INDUSTRIES_CONTENT.items.map((i) => i.title);
   assert.deepEqual(titles, [
     'FMCG & Consumer Brands',
-    'Industrial & Essential Services',
-    'Retail & Commerce',
-    'SMEs & Professional Services',
-    'Distribution & Supply Chain',
+    'Industrial & Engineering',
+    'Retail & Consumer Experience',
+    'Corporate & Professional Services',
+    'Trading & Distribution',
   ]);
 });
 
