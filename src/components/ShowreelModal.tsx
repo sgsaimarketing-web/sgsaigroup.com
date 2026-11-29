@@ -53,7 +53,9 @@ export const ShowreelModal: React.FC<ShowreelModalProps> = ({
 
   const tracks = useMemo<ShowreelTrack[]>(() => {
     const heroVideoSrc =
-      siteData.hero.backgroundVideo && isVideoAssetUrl(siteData.hero.backgroundVideo)
+      siteData.hero.showreelVideo && isVideoAssetUrl(siteData.hero.showreelVideo)
+        ? siteData.hero.showreelVideo
+        : siteData.hero.backgroundVideo && isVideoAssetUrl(siteData.hero.backgroundVideo)
         ? siteData.hero.backgroundVideo
         : '/assets/nira-loop.mp4';
     const heroPoster =

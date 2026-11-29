@@ -38,6 +38,7 @@ import {
 export const CODEBASE_CONTENT_VERSION = '2026-11-26-v7-supabase';
 const DRAFT_STORAGE_KEY = 'sgs_site_content_draft_v5';
 const DRAFT_DIRTY_FLAG_KEY = 'sgs_site_content_dirty_v1';
+const PUBLIC_LIVE_CACHE_KEY = 'sgs_public_live_cache_v1';
 
 export const DEFAULT_SITE_DATA: SiteData = {
   config: SITE_CONFIG,
@@ -111,9 +112,27 @@ function hydrateSiteData(
   activeBlobUrls?: Set<string>
 ): SiteData {
   const incoming = raw || {};
-  const rawHero = { ...DEFAULT_SITE_DATA.hero, ...(incoming.hero || {}) };
+  const incomingHero = incoming.hero as (Partial<HeroContent> & { backgroundVideo?: string | null }) | undefined;
+  const rawHero: HeroContent = { ...DEFAULT_SITE_DATA.hero, ...(incomingHero || {}) };
+  const hasCustomHeroImage =
+    typeof incomingHero?.backgroundImage === 'string' &&
+    incomingHero.backgroundImage.trim().length > 0 &&
+    incomingHero.backgroundImage !== DEFAULT_SITE_DATA.hero.backgroundImage;
+
+  if (
+    incomingHero?.backgroundVideo === '' ||
+    incomingHero?.backgroundVideo === null ||
+    (incomingHero?.backgroundVideo === undefined && hasCustomHeroImage)
+  ) {
+    rawHero.backgroundVideo = '';
+  }
+
   if (isEphemeralBlobUrl(rawHero.backgroundVideo) && !activeBlobUrls?.has(rawHero.backgroundVideo || '')) {
     rawHero.backgroundVideo = DEFAULT_SITE_DATA.hero.backgroundVideo;
+  }
+
+  if (isEphemeralBlobUrl(rawHero.showreelVideo) && !activeBlobUrls?.has(rawHero.showreelVideo || '')) {
+    rawHero.showreelVideo = DEFAULT_SITE_DATA.hero.showreelVideo;
   }
 
   return {
@@ -138,6 +157,28 @@ function hydrateSiteData(
  */
 function sanitizeForRemotePersistence(data: SiteData): SiteData {
   return hydrateSiteData(data, new Set<string>());
+}
+
+function readPublicLiveCache(): SiteData | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(PUBLIC_LIVE_CACHE_KEY);
+    if (!raw || !raw.trim().startsWith('{')) return null;
+    const parsed = JSON.parse(raw) as Partial<SiteData>;
+    if (!parsed?.hero || !Array.isArray(parsed?.caseStudies)) return null;
+    return hydrateSiteData(parsed);
+  } catch {
+    return null;
+  }
+}
+
+function writePublicLiveCache(data: SiteData): void {
+  if (typeof window === 'undefined') return;
+  try {
+    safeSetLocalStorage(PUBLIC_LIVE_CACHE_KEY, JSON.stringify(sanitizeForRemotePersistence(data)));
+  } catch {
+    // ignore storage failures
+  }
 }
 
 export type SaveStatus = 'idle' | 'saving' | 'saved' | 'error';
@@ -168,6 +209,7 @@ interface ContentContextType {
   serverAuthMode: ServerAuthMode;
   adminEmail: string | null;
   isAuthorized: boolean;
+  isInitialContentReady: boolean;
   isEditorOpen: boolean;
   isPasscodeModalOpen: boolean;
   isClickToEditActive: boolean;
@@ -234,8 +276,16 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [adminEmail, setAdminEmail] = useState<string | null>(null);
   const [serverAuthMode, setServerAuthMode] = useState<ServerAuthMode>('unknown');
 
-  const [siteData, setSiteDataState] = useState<SiteData>(DEFAULT_SITE_DATA);
-  const [publishedBaselineJson, setPublishedBaselineJson] = useState<string>(DEFAULT_SITE_DATA_JSON);
+  const [initialCachedPublic] = useState<SiteData | null>(() => readPublicLiveCache());
+  const [siteData, setSiteDataState] = useState<SiteData>(
+    () => initialCachedPublic || DEFAULT_SITE_DATA
+  );
+  const [isInitialContentReady, setIsInitialContentReady] = useState<boolean>(
+    () => Boolean(initialCachedPublic) || !isSupabaseConfigured()
+  );
+  const [publishedBaselineJson, setPublishedBaselineJson] = useState<string>(() =>
+    initialCachedPublic ? JSON.stringify(initialCachedPublic) : DEFAULT_SITE_DATA_JSON
+  );
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('saved');
   const [saveErrorMessage, setSaveErrorMessage] = useState<string | null>(null);
   const [lastSavedAt, setLastSavedAt] = useState<Date | null>(null);
@@ -471,63 +521,76 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
     if (typeof window === 'undefined') return;
     let isMounted = true;
 
-    async function hydrateInitialContent() {
-      // Path A: Supabase Postgres (Production Cloudflare Pages & multi-device)
-      if (storageBackend === 'supabase') {
-        const supabase = getSupabaseClient();
-        if (supabase) {
-          try {
-            const { data: row, error } = await supabase
-              .from('site_content')
-              .select('data, updated_at')
-              .eq('id', SUPABASE_SITE_ROW_ID)
-              .maybeSingle();
+    const failsafeTimer = setTimeout(() => {
+      if (isMounted) setIsInitialContentReady(true);
+    }, 1800);
 
-            if (error) {
-              console.warn('Supabase site_content hydration warning:', error.code, error.message);
-              if (error.code === '42501' && isMounted) {
-                setSaveErrorMessage(
-                  'Supabase table permissions missing (42501). Run updated supabase/schema.sql in Supabase SQL Editor.'
-                );
+    async function hydrateInitialContent() {
+      try {
+        // Path A: Supabase Postgres (Production Cloudflare Pages & multi-device)
+        if (storageBackend === 'supabase') {
+          const supabase = getSupabaseClient();
+          if (supabase) {
+            try {
+              const { data: row, error } = await supabase
+                .from('site_content')
+                .select('data, updated_at')
+                .eq('id', SUPABASE_SITE_ROW_ID)
+                .maybeSingle();
+
+              if (error) {
+                console.warn('Supabase site_content hydration warning:', error.code, error.message);
+                if (error.code === '42501' && isMounted) {
+                  setSaveErrorMessage(
+                    'Supabase table permissions missing (42501). Run updated supabase/schema.sql in Supabase SQL Editor.'
+                  );
+                }
+              } else if (row?.data && isMounted) {
+                const hydrated = hydrateSiteData(row.data as Partial<SiteData>);
+                hasAuthoritativeRemoteRef.current = true;
+                writePublicLiveCache(hydrated);
+                setSiteDataState(hydrated);
+                setPublishedBaselineJson(JSON.stringify(hydrated));
+                setSaveStatus('saved');
+                setLastSavedAt(row.updated_at ? new Date(row.updated_at) : new Date());
+                return;
               }
-            } else if (row?.data && isMounted) {
-              const hydrated = hydrateSiteData(row.data as Partial<SiteData>);
-              hasAuthoritativeRemoteRef.current = true;
-              setSiteDataState(hydrated);
-              setPublishedBaselineJson(JSON.stringify(hydrated));
-              setSaveStatus('saved');
-              setLastSavedAt(row.updated_at ? new Date(row.updated_at) : new Date());
-              return;
+            } catch (err) {
+              console.warn('Supabase content hydration unavailable:', err);
+            }
+          }
+        } else {
+          // Path B: Local Express Server
+          try {
+            const res = await fetch('/api/content');
+            if (res.ok) {
+              const json = await res.json();
+              if (json && json.data && isMounted) {
+                const hydrated = hydrateSiteData(json.data);
+                hasAuthoritativeRemoteRef.current = true;
+                writePublicLiveCache(hydrated);
+                setSiteDataState(hydrated);
+                setPublishedBaselineJson(JSON.stringify(hydrated));
+                setSaveStatus('saved');
+                setLastSavedAt(new Date());
+                return;
+              }
             }
           } catch (err) {
-            console.warn('Supabase content hydration unavailable:', err);
+            console.warn('Initial server fetch not available:', err);
           }
         }
-      } else {
-        // Path B: Local Express Server
-        try {
-          const res = await fetch('/api/content');
-          if (res.ok) {
-            const json = await res.json();
-            if (json && json.data && isMounted) {
-              const hydrated = hydrateSiteData(json.data);
-              hasAuthoritativeRemoteRef.current = true;
-              setSiteDataState(hydrated);
-              setPublishedBaselineJson(JSON.stringify(hydrated));
-              setSaveStatus('saved');
-              setLastSavedAt(new Date());
-              return;
-            }
-          }
-        } catch (err) {
-          console.warn('Initial server fetch not available:', err);
-        }
-      }
 
-      if (isMounted) {
-        hasAuthoritativeRemoteRef.current = false;
-        setSiteDataState(DEFAULT_SITE_DATA);
-        setPublishedBaselineJson(DEFAULT_SITE_DATA_JSON);
+        if (isMounted && !hasAuthoritativeRemoteRef.current && !initialCachedPublic) {
+          hasAuthoritativeRemoteRef.current = false;
+          setSiteDataState(DEFAULT_SITE_DATA);
+          setPublishedBaselineJson(DEFAULT_SITE_DATA_JSON);
+        }
+      } finally {
+        clearTimeout(failsafeTimer);
+        if (isMounted) {
+          setIsInitialContentReady(true);
+        }
       }
     }
 
@@ -535,8 +598,9 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
     return () => {
       isMounted = false;
+      clearTimeout(failsafeTimer);
     };
-  }, [storageBackend]);
+  }, [storageBackend, initialCachedPublic]);
 
   // 1b. Authorized Admin Offline Draft Recovery (only when authenticated admin has unsaved/offline edits)
   useEffect(() => {
@@ -600,6 +664,7 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
             if (incomingTs > lastLocalEditTimestampRef.current + 1500) {
               const synced = hydrateSiteData(nextRow.data);
               hasAuthoritativeRemoteRef.current = true;
+              writePublicLiveCache(synced);
               setSiteDataState(synced);
               setPublishedBaselineJson(JSON.stringify(synced));
               setSaveStatus('saved');
@@ -699,6 +764,7 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
         }
 
         hasAuthoritativeRemoteRef.current = true;
+        writePublicLiveCache(cleanSnapshot);
         setPublishedBaselineJson(JSON.stringify(cleanSnapshot));
         setSaveStatus('saved');
         setLastSavedAt(new Date(nowIso));
@@ -1327,6 +1393,7 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
         serverAuthMode,
         adminEmail,
         isAuthorized,
+        isInitialContentReady,
         isEditorOpen,
         isPasscodeModalOpen,
         isClickToEditActive,

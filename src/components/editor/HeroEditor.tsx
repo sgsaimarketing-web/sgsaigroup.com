@@ -145,10 +145,10 @@ export const HeroEditor: React.FC = () => {
         </div>
       </div>
 
-      {/* Hero Media & Visual Atmosphere */}
+      {/* Hero Background Media (Image or Ambient Video) */}
       <MediaControl
-        label="NIRA Hero Visual or Video"
-        url={hero.backgroundVideo || hero.backgroundImage || siteData.config.heroImage}
+        label="Hero Background Visual or Video"
+        url={hero.backgroundVideo ? hero.backgroundVideo : (hero.backgroundImage || siteData.config.heroImage)}
         mediaType={hero.backgroundVideo ? 'video' : 'image'}
         fit={hero.backgroundFit || 'cover'}
         focalPoint={hero.backgroundFocalPoint || 'center'}
@@ -157,12 +157,27 @@ export const HeroEditor: React.FC = () => {
         onResponsiveChange={(next) => updateHero({ responsiveMedia: next })}
         showHeightScale={true}
         onChange={(patch) => {
+          const nextType = patch.type ?? (hero.backgroundVideo ? 'video' : 'image');
           updateHero({
-            backgroundImage: patch.type === 'video' ? hero.backgroundImage : (patch.url ?? hero.backgroundImage),
-            backgroundVideo: patch.type === 'video' ? (patch.url ?? hero.backgroundVideo) : undefined,
+            backgroundImage: nextType === 'video' ? hero.backgroundImage : (patch.url ?? hero.backgroundImage),
+            backgroundVideo: nextType === 'video' ? (patch.url ?? hero.backgroundVideo) : '',
             backgroundFit: patch.fit ?? hero.backgroundFit,
             backgroundFocalPoint: patch.focalPoint ?? hero.backgroundFocalPoint,
           });
+        }}
+      />
+
+      {/* Dedicated Watch Showreel Button Video */}
+      <MediaControl
+        label="Watch Showreel Video (Popup Button)"
+        url={hero.showreelVideo || hero.backgroundVideo || '/assets/nira-loop.mp4'}
+        mediaType="video"
+        aspectRatio="16:9"
+        allowVideo={true}
+        onChange={(patch) => {
+          if (patch.url !== undefined) {
+            updateHero({ showreelVideo: patch.url });
+          }
         }}
       />
 

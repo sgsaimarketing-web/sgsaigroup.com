@@ -152,6 +152,7 @@ export interface HeroContent {
   };
   backgroundImage?: string;
   backgroundVideo?: string;
+  showreelVideo?: string;
   backgroundFit?: MediaFitMode;
   backgroundFocalPoint?: MediaFocalPoint;
   animationSpeed?: 'subtle' | 'standard' | 'dynamic';
@@ -698,7 +699,7 @@ export const CASE_STUDIES: CaseStudy[] = [
     "categoryLabel": "Packaging & Product Experience",
     "sector": "FMCG & Retail",
     "index": "01",
-    "total": "02",
+    "total": "04",
     "title": "Artisanal Reserve Packaging Architecture",
     "subtitle": "Structural box engineering, custom embossed labeling, and tactile sustainable materials for luxury consumer goods.",
     "coverImage": "/assets/industry-fmcg.jpg",
@@ -727,7 +728,7 @@ export const CASE_STUDIES: CaseStudy[] = [
     "categoryLabel": "Packaging & Product Experience",
     "sector": "Retail & Commerce",
     "index": "02",
-    "total": "02",
+    "total": "04",
     "title": "Flagship Merchandising & POS Displays",
     "subtitle": "Modular experiential floor displays and lighted acrylic vitrines engineered for prime department store environments.",
     "coverImage": "/assets/industry-retail.jpg",
@@ -747,6 +748,108 @@ export const CASE_STUDIES: CaseStudy[] = [
       "POS Merchandising",
       "Spatial Design",
       "Customer Experience"
+    ],
+    "hasVideo": false
+  },
+  {
+    "id": "mallora-wellness-packaging",
+    "categoryId": "packaging-experience",
+    "categoryLabel": "Packaging & Product Experience",
+    "sector": "Wellness & Botanical Care",
+    "index": "03",
+    "total": "04",
+    "title": "Mallora Wellness Packaging System",
+    "subtitle": "Holistic botanical wellness packaging architecture blending tactile matte cartons, apothecary bottle hierarchy, and refined retail presence.",
+    "coverImage": "/assets/work/beauty-range.jpg",
+    "posterUrl": "/assets/work/beauty-range.jpg",
+    "thumbnails": [
+      "/assets/work/beauty-range.jpg",
+      "/assets/work/luxury-fragrance.jpg",
+      "/assets/industry-fmcg.jpg",
+      "/assets/industry-retail.jpg"
+    ],
+    "gallery": [
+      {
+        "id": "mallora-img-0",
+        "url": "/assets/work/beauty-range.jpg",
+        "type": "image",
+        "aspectRatio": "16:9",
+        "fit": "cover",
+        "focalPoint": "center",
+        "caption": "Mallora Wellness Botanical Bottle & Skincare Packaging Lineup",
+        "poster": "/assets/work/beauty-range.jpg"
+      },
+      {
+        "id": "mallora-img-1",
+        "url": "/assets/work/luxury-fragrance.jpg",
+        "type": "image",
+        "aspectRatio": "16:9",
+        "fit": "cover",
+        "focalPoint": "center",
+        "caption": "Mallora Wellness Signature Essence Vessel & Gold Foil Detailing",
+        "poster": "/assets/work/luxury-fragrance.jpg"
+      }
+    ],
+    "challenge": "Elevating Mallora Wellness from an emerging botanical wellness label into a cohesive, shelf-commanding retail range across pharmacies and lifestyle boutiques.",
+    "approach": "Unified bottle silhouettes, serene botanical color coding, embossed carton finishes, and clear ingredient typography tailored for health-conscious buyers.",
+    "execution": "Complete SKU packaging architecture, label compliance hierarchy, metallic accent specifications, and commercial product photography direction.",
+    "outcome": "Secured multi-outlet specialty retail placement and boosted first-glance buyer conversion across flagship wellness shelves.",
+    "tags": [
+      "Mallora Wellness",
+      "Wellness Packaging",
+      "Brand Identity",
+      "Retail Shelf Presence"
+    ],
+    "hasVideo": false
+  },
+  {
+    "id": "rasa-dunia-packaging",
+    "categoryId": "packaging-experience",
+    "categoryLabel": "Packaging & Product Experience",
+    "sector": "FMCG · Culinary & Artisanal Food",
+    "index": "04",
+    "total": "04",
+    "title": "Rasa Dunia Signature Packaging",
+    "subtitle": "Heritage-inspired artisanal food and culinary pouch packaging engineered for modern supermarket velocity and gift-ready presentation.",
+    "coverImage": "/assets/industry-fmcg.jpg",
+    "posterUrl": "/assets/industry-fmcg.jpg",
+    "thumbnails": [
+      "/assets/industry-fmcg.jpg",
+      "/assets/work/biho-gift-bag.webp",
+      "/assets/work/alzara-curry-poster.webp",
+      "/assets/industry-retail.jpg"
+    ],
+    "gallery": [
+      {
+        "id": "rasadunia-img-0",
+        "url": "/assets/industry-fmcg.jpg",
+        "type": "image",
+        "aspectRatio": "4:3",
+        "fit": "cover",
+        "focalPoint": "center",
+        "caption": "Rasa Dunia Artisanal Pouch, Jar & Gift Box Range",
+        "poster": "/assets/industry-fmcg.jpg"
+      },
+      {
+        "id": "rasadunia-img-1",
+        "url": "/assets/work/biho-gift-bag.webp",
+        "type": "image",
+        "aspectRatio": "9:16",
+        "fit": "cover",
+        "focalPoint": "center",
+        "caption": "Festive Gift & Retail Counter Presentation",
+        "poster": "/assets/work/biho-gift-bag.webp"
+      }
+    ],
+    "challenge": "Standardising multiple regional culinary SKUs under the Rasa Dunia name with airtight barrier pouches and stronger visual distinction in crowded grocery aisles.",
+    "approach": "Created a warm heritage-modern packaging grid combining tactile matte pouches, glass jar labels, and colour-coded flavour seals for instant SKU recognition.",
+    "execution": "Stand-up pouch and jar dielines, nutrition & halal-ready label layouts, print production press checks, and retail display guidelines.",
+    "outcome": "Accelerated distributor onboarding across Malaysia grocers and strengthened repeat household brand recall across the full Rasa Dunia range.",
+    "tags": [
+      "Rasa Dunia",
+      "Food Packaging",
+      "FMCG Retail",
+      "Structural Pouches"
     ],
     "hasVideo": false
   },

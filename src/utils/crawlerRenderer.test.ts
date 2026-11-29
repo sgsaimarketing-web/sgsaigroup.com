@@ -45,11 +45,13 @@ test('renderCrawlerSemanticHtml includes all core sections, 5 industries, 6 capa
     assert.ok(html.includes(escapeHtml(capability.title)), `Missing capability ${capability.title}`);
   }
 
-  assert.equal(DEFAULT_CRAWLER_SITE_DATA.caseStudies.length, 10);
+  assert.equal(DEFAULT_CRAWLER_SITE_DATA.caseStudies.length, 12);
   for (const cs of DEFAULT_CRAWLER_SITE_DATA.caseStudies) {
     assert.ok(html.includes(escapeHtml(cs.title)), `Missing case study ${cs.title}`);
     assert.ok(html.includes(escapeHtml(cs.outcome)), `Missing outcome for ${cs.title}`);
   }
+  assert.ok(html.includes('Mallora Wellness Packaging System'));
+  assert.ok(html.includes('Rasa Dunia Signature Packaging'));
 
   assert.ok(html.includes('+60 11-3944 0907'));
   assert.ok(html.includes('sgsaimarketing@gmail.com'));

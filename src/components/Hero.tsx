@@ -19,7 +19,7 @@ export const Hero: React.FC<HeroProps> = ({
   onOpenShowreel,
   shouldPauseBackground = false,
 }) => {
-  const { siteData, isAuthorized, isEditorOpen, previewDevice } = useSiteContent();
+  const { siteData, isAuthorized, isInitialContentReady, isEditorOpen, previewDevice } = useSiteContent();
   const device = useEffectiveDevice();
   const hero = siteData.hero;
   const config = siteData.config;
@@ -40,8 +40,8 @@ export const Hero: React.FC<HeroProps> = ({
     isAuthorized && isEditorOpen && (previewDevice === 'tablet' || previewDevice === 'mobile');
 
   const heroImage = hero.backgroundImage || config.heroImage || '/assets/nira-official.webp';
-  const activeVideoSrc = hero.backgroundVideo;
-  const isVideo = Boolean(activeVideoSrc) && !videoError;
+  const activeVideoSrc = typeof hero.backgroundVideo === 'string' ? hero.backgroundVideo.trim() : '';
+  const isVideo = isInitialContentReady && Boolean(activeVideoSrc) && !videoError;
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -222,6 +222,10 @@ export const Hero: React.FC<HeroProps> = ({
       : 'transition-all duration-500 ease-out';
 
   const renderTeaserMedia = () => {
+    if (!isInitialContentReady) {
+      return <div className="h-full w-full bg-[#101318]" aria-hidden="true" />;
+    }
+
     if (isVideo) {
       return (
         <video

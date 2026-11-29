@@ -20,7 +20,7 @@ import {
   Layers,
   ArrowLeft,
 } from 'lucide-react';
-import { CaseStudy, GalleryMediaItem, WorkCategory } from '../../data/siteContent.ts';
+import { CASE_STUDIES, CaseStudy, GalleryMediaItem, WorkCategory } from '../../data/siteContent.ts';
 
 type ProjectSubTab = 'media' | 'story' | 'dossier';
 
@@ -241,6 +241,34 @@ export const SelectedWorkEditor: React.FC = () => {
             showTabletColumns={true}
             showLaptopColumns={true}
           />
+
+          {(() => {
+            const existingIds = new Set(siteData.caseStudies.map((cs) => cs.id));
+            const missingInCategory = CASE_STUDIES.filter(
+              (cs) => cs.categoryId === activeCatId && !existingIds.has(cs.id)
+            );
+            const missingAll = CASE_STUDIES.filter((cs) => !existingIds.has(cs.id));
+            if (missingAll.length === 0) return null;
+            return (
+              <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 flex items-center justify-between gap-2 text-xs">
+                <span className="text-amber-200 leading-snug">
+                  {missingInCategory.length > 0
+                    ? `${missingInCategory.length} new client(s) ready in this category (${missingInCategory.map((m) => m.title).join(', ')}).`
+                    : `${missingAll.length} new client(s) added in codebase.`}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    updateCaseStudies([...siteData.caseStudies, ...missingAll]);
+                    setEditorNotice(`Added ${missingAll.length} new client project(s). Click "Publish Live" to save.`);
+                  }}
+                  className="shrink-0 rounded-lg bg-amber-500 hover:bg-amber-400 px-2.5 py-1.5 text-[11px] font-bold text-black transition cursor-pointer"
+                >
+                  Import +{missingAll.length}
+                </button>
+              </div>
+            );
+          })()}
 
           <div className="flex items-center justify-between">
             <h4 className="text-xs font-bold uppercase tracking-wider text-[#94A3B8]">

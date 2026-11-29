@@ -138,6 +138,14 @@ export function hydrateCrawlerSiteData(raw: unknown): SiteData {
   const rawSecondaryCta = isPlainObject(rawHero.secondaryCta) ? rawHero.secondaryCta : {};
   const rawNiraBadge = isPlainObject(rawHero.niraBadge) ? rawHero.niraBadge : {};
 
+  const hasExplicitEmptyHeroVideo =
+    rawHero.backgroundVideo === '' || rawHero.backgroundVideo === null;
+  const hasCustomHeroImageWithoutVideo =
+    typeof rawHero.backgroundImage === 'string' &&
+    rawHero.backgroundImage.trim() !== '' &&
+    rawHero.backgroundImage.trim() !== HERO_CONTENT.backgroundImage &&
+    rawHero.backgroundVideo === undefined;
+
   const hero = {
     ...HERO_CONTENT,
     eyebrow: asNonEmptyString(rawHero.eyebrow, HERO_CONTENT.eyebrow),
@@ -156,7 +164,11 @@ export function hydrateCrawlerSiteData(raw: unknown): SiteData {
       subtitle: asNonEmptyString(rawNiraBadge.subtitle, HERO_CONTENT.niraBadge.subtitle),
     },
     backgroundImage: sanitizePublicUrl(rawHero.backgroundImage) || HERO_CONTENT.backgroundImage,
-    backgroundVideo: sanitizePublicUrl(rawHero.backgroundVideo) || HERO_CONTENT.backgroundVideo,
+    backgroundVideo:
+      hasExplicitEmptyHeroVideo || hasCustomHeroImageWithoutVideo
+        ? ''
+        : sanitizePublicUrl(rawHero.backgroundVideo) || HERO_CONTENT.backgroundVideo,
+    showreelVideo: sanitizePublicUrl(rawHero.showreelVideo) || HERO_CONTENT.showreelVideo || '',
   };
 
   const whoCards =
@@ -345,7 +357,7 @@ function toAbsolutePublicUrl(url: string): string {
 export function renderCrawlerSemanticHtml(data: SiteData): string {
   const safeHeroLines = data.hero.headlineLines.map(escapeHtml).join(' ');
   const heroPoster = sanitizePublicUrl(data.hero.backgroundImage || data.config.heroImage);
-  const heroVideo = sanitizePublicUrl(data.hero.backgroundVideo);
+  const heroVideo = sanitizePublicUrl(data.hero.showreelVideo) || sanitizePublicUrl(data.hero.backgroundVideo);
   const logoWhite = sanitizePublicUrl(data.config.logoWhite);
   const whatsappUrl = buildWhatsAppUrl(data.config.phoneTK);
   const emailHref = data.config.email ? sanitizePublicUrl(`mailto:${data.config.email}`, { allowMailtoTel: true }) : '';

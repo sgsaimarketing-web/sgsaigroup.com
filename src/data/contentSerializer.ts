@@ -181,6 +181,7 @@ export interface HeroContent {
   };
   backgroundImage?: string;
   backgroundVideo?: string;
+  showreelVideo?: string;
   backgroundFit?: MediaFitMode;
   backgroundFocalPoint?: MediaFocalPoint;
   animationSpeed?: 'subtle' | 'standard' | 'dynamic';

@@ -108,9 +108,9 @@ export const Footer: React.FC = () => {
               <img
                 src={config.logoWhite}
                 alt={config.brandName}
-                className="h-8 w-auto object-contain"
-                width={120}
-                height={32}
+                className="h-10 sm:h-12 w-auto object-contain"
+                width={180}
+                height={48}
               />
             </a>
 

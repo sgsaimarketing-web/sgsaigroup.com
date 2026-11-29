@@ -106,9 +106,9 @@ export const Header: React.FC = () => {
           <img
             src={config.logoWhite}
             alt="SGS AI Group"
-            width={120}
-            height={32}
-            className={`${device === 'mobile' ? 'h-7' : device === 'tablet' ? 'h-7' : 'h-8'} w-auto object-contain shrink-0`}
+            width={180}
+            height={48}
+            className={`${device === 'mobile' ? 'h-9' : device === 'tablet' ? 'h-10' : 'h-11 lg:h-12'} w-auto object-contain shrink-0`}
           />
         </a>
 
