@@ -28,20 +28,28 @@ test('navigation contains exactly the 5 links from the approved mockup', () => {
   assert.deepEqual(labels, ['About', 'Industries', 'Expertise', 'Our Work', 'Contact']);
 });
 
-test('hero content matches approved master mockup', () => {
+test('hero content matches approved growth CTA hierarchy and retains showreel source', () => {
   assert.equal(HERO_CONTENT.eyebrow, 'THE NEW WAY OF SEEING BUSINESS');
   assert.deepEqual(HERO_CONTENT.headlineLines, ['WE BUILD WHAT', 'MOVES BUSINESS', 'FORWARD.']);
-  assert.equal(HERO_CONTENT.primaryCta.label, 'Explore Our Work');
-  assert.equal(HERO_CONTENT.secondaryCta.label, 'Watch Showreel');
+  assert.equal(HERO_CONTENT.primaryCta.label, 'Discuss Your Project');
+  assert.equal(HERO_CONTENT.primaryCta.href, '#contact');
+  assert.equal(HERO_CONTENT.secondaryCta.label, 'Explore Our Work');
+  assert.equal(HERO_CONTENT.secondaryCta.href, '#our-work');
   assert.equal(HERO_CONTENT.niraBadge.title, 'NIRA');
+  assert.ok(HERO_CONTENT.showreelVideo && isVideoAssetUrl(HERO_CONTENT.showreelVideo));
 });
 
-test('who we are contains 3 core discipline cards (Create, Connect, Engineer)', () => {
+test('who we are contains 3 core discipline cards and 3 engagement pathways', () => {
   assert.equal(WHO_WE_ARE_CONTENT.baseline, 'CREATE · CONNECT · ENGINEER');
   assert.equal(WHO_WE_ARE_CONTENT.cards.length, 3);
   assert.equal(WHO_WE_ARE_CONTENT.cards[0].title, 'CREATE');
   assert.equal(WHO_WE_ARE_CONTENT.cards[1].title, 'CONNECT');
   assert.equal(WHO_WE_ARE_CONTENT.cards[2].title, 'ENGINEER');
+  assert.equal(WHO_WE_ARE_CONTENT.pathways?.length, 3);
+  assert.deepEqual(
+    WHO_WE_ARE_CONTENT.pathways?.map((p) => p.title),
+    ['START & BUILD', 'GROW & SCALE', 'TRANSFORM & LEAD']
+  );
 });
 
 test('industries section contains all 5 required industries', () => {
@@ -79,7 +87,26 @@ test('selected work has 4 interactive categories and rich case study dossiers', 
   assert.ok(primaryProject.approach);
   assert.ok(primaryProject.execution);
   assert.ok(primaryProject.outcome);
-  assert.ok(primaryProject.thumbnails.length >= 4);
+  assert.ok(primaryProject.thumbnails.length >= 3);
+
+  for (const nonVideoId of [
+    'nelson-trading-launch',
+    'enterprise-workflow-automation',
+    'connected-intelligence-dashboard',
+  ]) {
+    const item = CASE_STUDIES.find((c) => c.id === nonVideoId);
+    assert.ok(item, `Missing ${nonVideoId}`);
+    assert.equal(item.hasVideo, false);
+    assert.equal(item.videoUrl, undefined);
+  }
+
+  const rasaDunia = CASE_STUDIES.find((c) => c.id === 'rasa-dunia-packaging');
+  assert.ok(rasaDunia);
+  assert.equal(
+    rasaDunia.thumbnails.some((u) => u.includes('biho-') || u.includes('alzara-')),
+    false,
+    'Rasa Dunia must not reference unrelated Biho/Alzara brand files'
+  );
 });
 
 test('contact section preserves verified direct communication links', () => {

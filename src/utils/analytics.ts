@@ -227,7 +227,23 @@ export function initializeAnalyticsTags(config?: AnalyticsConfig): void {
   }
 }
 
+const committedLeadKeys = new Set<string>();
+const BLOCKED_PII_KEYS = new Set<string>([
+  'name',
+  'full_name',
+  'email',
+  'phone',
+  'phoneorwhatsapp',
+  'phone_or_whatsapp',
+  'whatsapp',
+  'message',
+  'brief',
+  'notes',
+  'companywebsite',
+]);
+
 export type ConversionEventName =
+  | 'generate_lead'
   | 'consultation_cta_click'
   | 'contact_brief_prepared'
   | 'whatsapp_enquiry_click'
@@ -236,50 +252,75 @@ export type ConversionEventName =
   | 'case_study_view';
 
 /**
+ * Strips any accidental PII keys from analytics payloads before dispatching.
+ */
+export function sanitizeAnalyticsParams(
+  params: Record<string, string | number | boolean>
+): Record<string, string | number | boolean> {
+  const clean: Record<string, string | number | boolean> = {};
+  for (const [k, v] of Object.entries(params)) {
+    if (BLOCKED_PII_KEYS.has(k.toLowerCase())) continue;
+    clean[k] = v;
+  }
+  return clean;
+}
+
+/**
  * Tracks a deduplicated, strictly non-PII conversion or engagement event to dataLayer / GA4 / Ads.
+ * Only `generate_lead` triggers Google Ads primary lead conversion firing.
  */
 export function trackConversionEvent(
   eventName: ConversionEventName,
   params: Record<string, string | number | boolean> = {}
-): void {
-  if (typeof window === 'undefined') return;
+): boolean {
+  if (typeof window === 'undefined') return false;
 
-  const dedupeKey = `${eventName}:${params.placement || params.project_id || params.service_category || 'global'}`;
+  const cleanParams = sanitizeAnalyticsParams(params);
+  const leadKey =
+    eventName === 'generate_lead'
+      ? String(cleanParams.enquiry_id || cleanParams.submission_ref || 'lead')
+      : '';
+
+  if (eventName === 'generate_lead' && committedLeadKeys.has(leadKey)) {
+    return false;
+  }
+
+  const dedupeKey = `${eventName}:${cleanParams.enquiry_id || cleanParams.placement || cleanParams.project_id || cleanParams.service_category || 'global'}`;
   const now = Date.now();
   const prev = recentEvents.get(dedupeKey);
   if (prev && now - prev < 1500) {
-    return;
+    return false;
   }
   recentEvents.set(dedupeKey, now);
+  if (eventName === 'generate_lead') {
+    committedLeadKeys.add(leadKey);
+  }
 
   const attribution = getStoredAttribution();
   const safePayload: Record<string, string | number | boolean> = {
-    ...params,
+    ...cleanParams,
     ...Object.fromEntries(
-      Object.entries(attribution).filter(([, v]) => typeof v === 'string' && v.length > 0)
+      Object.entries(attribution).filter(
+        ([k, v]) => !BLOCKED_PII_KEYS.has(k.toLowerCase()) && typeof v === 'string' && v.length > 0
+      )
     ),
   };
 
   if (!hasConfiguredTrackingTags(activeConfigSnapshot)) {
-    return;
+    return false;
   }
 
   const consentRequired = activeConfigSnapshot.consentBannerEnabled !== false;
   if (consentRequired && getStoredConsent() !== 'granted') {
-    return;
+    return false;
   }
 
   ensureGtagStub();
   window.dataLayer?.push({ event: eventName, ...safePayload });
   window.gtag?.('event', eventName, safePayload);
 
-  const isLeadConversion =
-    eventName === 'contact_brief_prepared' ||
-    eventName === 'whatsapp_enquiry_click' ||
-    eventName === 'email_enquiry_click';
-
   if (
-    isLeadConversion &&
+    eventName === 'generate_lead' &&
     isValidGoogleAdsId(activeConfigSnapshot.googleAdsId) &&
     activeConfigSnapshot.googleAdsConversionLabel?.trim()
   ) {
@@ -287,4 +328,12 @@ export function trackConversionEvent(
       send_to: `${activeConfigSnapshot.googleAdsId!.trim()}/${activeConfigSnapshot.googleAdsConversionLabel.trim()}`,
     });
   }
+
+  return true;
 }
+
+export function resetAnalyticsDedupeForTests(): void {
+  recentEvents.clear();
+  committedLeadKeys.clear();
+}
+

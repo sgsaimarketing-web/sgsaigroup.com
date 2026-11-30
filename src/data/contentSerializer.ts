@@ -125,6 +125,7 @@ export interface CaseStudy {
   categoryId: string;
   categoryLabel: string;
   sector: string;
+  projectType?: 'client' | 'capability';
   index: string;
   total: string;
   title: string;
@@ -195,6 +196,13 @@ export interface HeroContent {
   responsiveLayout?: ResponsiveSectionOverrides;
 }
 
+export interface EngagementPathway {
+  id: string;
+  title: string;
+  audience: string;
+  summary: string;
+}
+
 export interface WhoWeAreContent {
   num: string;
   eyebrow: string;
@@ -203,6 +211,7 @@ export interface WhoWeAreContent {
   description: string;
   baseline: string;
   cards: WhoWeAreCard[];
+  pathways?: EngagementPathway[];
   responsiveLayout?: ResponsiveSectionOverrides;
 }
 

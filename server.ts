@@ -5,6 +5,15 @@ import fs from 'fs';
 import path from 'path';
 import { generateSiteContentTs } from './src/data/contentSerializer.ts';
 import {
+  computeSubmissionHash,
+  computeSubmissionWindow,
+  escapeEmailHtml,
+  isLocalDevHostname,
+  isUuid,
+  sanitizeSingleLineHeader,
+  validateEnquiryPayload,
+} from './src/utils/enquiryValidation.ts';
+import {
   SITE_CONFIG,
   NAV_LINKS,
   HERO_CONTENT,
@@ -274,13 +283,549 @@ app.get('/api/public-config', (_req: Request, res: Response) => {
     ''
   ).trim();
 
+  const turnstileSiteKey = (
+    process.env.VITE_TURNSTILE_SITE_KEY ||
+    process.env.TURNSTILE_SITE_KEY ||
+    ''
+  ).trim();
+
   res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
   res.json({
     success: true,
     supabaseUrl,
     supabaseAnonKey,
+    turnstileSiteKey,
     serverAuthMode: getServerAuthMode(),
   });
+});
+
+// 0a. Public Enquiry Persistence & Verified Notification Endpoints (/api/enquiry, /api/enquiry-retry)
+const VERIFIED_RESEND_FROM =
+  'SGS AI Group — Website Enquiries <enquiries@notify.sgsaigroup.com>';
+const enquiryIpWindows = new Map<string, number[]>();
+const enquiryDedupeHashes = new Map<string, number>();
+const usedTurnstileTokens = new Map<string, number>();
+
+interface ServerEnquiryRow {
+  id: string;
+  name: string;
+  email: string;
+  phone_or_whatsapp: string | null;
+  engagement_pathway: string | null;
+  service_category: string;
+  message: string;
+  source_page: string | null;
+  utm_source: string | null;
+  utm_medium: string | null;
+  utm_campaign: string | null;
+  notification_status?: string;
+  notification_attempts?: number;
+}
+
+async function sendEnquiryNotificationAndRecordServer(params: {
+  enquiry: ServerEnquiryRow;
+  resendKey: string;
+  notifyEmail: string;
+  supabaseOrigin: string;
+  serviceRoleKey: string;
+}): Promise<{ ok: boolean; status: 'sent' | 'failed'; messageId?: string; error?: string }> {
+  const { enquiry, resendKey, notifyEmail, supabaseOrigin, serviceRoleKey } = params;
+  const attemptAt = new Date().toISOString();
+  const nextAttempts = (enquiry.notification_attempts ?? 0) + 1;
+  const safeSubject = sanitizeSingleLineHeader(
+    `New Website Enquiry: ${enquiry.service_category} (${enquiry.name})`,
+    160
+  );
+  const safeReplyTo = sanitizeSingleLineHeader(enquiry.email, 254);
+
+  const plainText =
+    `SGS AI Group — Verified Website Enquiry\n` +
+    `Reference ID: ${enquiry.id}\n\n` +
+    `Name: ${enquiry.name}\n` +
+    `Email: ${enquiry.email}\n` +
+    `WhatsApp/Phone: ${enquiry.phone_or_whatsapp || 'Not provided'}\n` +
+    `Engagement Scope: ${enquiry.engagement_pathway || 'Not specified'}\n` +
+    `Objective: ${enquiry.service_category}\n` +
+    (enquiry.source_page ? `Landing Page: ${enquiry.source_page}\n` : '') +
+    (enquiry.utm_source
+      ? `Campaign Source: ${enquiry.utm_source}${enquiry.utm_medium ? ` / ${enquiry.utm_medium}` : ''}${enquiry.utm_campaign ? ` (${enquiry.utm_campaign})` : ''}\n`
+      : '') +
+    `\nProject Brief:\n${enquiry.message}\n`;
+
+  const htmlBody =
+    `<div style="font-family:Inter,Arial,sans-serif;color:#101318;line-height:1.5;max-width:640px;">` +
+    `<h2 style="margin:0 0 12px;font-size:18px;">New Website Enquiry — SGS AI Group</h2>` +
+    `<p style="margin:0 0 16px;font-size:12px;color:#64748B;">Reference ID: <code>${escapeEmailHtml(enquiry.id)}</code></p>` +
+    `<table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:16px;">` +
+    `<tr><td style="padding:6px 8px;border:1px solid #E2E8F0;font-weight:600;">Name</td><td style="padding:6px 8px;border:1px solid #E2E8F0;">${escapeEmailHtml(enquiry.name)}</td></tr>` +
+    `<tr><td style="padding:6px 8px;border:1px solid #E2E8F0;font-weight:600;">Email</td><td style="padding:6px 8px;border:1px solid #E2E8F0;">${escapeEmailHtml(enquiry.email)}</td></tr>` +
+    `<tr><td style="padding:6px 8px;border:1px solid #E2E8F0;font-weight:600;">WhatsApp / Phone</td><td style="padding:6px 8px;border:1px solid #E2E8F0;">${escapeEmailHtml(enquiry.phone_or_whatsapp || 'Not provided')}</td></tr>` +
+    `<tr><td style="padding:6px 8px;border:1px solid #E2E8F0;font-weight:600;">Engagement Scope</td><td style="padding:6px 8px;border:1px solid #E2E8F0;">${escapeEmailHtml(enquiry.engagement_pathway || 'Not specified')}</td></tr>` +
+    `<tr><td style="padding:6px 8px;border:1px solid #E2E8F0;font-weight:600;">Objective</td><td style="padding:6px 8px;border:1px solid #E2E8F0;">${escapeEmailHtml(enquiry.service_category)}</td></tr>` +
+    `</table>` +
+    `<div style="padding:12px 14px;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:6px;white-space:pre-wrap;font-size:13px;">${escapeEmailHtml(enquiry.message)}</div>` +
+    `</div>`;
+
+  let status: 'sent' | 'failed' = 'failed';
+  let messageId: string | undefined;
+  let errorText: string | undefined;
+
+  try {
+    const resendRes = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${resendKey}`,
+        'Content-Type': 'application/json',
+        'Idempotency-Key': `enquiry-${enquiry.id}`,
+      },
+      body: JSON.stringify({
+        from: VERIFIED_RESEND_FROM,
+        to: [notifyEmail],
+        reply_to: safeReplyTo,
+        subject: safeSubject,
+        text: plainText,
+        html: htmlBody,
+      }),
+    });
+
+    if (resendRes.ok) {
+      const resendData = (await resendRes.json().catch(() => ({}))) as { id?: string };
+      status = 'sent';
+      messageId = typeof resendData.id === 'string' ? resendData.id.slice(0, 120) : undefined;
+    } else {
+      const errBody = await resendRes.text().catch(() => '');
+      errorText = `Resend HTTP ${resendRes.status}${errBody ? `: ${errBody.slice(0, 320)}` : ''}`.slice(0, 500);
+    }
+  } catch (err) {
+    errorText = (err instanceof Error ? err.message : 'Resend network error').slice(0, 500);
+  }
+
+  try {
+    await fetch(
+      `${supabaseOrigin}/rest/v1/contact_enquiries?id=eq.${encodeURIComponent(enquiry.id)}`,
+      {
+        method: 'PATCH',
+        headers: {
+          apikey: serviceRoleKey,
+          Authorization: `Bearer ${serviceRoleKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          notification_status: status,
+          notification_attempts: nextAttempts,
+          notification_last_attempt_at: attemptAt,
+          notification_sent_at: status === 'sent' ? attemptAt : null,
+          notification_message_id: status === 'sent' ? messageId || null : null,
+          notification_error: status === 'sent' ? null : errorText || 'Email dispatch failed',
+        }),
+      }
+    );
+  } catch {
+    // Non-fatal: never delete or fail enquiry on status update issue
+  }
+
+  return { ok: status === 'sent', status, messageId, error: errorText };
+}
+
+async function verifySupabaseAdminBearerServer(
+  req: Request,
+  supabaseOrigin: string,
+  serviceRoleKey: string
+): Promise<boolean> {
+  if (!supabaseOrigin || !serviceRoleKey) return false;
+  const authHeader = typeof req.headers.authorization === 'string' ? req.headers.authorization.trim() : '';
+  if (!authHeader.startsWith('Bearer ')) return false;
+  const jwt = authHeader.slice(7).trim();
+  if (!jwt) return false;
+
+  const anonKey = (
+    process.env.VITE_SUPABASE_ANON_KEY ||
+    process.env.SUPABASE_ANON_KEY ||
+    ''
+  ).trim();
+
+  try {
+    const userRes = await fetch(`${supabaseOrigin}/auth/v1/user`, {
+      method: 'GET',
+      headers: {
+        apikey: anonKey || serviceRoleKey,
+        Authorization: `Bearer ${jwt}`,
+      },
+    });
+    if (!userRes.ok) return false;
+    const userJson = (await userRes.json()) as { email?: string };
+    const email = typeof userJson.email === 'string' ? userJson.email.trim().toLowerCase() : '';
+    if (!email) return false;
+
+    const adminRes = await fetch(
+      `${supabaseOrigin}/rest/v1/cms_admins?email=ilike.${encodeURIComponent(email)}&select=email`,
+      {
+        method: 'GET',
+        headers: {
+          apikey: serviceRoleKey,
+          Authorization: `Bearer ${serviceRoleKey}`,
+          Accept: 'application/json',
+        },
+      }
+    );
+    if (!adminRes.ok) return false;
+    const admins = (await adminRes.json()) as Array<{ email?: string }>;
+    return Array.isArray(admins) && admins.length > 0;
+  } catch {
+    return false;
+  }
+}
+
+app.post('/api/enquiry', async (req: Request, res: Response) => {
+  const validation = validateEnquiryPayload(req.body);
+  if (!validation.ok) {
+    res.status(400).json({
+      success: false,
+      persisted: false,
+      code: validation.code,
+      error: validation.error,
+      fieldErrors: validation.fieldErrors,
+    });
+    return;
+  }
+
+  const now = Date.now();
+  const windowMs = 10 * 60 * 1000;
+  const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+  const requestHost = (req.hostname || '').trim().toLowerCase();
+  const isLocalDev = isLocalDevHostname(requestHost);
+  const turnstileSecret = (process.env.TURNSTILE_SECRET_KEY || '').trim();
+
+  if (!isLocalDev && !turnstileSecret) {
+    res.status(503).json({
+      success: false,
+      persisted: false,
+      code: 'SECURITY_UNCONFIGURED',
+      error:
+        'Security verification is not configured on this environment yet. Send your prepared brief immediately via WhatsApp or direct email below.',
+    });
+    return;
+  }
+
+  const recentHits = (enquiryIpWindows.get(clientIp) || []).filter((ts) => now - ts < windowMs);
+  if (recentHits.length >= 5) {
+    res.status(429).json({
+      success: false,
+      persisted: false,
+      resetChallenge: true,
+      code: 'RATE_LIMITED',
+      error: 'Too many submissions received. Please wait a few minutes or contact us directly via WhatsApp.',
+    });
+    return;
+  }
+
+  // Record this attempt against the IP window so failed challenge retries are also throttled
+  recentHits.push(now);
+  enquiryIpWindows.set(clientIp, recentHits);
+
+  if (turnstileSecret) {
+    if (!validation.turnstileToken) {
+      res.status(400).json({
+        success: false,
+        persisted: false,
+        resetChallenge: true,
+        code: 'CHALLENGE_REQUIRED',
+        error: 'Please complete the security verification check before submitting.',
+      });
+      return;
+    }
+
+    const tokenDigest = crypto
+      .createHash('sha256')
+      .update(`ts:${validation.turnstileToken}`)
+      .digest('hex');
+    for (const [k, exp] of usedTurnstileTokens.entries()) {
+      if (now - exp > 5 * 60 * 1000) usedTurnstileTokens.delete(k);
+    }
+    if (usedTurnstileTokens.has(tokenDigest)) {
+      res.status(400).json({
+        success: false,
+        persisted: false,
+        resetChallenge: true,
+        code: 'CHALLENGE_REUSED',
+        error: 'Verification token was already used. Please complete the check again.',
+      });
+      return;
+    }
+
+    try {
+      const verifyBody = new URLSearchParams({
+        secret: turnstileSecret,
+        response: validation.turnstileToken,
+        remoteip: clientIp,
+        idempotency_key: crypto.randomUUID(),
+      });
+      const tsRes = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: verifyBody.toString(),
+      });
+      const tsJson = (await tsRes.json()) as {
+        success?: boolean;
+        hostname?: string;
+        challenge_ts?: string;
+        'error-codes'?: string[];
+      };
+
+      if (!tsRes.ok || !tsJson.success) {
+        const errCodes = Array.isArray(tsJson['error-codes']) ? tsJson['error-codes'] : [];
+        const isTimeoutOrDup = errCodes.includes('timeout-or-duplicate');
+        res.status(400).json({
+          success: false,
+          persisted: false,
+          resetChallenge: true,
+          code: isTimeoutOrDup ? 'CHALLENGE_EXPIRED' : 'CHALLENGE_FAILED',
+          error: isTimeoutOrDup
+            ? 'Security verification expired or was already used. Please complete the check again.'
+            : 'Security verification failed. Please complete the check again.',
+        });
+        return;
+      }
+
+      const verifiedHost = (tsJson.hostname || '').trim().toLowerCase();
+      if (!verifiedHost || (requestHost && verifiedHost !== requestHost)) {
+        res.status(400).json({
+          success: false,
+          persisted: false,
+          resetChallenge: true,
+          code: 'CHALLENGE_HOSTNAME_MISMATCH',
+          error: 'Security verification hostname mismatch. Please refresh and retry.',
+        });
+        return;
+      }
+
+      if (tsJson.challenge_ts) {
+        const challengeMs = Date.parse(tsJson.challenge_ts);
+        if (!Number.isNaN(challengeMs) && now - challengeMs > 5 * 60 * 1000) {
+          res.status(400).json({
+            success: false,
+            persisted: false,
+            resetChallenge: true,
+            code: 'CHALLENGE_EXPIRED',
+            error: 'Security check expired. Please complete the check again.',
+          });
+          return;
+        }
+      }
+
+      usedTurnstileTokens.set(tokenDigest, now);
+    } catch {
+      res.status(503).json({
+        success: false,
+        persisted: false,
+        resetChallenge: true,
+        code: 'CHALLENGE_ERROR',
+        error: 'Unable to verify security check right now. Please try again or use WhatsApp/email below.',
+      });
+      return;
+    }
+  }
+
+  const submissionHash = await computeSubmissionHash(validation.record);
+  const submissionWindow = computeSubmissionWindow(now);
+  const dedupeKey = `${submissionHash}:${submissionWindow}`;
+  const existingDupAt = enquiryDedupeHashes.get(dedupeKey);
+  if (existingDupAt && now - existingDupAt < windowMs) {
+    res.status(409).json({
+      success: false,
+      persisted: false,
+      resetChallenge: true,
+      code: 'DUPLICATE_ENQUIRY',
+      error: 'This exact enquiry was already submitted recently.',
+    });
+    return;
+  }
+
+  const supabaseOrigin = normalizePublicSupabaseUrl(
+    process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || ''
+  );
+  const serviceRoleKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+
+  if (!supabaseOrigin || !serviceRoleKey) {
+    res.status(503).json({
+      success: false,
+      persisted: false,
+      resetChallenge: true,
+      code: 'PERSISTENCE_UNCONFIGURED',
+      error:
+        'Online enquiry storage is not configured in this environment. Send your prepared brief via WhatsApp or direct email below.',
+    });
+    return;
+  }
+
+  const resendKey = (process.env.RESEND_API_KEY || '').trim();
+  const notifyEmail = (process.env.ENQUIRY_NOTIFY_EMAIL || '').trim();
+  const initialNotificationStatus = resendKey && notifyEmail ? 'pending' : 'skipped';
+
+  try {
+    const insertRes = await fetch(`${supabaseOrigin}/rest/v1/contact_enquiries`, {
+      method: 'POST',
+      headers: {
+        apikey: serviceRoleKey,
+        Authorization: `Bearer ${serviceRoleKey}`,
+        'Content-Type': 'application/json',
+        Prefer: 'return=representation',
+      },
+      body: JSON.stringify({
+        ...validation.record,
+        submission_hash: submissionHash,
+        submission_window: submissionWindow,
+        notification_status: initialNotificationStatus,
+        notification_attempts: 0,
+      }),
+    });
+
+    if (!insertRes.ok) {
+      const errText = await insertRes.text();
+      if (insertRes.status === 404 || errText.includes('PGRST205') || errText.includes('42P01')) {
+        res.status(503).json({
+          success: false,
+          persisted: false,
+          resetChallenge: true,
+          code: 'MIGRATION_REQUIRED',
+          error:
+            'The enquiry database table migration has not been applied yet. Send your prepared brief via WhatsApp or direct email below.',
+        });
+        return;
+      }
+      if (insertRes.status === 409 || errText.includes('23505')) {
+        res.status(409).json({
+          success: false,
+          persisted: false,
+          resetChallenge: true,
+          code: 'DUPLICATE_ENQUIRY',
+          error: 'This exact enquiry was already submitted recently.',
+        });
+        return;
+      }
+      res.status(502).json({
+        success: false,
+        persisted: false,
+        resetChallenge: true,
+        code: 'UPSTREAM_ERROR',
+        error: 'Unable to store your enquiry right now. Send it directly via WhatsApp or email below.',
+      });
+      return;
+    }
+
+    const rows = (await insertRes.json()) as ServerEnquiryRow[];
+    const insertedRow = Array.isArray(rows) ? rows[0] : null;
+    const insertedId = insertedRow?.id || null;
+    enquiryDedupeHashes.set(dedupeKey, now);
+
+    if (insertedRow && resendKey && notifyEmail) {
+      void sendEnquiryNotificationAndRecordServer({
+        enquiry: insertedRow,
+        resendKey,
+        notifyEmail,
+        supabaseOrigin,
+        serviceRoleKey,
+      });
+    }
+
+    res.status(201).json({
+      success: true,
+      persisted: true,
+      enquiryId: insertedId,
+      notificationStatus: initialNotificationStatus,
+    });
+  } catch {
+    res.status(502).json({
+      success: false,
+      persisted: false,
+      resetChallenge: true,
+      code: 'UPSTREAM_ERROR',
+      error: 'Unable to store your enquiry right now. Send it directly via WhatsApp or email below.',
+    });
+  }
+});
+
+app.post('/api/enquiry-retry', async (req: Request, res: Response) => {
+  const supabaseOrigin = normalizePublicSupabaseUrl(
+    process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || ''
+  );
+  const serviceRoleKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+
+  if (!supabaseOrigin || !serviceRoleKey) {
+    res.status(503).json({ success: false, error: 'Server Supabase configuration missing.' });
+    return;
+  }
+
+  const authorized =
+    isAuthorizedCmsRequest(req) ||
+    (await verifySupabaseAdminBearerServer(req, supabaseOrigin, serviceRoleKey));
+  if (!authorized) {
+    res.status(401).json({ success: false, error: 'Unauthorized: CMS admin token required.' });
+    return;
+  }
+
+  if (!isUuid(req.body?.enquiryId)) {
+    res.status(400).json({ success: false, error: 'Valid enquiryId UUID required.' });
+    return;
+  }
+
+  const resendKey = (process.env.RESEND_API_KEY || '').trim();
+  const notifyEmail = (process.env.ENQUIRY_NOTIFY_EMAIL || '').trim();
+  if (!resendKey || !notifyEmail) {
+    res.status(503).json({
+      success: false,
+      error: 'RESEND_API_KEY or ENQUIRY_NOTIFY_EMAIL is not configured.',
+    });
+    return;
+  }
+
+  try {
+    const rowRes = await fetch(
+      `${supabaseOrigin}/rest/v1/contact_enquiries?id=eq.${encodeURIComponent(req.body.enquiryId)}&select=*`,
+      {
+        method: 'GET',
+        headers: {
+          apikey: serviceRoleKey,
+          Authorization: `Bearer ${serviceRoleKey}`,
+          Accept: 'application/json',
+        },
+      }
+    );
+    if (!rowRes.ok) {
+      res.status(502).json({ success: false, error: 'Unable to load enquiry record.' });
+      return;
+    }
+    const rows = (await rowRes.json()) as ServerEnquiryRow[];
+    const enquiry = Array.isArray(rows) ? rows[0] : null;
+    if (!enquiry) {
+      res.status(404).json({ success: false, error: 'Enquiry not found.' });
+      return;
+    }
+    if (enquiry.notification_status === 'sent') {
+      res.status(200).json({
+        success: true,
+        alreadySent: true,
+        notification_status: 'sent',
+      });
+      return;
+    }
+
+    const result = await sendEnquiryNotificationAndRecordServer({
+      enquiry,
+      resendKey,
+      notifyEmail,
+      supabaseOrigin,
+      serviceRoleKey,
+    });
+    res.status(result.ok ? 200 : 502).json({
+      success: result.ok,
+      notification_status: result.status,
+      notification_message_id: result.messageId || null,
+      error: result.error || null,
+    });
+  } catch {
+    res.status(502).json({ success: false, error: 'Unable to retry email notification.' });
+  }
 });
 
 // 0b. Local Express Admin Auth Endpoints (used when Supabase is not configured)

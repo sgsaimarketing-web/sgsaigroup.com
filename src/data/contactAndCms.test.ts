@@ -266,15 +266,20 @@ describe('Contact Form Direct Routing & Media CMS Verification', () => {
     assert.strictEqual(updatedProject.hasVideo, true);
   });
 
-  // Test 14: Nelson Trading Launch Primary Publication
-  it('publishes Nelson Trading Launch as the primary showcase project in brand-campaigns', () => {
+  // Test 14: Nelson Trading Launch Primary Publication (Clean Photography Assets Only)
+  it('publishes Nelson Trading Launch as the primary showcase project with clean photography and dedicated reels for video case studies', () => {
     const primary = CASE_STUDIES[0];
     assert.strictEqual(primary.id, 'nelson-trading-launch');
     assert.strictEqual(primary.title, 'Nelson Trading Launch');
     assert.strictEqual(primary.sector, 'FMCG');
-    assert.strictEqual(primary.hasVideo, true);
-    assert.ok(primary.videoUrl, 'Primary project must have active video stream');
+    assert.strictEqual(primary.hasVideo, false);
     assert.ok(primary.coverImage, 'Primary project must have active cover image');
+
+    const reelProjects = CASE_STUDIES.filter((p) => p.hasVideo);
+    assert.ok(reelProjects.length >= 2, 'Must preserve verified video reel case studies');
+    reelProjects.forEach((p) => {
+      assert.ok(p.videoUrl && p.videoUrl !== '/assets/nira-loop.mp4');
+    });
   });
 
   // Test 15: Public Server Asset Path Recognition

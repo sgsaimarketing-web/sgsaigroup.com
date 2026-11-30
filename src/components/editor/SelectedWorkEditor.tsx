@@ -71,7 +71,7 @@ export const SelectedWorkEditor: React.FC = () => {
 
   const addGalleryItem = (project: CaseStudy) => {
     const current = getProjectGallery(project);
-    const defaultVisual = project.coverImage || '/assets/work/nelson-diamond.png';
+    const defaultVisual = project.coverImage || '/assets/work/nelson-diamond.webp';
     const newItem: GalleryMediaItem = {
       id: `media-${Date.now()}`,
       url: defaultVisual,
@@ -119,40 +119,41 @@ export const SelectedWorkEditor: React.FC = () => {
       categoryId: activeCatId,
       categoryLabel: cat?.label || 'Selected Work',
       sector: 'Strategic Innovation',
+      projectType: 'client',
       index: count < 10 ? `0${count}` : `${count}`,
       total: `0${count}`,
       title: 'New Flagship Campaign',
       subtitle:
         'End-to-end creative strategy, cinematic production, and targeted digital distribution.',
-      coverImage: '/assets/work/luxury-fragrance.jpg',
-      posterUrl: '/assets/work/luxury-fragrance.jpg',
+      coverImage: '/assets/work/luxury-fragrance.webp',
+      posterUrl: '/assets/work/luxury-fragrance.webp',
       coverFit: 'cover',
       coverFocalPoint: 'center',
       thumbnails: [
-        '/assets/work/luxury-fragrance.jpg',
-        '/assets/work/beauty-range.jpg',
-        '/assets/work/city-ooh.jpg',
+        '/assets/work/luxury-fragrance.webp',
+        '/assets/work/beauty-range.webp',
+        '/assets/work/city-ooh.webp',
       ],
       gallery: [
         {
           id: 'media-0',
-          url: '/assets/work/luxury-fragrance.jpg',
+          url: '/assets/work/luxury-fragrance.webp',
           type: 'image',
           aspectRatio: '9:16',
           fit: 'cover',
           focalPoint: 'center',
           caption: '9:16 Hero campaign visual',
-          poster: '/assets/work/luxury-fragrance.jpg',
+          poster: '/assets/work/luxury-fragrance.webp',
         },
         {
           id: 'media-1',
-          url: '/assets/work/beauty-range.jpg',
+          url: '/assets/work/beauty-range.webp',
           type: 'image',
           aspectRatio: '9:16',
           fit: 'cover',
           focalPoint: 'center',
           caption: '9:16 Packaging study',
-          poster: '/assets/work/beauty-range.jpg',
+          poster: '/assets/work/beauty-range.webp',
         },
       ],
       challenge:
@@ -744,25 +745,43 @@ export const SelectedWorkEditor: React.FC = () => {
                   </div>
                 </div>
 
-                <div>
-                  <label className="block text-xs text-white/60 mb-1">Category Classification</label>
-                  <select
-                    value={activeProject.categoryId}
-                    onChange={(e) => {
-                      const cat = siteData.workCategories.find((c) => c.id === e.target.value);
-                      updateSingleCaseStudy(activeProject.id, {
-                        categoryId: e.target.value,
-                        categoryLabel: cat?.label || activeProject.categoryLabel,
-                      });
-                    }}
-                    className="w-full rounded bg-black/60 border border-white/10 px-2 py-1.5 text-xs text-white focus:outline-none cursor-pointer"
-                  >
-                    {siteData.workCategories.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.label}
-                      </option>
-                    ))}
-                  </select>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs text-white/60 mb-1">Category Classification</label>
+                    <select
+                      value={activeProject.categoryId}
+                      onChange={(e) => {
+                        const cat = siteData.workCategories.find((c) => c.id === e.target.value);
+                        updateSingleCaseStudy(activeProject.id, {
+                          categoryId: e.target.value,
+                          categoryLabel: cat?.label || activeProject.categoryLabel,
+                        });
+                      }}
+                      className="w-full rounded bg-black/60 border border-white/10 px-2 py-1.5 text-xs text-white focus:outline-none cursor-pointer"
+                    >
+                      {siteData.workCategories.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs text-white/60 mb-1">Work Type</label>
+                    <select
+                      value={activeProject.projectType || 'client'}
+                      onChange={(e) =>
+                        updateSingleCaseStudy(activeProject.id, {
+                          projectType: e.target.value === 'capability' ? 'capability' : 'client',
+                        })
+                      }
+                      className="w-full rounded bg-black/60 border border-white/10 px-2 py-1.5 text-xs text-white focus:outline-none cursor-pointer"
+                    >
+                      <option value="client">Client Engagement</option>
+                      <option value="capability">Capability Showcase</option>
+                    </select>
+                  </div>
                 </div>
 
                 <div>

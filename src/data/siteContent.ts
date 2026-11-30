@@ -90,6 +90,7 @@ export interface CaseStudy {
   categoryId: string;
   categoryLabel: string;
   sector: string;
+  projectType?: 'client' | 'capability';
   index: string;
   total: string;
   title: string;
@@ -160,6 +161,13 @@ export interface HeroContent {
   responsiveLayout?: ResponsiveSectionOverrides;
 }
 
+export interface EngagementPathway {
+  id: string;
+  title: string;
+  audience: string;
+  summary: string;
+}
+
 export interface WhoWeAreContent {
   num: string;
   eyebrow: string;
@@ -168,6 +176,7 @@ export interface WhoWeAreContent {
   description: string;
   baseline: string;
   cards: WhoWeAreCard[];
+  pathways?: EngagementPathway[];
   responsiveLayout?: ResponsiveSectionOverrides;
 }
 
@@ -302,20 +311,21 @@ export const HERO_CONTENT: HeroContent = {
     "MOVES BUSINESS",
     "FORWARD."
   ],
-  "supportParagraph": "Combining human creativity, brand strategy and AI engineering to build stronger brands and smarter businesses—delivered across Malaysia and Singapore through SGS AI Marketing.",
+  "supportParagraph": "From emerging businesses to established enterprises, SGS AI Marketing delivers creative marketing, AI-powered media and intelligent business solutions across Malaysia and Singapore.",
   "primaryCta": {
-    "label": "Explore Our Work",
-    "href": "#our-work"
+    "label": "Discuss Your Project",
+    "href": "#contact"
   },
   "secondaryCta": {
-    "label": "Watch Showreel",
-    "href": "#showreel"
+    "label": "Explore Our Work",
+    "href": "#our-work"
   },
   "niraBadge": {
     "title": "NIRA",
     "subtitle": "PEOPLE. IDEAS. A SMARTER TOMORROW."
   },
   "backgroundVideo": "/assets/nira-loop.mp4",
+  "showreelVideo": "/assets/nira-loop.mp4",
   "backgroundImage": "/assets/nira-official.webp",
   "backgroundFit": "cover",
   "backgroundFocalPoint": "center",
@@ -352,20 +362,40 @@ export const WHO_WE_ARE_CONTENT: WhoWeAreContent = {
     {
       "title": "CREATE",
       "subtitle": "Brand strategy, packaging architecture, product photography, and cinematic AI commercial video crafted to establish clear category authority.",
-      "image": "/assets/who-we-are/create.jpg",
+      "image": "/assets/who-we-are/create.webp",
       "imageAlt": "Creative director evaluating holographic brand strategy and visual production systems at SGS AI Marketing"
     },
     {
       "title": "CONNECT",
       "subtitle": "Targeted digital marketing, social media campaigns, and search-ready web platforms designed to convert regional demand into qualified B2B enquiries.",
-      "image": "/assets/who-we-are/connect.jpg",
+      "image": "/assets/who-we-are/connect.webp",
       "imageAlt": "Business leaders connecting regional market strategy across Malaysia and Singapore skylines"
     },
     {
       "title": "ENGINEER",
       "subtitle": "Custom AI business applications and automated operational workflows built to eliminate manual bottlenecks and accelerate leadership decisions.",
-      "image": "/assets/who-we-are/engineer.jpg",
+      "image": "/assets/who-we-are/engineer.webp",
       "imageAlt": "Custom AI business application and workflow engineering architecture by SGS AI Group"
+    }
+  ],
+  "pathways": [
+    {
+      "id": "Start & Build",
+      "title": "START & BUILD",
+      "audience": "Micro Enterprises · Startups · Small Businesses",
+      "summary": "Core brand identity, commercial product visuals, and focused web presence structured to help emerging businesses establish trust quickly."
+    },
+    {
+      "id": "Grow & Scale",
+      "title": "GROW & SCALE",
+      "audience": "SMEs · B2B Companies · B2C Brands",
+      "summary": "Search-ready websites, commercial AI video production, and targeted digital campaigns built to capture consistent regional demand."
+    },
+    {
+      "id": "Transform & Lead",
+      "title": "TRANSFORM & LEAD",
+      "audience": "Established Companies · Enterprises · Manufacturers",
+      "summary": "Bespoke AI business applications, cross-channel workflow automation, and executive systems tailored to regional operations across Malaysia and Singapore."
     }
   ]
 };
@@ -382,7 +412,7 @@ export const INDUSTRIES_CONTENT: IndustriesContent = {
       "num": "01",
       "title": "FMCG & Consumer Brands",
       "description": "Stand out on crowded Malaysia and Singapore retail shelves with strategic packaging, festive campaigns, and commercial AI video.",
-      "image": "/assets/industry-fmcg.jpg",
+      "image": "/assets/industry-fmcg.webp",
       "imageAlt": "FMCG consumer packaged goods and artisanal food bottles showcased on retail shelves"
     },
     {
@@ -390,7 +420,7 @@ export const INDUSTRIES_CONTENT: IndustriesContent = {
       "num": "02",
       "title": "Industrial & Engineering",
       "description": "Translate complex engineering, infrastructure, and ESG capabilities into credible corporate platforms and structured stakeholder communications.",
-      "image": "/assets/industry-industrial.jpg",
+      "image": "/assets/industry-industrial.webp",
       "imageAlt": "Industrial and essential services facility illuminated at dusk"
     },
     {
@@ -398,7 +428,7 @@ export const INDUSTRIES_CONTENT: IndustriesContent = {
       "num": "03",
       "title": "Retail & Consumer Experience",
       "description": "Connect experiential POS merchandising, commercial product photography, and digital campaigns to strengthen shopper engagement.",
-      "image": "/assets/industry-retail.jpg",
+      "image": "/assets/industry-retail.webp",
       "imageAlt": "Modern luxury retail store and merchandising lighting experience"
     },
     {
@@ -406,7 +436,7 @@ export const INDUSTRIES_CONTENT: IndustriesContent = {
       "num": "04",
       "title": "Corporate & Professional Services",
       "description": "Strengthen enterprise trust across Malaysia and Singapore through clear brand positioning, corporate video production, and automated enquiry workflows.",
-      "image": "/assets/industry-sme.jpg",
+      "image": "/assets/industry-sme.webp",
       "imageAlt": "Corporate and professional services executives reviewing digital growth strategy"
     },
     {
@@ -414,7 +444,7 @@ export const INDUSTRIES_CONTENT: IndustriesContent = {
       "num": "05",
       "title": "Trading & Distribution",
       "description": "Align warehouse operations, trade dealers, and regional sales teams with commercial rollout campaigns and streamlined B2B communication tools.",
-      "image": "/assets/industry-logistics.jpg",
+      "image": "/assets/industry-logistics.webp",
       "imageAlt": "Commercial trading fleet and distribution operations terminal"
     }
   ]
@@ -493,69 +523,69 @@ export const CASE_STUDIES: CaseStudy[] = [
     "categoryId": "brand-campaigns",
     "categoryLabel": "Brand & Campaigns",
     "sector": "FMCG",
+    "projectType": "client",
     "index": "01",
     "total": "04",
     "title": "Nelson Trading Launch",
-    "subtitle": "A strategic campaign, cinema-grade content production, and digital rollout to build a stronger brand presence and drive regional sales impact.",
-    "coverImage": "/assets/work/nelson-diamond.png",
-    "posterUrl": "/assets/work/nelson-diamond.png",
-    "videoUrl": "/assets/nira-loop.mp4",
+    "subtitle": "A strategic brand launch, cinema-grade campaign photography, and regional digital rollout designed to build distributor trust and category presence.",
+    "coverImage": "/assets/work/nelson-diamond.webp",
+    "posterUrl": "/assets/work/nelson-diamond.webp",
     "thumbnails": [
-      "/assets/work/nelson-diamond.png",
-      "/assets/work/nelson-trading.png",
-      "/assets/work/city-ooh.jpg",
-      "/assets/industry-retail.jpg"
+      "/assets/work/nelson-diamond.webp",
+      "/assets/work/nelson-trading.webp",
+      "/assets/work/city-ooh.webp"
     ],
     "gallery": [
       {
-        "id": "nelson-video-0",
-        "url": "/assets/nira-loop.mp4",
-        "type": "video",
-        "aspectRatio": "9:16",
-        "fit": "cover",
-        "focalPoint": "center",
-        "caption": "Nelson Trading Launch 9:16 Video Reel",
-        "poster": "/assets/work/nelson-diamond.png"
-      },
-      {
         "id": "nelson-img-1",
-        "url": "/assets/work/nelson-diamond.png",
+        "url": "/assets/work/nelson-diamond.webp",
         "type": "image",
         "aspectRatio": "9:16",
         "fit": "cover",
         "focalPoint": "center",
-        "caption": "Gemological Precision & Diamond Inspection",
-        "poster": "/assets/work/nelson-diamond.png"
+        "caption": "Gemological Precision & Diamond Inspection Key Visual",
+        "poster": "/assets/work/nelson-diamond.webp"
       },
       {
         "id": "nelson-img-2",
-        "url": "/assets/work/nelson-trading.png",
+        "url": "/assets/work/nelson-trading.webp",
         "type": "image",
         "aspectRatio": "9:16",
         "fit": "cover",
         "focalPoint": "center",
-        "caption": "Brand Identity & Celestial Horizon",
-        "poster": "/assets/work/nelson-trading.png"
+        "caption": "Brand Identity & Celestial Horizon Campaign Visual",
+        "poster": "/assets/work/nelson-trading.webp"
+      },
+      {
+        "id": "nelson-img-3",
+        "url": "/assets/work/city-ooh.webp",
+        "type": "image",
+        "aspectRatio": "9:16",
+        "fit": "cover",
+        "focalPoint": "center",
+        "caption": "Regional Out-of-Home & Digital Display Adaptation",
+        "poster": "/assets/work/city-ooh.webp"
       }
     ],
     "challenge": "Establish immediate market presence, distributor trust, and brand differentiation in a highly competitive commodities landscape.",
-    "approach": "Engineered a high-impact visual identity, digital-first campaign assets, and cinema-grade vertical video to drive regional awareness.",
-    "execution": "Master brand identity, 9:16 vertical video reel, digital and retail rollout assets, and executive storytelling.",
-    "outcome": "Successful regional market rollout, enhanced consumer recall, and robust retail distribution traction.",
+    "approach": "Engineered a high-impact visual identity, digital-first campaign visuals, and retail launch assets tailored to regional B2B buyers.",
+    "execution": "Master brand identity, campaign key visuals, digital and OOH rollout assets, and distributor communication kits.",
+    "outcome": "Delivered a cohesive brand launch system, retail campaign key visuals, and digital rollout assets supporting regional distribution.",
     "tags": [
       "Brand Strategy",
       "FMCG Rollout",
-      "9:16 Video Reel",
+      "Key Visuals",
       "Digital Campaign",
       "OOH Display"
     ],
-    "hasVideo": true
+    "hasVideo": false
   },
   {
     "id": "biho-festive-campaign",
     "categoryId": "brand-campaigns",
     "categoryLabel": "Brand & Campaigns",
     "sector": "FMCG · Food & Confectionery",
+    "projectType": "client",
     "index": "02",
     "total": "04",
     "title": "Biho Food Festive Campaign",
@@ -565,7 +595,7 @@ export const CASE_STUDIES: CaseStudy[] = [
     "thumbnails": [
       "/assets/work/biho-festive-poster.webp",
       "/assets/work/biho-gift-bag.webp",
-      "/assets/work/biho-festive-door.png"
+      "/assets/work/biho-festive-door.webp"
     ],
     "gallery": [
       {
@@ -590,13 +620,13 @@ export const CASE_STUDIES: CaseStudy[] = [
       },
       {
         "id": "biho-img-2",
-        "url": "/assets/work/biho-festive-door.png",
+        "url": "/assets/work/biho-festive-door.webp",
         "type": "image",
         "aspectRatio": "9:16",
         "fit": "cover",
         "focalPoint": "center",
         "caption": "Traditional Welcome & Cultural Unity",
-        "poster": "/assets/work/biho-festive-door.png"
+        "poster": "/assets/work/biho-festive-door.webp"
       }
     ],
     "challenge": "Differentiating Biho festive confectionery in a competitive holiday retail season while forging deep cross-cultural emotional affinity.",
@@ -616,6 +646,7 @@ export const CASE_STUDIES: CaseStudy[] = [
     "categoryId": "brand-campaigns",
     "categoryLabel": "Brand & Campaigns",
     "sector": "FMCG · Spices & Culinary",
+    "projectType": "client",
     "index": "03",
     "total": "04",
     "title": "Alzara Selera Terangkat",
@@ -626,8 +657,7 @@ export const CASE_STUDIES: CaseStudy[] = [
     "thumbnails": [
       "/assets/work/alzara-curry-poster.webp",
       "/assets/work/alzara-curry-chef.webp",
-      "/assets/industry-fmcg.jpg",
-      "/assets/work/city-ooh.jpg"
+      "/assets/industry-fmcg.webp"
     ],
     "gallery": [
       {
@@ -678,6 +708,7 @@ export const CASE_STUDIES: CaseStudy[] = [
     "categoryId": "brand-campaigns",
     "categoryLabel": "Brand & Campaigns",
     "sector": "FMCG · Specialty Beverages",
+    "projectType": "client",
     "index": "04",
     "total": "04",
     "title": "My Kaapie Filter Coffee",
@@ -688,8 +719,7 @@ export const CASE_STUDIES: CaseStudy[] = [
     "thumbnails": [
       "/assets/work/mykaapie-coffee-poster.webp",
       "/assets/work/mykaapie-pour.webp",
-      "/assets/work/mykaapie-cup.png",
-      "/assets/industry-retail.jpg"
+      "/assets/work/mykaapie-cup.webp"
     ],
     "gallery": [
       {
@@ -724,13 +754,13 @@ export const CASE_STUDIES: CaseStudy[] = [
       },
       {
         "id": "mykaapie-img-3",
-        "url": "/assets/work/mykaapie-cup.png",
+        "url": "/assets/work/mykaapie-cup.webp",
         "type": "image",
         "aspectRatio": "9:16",
         "fit": "cover",
         "focalPoint": "center",
         "caption": "Introducing My Kaapie Authentic South Indian Coffee",
-        "poster": "/assets/work/mykaapie-cup.png"
+        "poster": "/assets/work/mykaapie-cup.webp"
       }
     ],
     "challenge": "Introducing traditional South Indian filter coffee to contemporary specialty coffee drinkers while preserving generational ritual authenticity.",
@@ -750,27 +780,47 @@ export const CASE_STUDIES: CaseStudy[] = [
     "categoryId": "packaging-experience",
     "categoryLabel": "Packaging & Product Experience",
     "sector": "FMCG & Retail",
+    "projectType": "capability",
     "index": "01",
     "total": "04",
     "title": "Artisanal Reserve Packaging Architecture",
-    "subtitle": "Structural box engineering, custom embossed labeling, and tactile sustainable materials for luxury consumer goods.",
-    "coverImage": "/assets/industry-fmcg.jpg",
+    "subtitle": "Structural box engineering, custom embossed labeling, and tactile sustainable materials for specialty consumer goods.",
+    "coverImage": "/assets/industry-fmcg.webp",
     "thumbnails": [
-      "/assets/industry-fmcg.jpg",
-      "/assets/work/luxury-fragrance.jpg",
-      "/assets/work/beauty-range.jpg",
-      "/assets/industry-retail.jpg",
-      "/assets/work/city-ooh.jpg"
+      "/assets/industry-fmcg.webp",
+      "/assets/work/city-ooh.webp"
     ],
-    "challenge": "Re-engineering legacy product packaging into a sustainable premium format that justifies luxury price positioning.",
+    "gallery": [
+      {
+        "id": "artisanal-img-0",
+        "url": "/assets/industry-fmcg.webp",
+        "type": "image",
+        "aspectRatio": "4:3",
+        "fit": "cover",
+        "focalPoint": "center",
+        "caption": "Artisanal Reserve Packaging Showcase",
+        "poster": "/assets/industry-fmcg.webp"
+      },
+      {
+        "id": "artisanal-img-1",
+        "url": "/assets/work/city-ooh.webp",
+        "type": "image",
+        "aspectRatio": "16:9",
+        "fit": "cover",
+        "focalPoint": "center",
+        "caption": "Retail Launch & Out-of-Home Adaptation",
+        "poster": "/assets/work/city-ooh.webp"
+      }
+    ],
+    "challenge": "Re-engineering legacy product packaging into a sustainable premium format that justifies elevated retail positioning.",
     "approach": "Designed unboxing touchpoints utilizing post-consumer recycled paperboard, gold foil stampings, and airtight cork seals.",
     "execution": "Structural packaging prototypes, dieline engineering, print vendor press checks, and barcode compliance testing.",
-    "outcome": "Delivered production-ready dielines, foil-stamped packaging specifications, and print press-check documentation prepared for specialty retail.",
+    "outcome": "Demonstrates production-ready dielines, foil-stamped packaging specifications, and print press-check documentation prepared for specialty retail.",
     "tags": [
+      "Capability Showcase",
       "Packaging Design",
       "Structural Engineering",
-      "Print Production",
-      "FMCG"
+      "Print Production"
     ],
     "hasVideo": false
   },
@@ -779,27 +829,47 @@ export const CASE_STUDIES: CaseStudy[] = [
     "categoryId": "packaging-experience",
     "categoryLabel": "Packaging & Product Experience",
     "sector": "Retail & Commerce",
+    "projectType": "capability",
     "index": "02",
     "total": "04",
     "title": "Flagship Merchandising & POS Displays",
     "subtitle": "Modular experiential floor displays and lighted acrylic vitrines engineered for prime department store environments.",
-    "coverImage": "/assets/industry-retail.jpg",
+    "coverImage": "/assets/industry-retail.webp",
     "thumbnails": [
-      "/assets/industry-retail.jpg",
-      "/assets/work/beauty-range.jpg",
-      "/assets/work/luxury-fragrance.jpg",
-      "/assets/who-we-are/create.jpg",
-      "/assets/work/city-ooh.jpg"
+      "/assets/industry-retail.webp",
+      "/assets/who-we-are/create.webp"
+    ],
+    "gallery": [
+      {
+        "id": "merch-img-0",
+        "url": "/assets/industry-retail.webp",
+        "type": "image",
+        "aspectRatio": "16:9",
+        "fit": "cover",
+        "focalPoint": "center",
+        "caption": "Modular Retail Lighting & POS Fixture Architecture",
+        "poster": "/assets/industry-retail.webp"
+      },
+      {
+        "id": "merch-img-1",
+        "url": "/assets/who-we-are/create.webp",
+        "type": "image",
+        "aspectRatio": "4:5",
+        "fit": "cover",
+        "focalPoint": "center",
+        "caption": "Spatial Retail Direction & Brand Staging",
+        "poster": "/assets/who-we-are/create.webp"
+      }
     ],
     "challenge": "Creating high-touch interactive display fixtures that entice tactile customer sampling without staff intervention.",
     "approach": "Engineered illuminated magnetic product pedestals with embedded NFC chips that trigger interactive tablet specs.",
     "execution": "CAD fabrication drawings, prototype material stress tests, nationwide rollout logistics, and installation guides.",
-    "outcome": "Delivered CAD display specifications, NFC-enabled showcase concepts, and nationwide installation documentation for retail rollout.",
+    "outcome": "Demonstrates CAD display specifications, NFC-enabled showcase concepts, and structured installation documentation for retail rollout.",
     "tags": [
+      "Capability Showcase",
       "Retail Displays",
       "POS Merchandising",
-      "Spatial Design",
-      "Customer Experience"
+      "Spatial Design"
     ],
     "hasVideo": false
   },
@@ -808,38 +878,37 @@ export const CASE_STUDIES: CaseStudy[] = [
     "categoryId": "packaging-experience",
     "categoryLabel": "Packaging & Product Experience",
     "sector": "Wellness & Botanical Care",
+    "projectType": "client",
     "index": "03",
     "total": "04",
     "title": "Mallora Wellness Packaging System",
     "subtitle": "Holistic botanical wellness packaging architecture blending tactile matte cartons, apothecary bottle hierarchy, and refined retail presence.",
-    "coverImage": "/assets/work/beauty-range.jpg",
-    "posterUrl": "/assets/work/beauty-range.jpg",
+    "coverImage": "/assets/work/beauty-range.webp",
+    "posterUrl": "/assets/work/beauty-range.webp",
     "thumbnails": [
-      "/assets/work/beauty-range.jpg",
-      "/assets/work/luxury-fragrance.jpg",
-      "/assets/industry-fmcg.jpg",
-      "/assets/industry-retail.jpg"
+      "/assets/work/beauty-range.webp",
+      "/assets/work/luxury-fragrance.webp"
     ],
     "gallery": [
       {
         "id": "mallora-img-0",
-        "url": "/assets/work/beauty-range.jpg",
+        "url": "/assets/work/beauty-range.webp",
         "type": "image",
         "aspectRatio": "16:9",
         "fit": "cover",
         "focalPoint": "center",
         "caption": "Mallora Wellness Botanical Bottle & Skincare Packaging Lineup",
-        "poster": "/assets/work/beauty-range.jpg"
+        "poster": "/assets/work/beauty-range.webp"
       },
       {
         "id": "mallora-img-1",
-        "url": "/assets/work/luxury-fragrance.jpg",
+        "url": "/assets/work/luxury-fragrance.webp",
         "type": "image",
         "aspectRatio": "16:9",
         "fit": "cover",
         "focalPoint": "center",
         "caption": "Mallora Wellness Signature Essence Vessel & Gold Foil Detailing",
-        "poster": "/assets/work/luxury-fragrance.jpg"
+        "poster": "/assets/work/luxury-fragrance.webp"
       }
     ],
     "challenge": "Elevating Mallora Wellness from an emerging botanical wellness label into a cohesive, shelf-commanding retail range across pharmacies and lifestyle boutiques.",
@@ -859,38 +928,37 @@ export const CASE_STUDIES: CaseStudy[] = [
     "categoryId": "packaging-experience",
     "categoryLabel": "Packaging & Product Experience",
     "sector": "FMCG · Culinary & Artisanal Food",
+    "projectType": "client",
     "index": "04",
     "total": "04",
     "title": "Rasa Dunia Signature Packaging",
     "subtitle": "Heritage-inspired artisanal food and culinary pouch packaging engineered for modern supermarket velocity and gift-ready presentation.",
-    "coverImage": "/assets/industry-fmcg.jpg",
-    "posterUrl": "/assets/industry-fmcg.jpg",
+    "coverImage": "/assets/industry-fmcg.webp",
+    "posterUrl": "/assets/industry-fmcg.webp",
     "thumbnails": [
-      "/assets/industry-fmcg.jpg",
-      "/assets/work/biho-gift-bag.webp",
-      "/assets/work/alzara-curry-poster.webp",
-      "/assets/industry-retail.jpg"
+      "/assets/industry-fmcg.webp",
+      "/assets/industry-retail.webp"
     ],
     "gallery": [
       {
         "id": "rasadunia-img-0",
-        "url": "/assets/industry-fmcg.jpg",
+        "url": "/assets/industry-fmcg.webp",
         "type": "image",
         "aspectRatio": "4:3",
         "fit": "cover",
         "focalPoint": "center",
-        "caption": "Rasa Dunia Artisanal Pouch, Jar & Gift Box Range",
-        "poster": "/assets/industry-fmcg.jpg"
+        "caption": "Rasa Dunia Culinary Jar & Shelf Packaging Architecture",
+        "poster": "/assets/industry-fmcg.webp"
       },
       {
         "id": "rasadunia-img-1",
-        "url": "/assets/work/biho-gift-bag.webp",
+        "url": "/assets/industry-retail.webp",
         "type": "image",
-        "aspectRatio": "9:16",
+        "aspectRatio": "16:9",
         "fit": "cover",
         "focalPoint": "center",
-        "caption": "Festive Gift & Retail Counter Presentation",
-        "poster": "/assets/work/biho-gift-bag.webp"
+        "caption": "Rasa Dunia Modern Grocery & Specialty Retail Merchandising",
+        "poster": "/assets/industry-retail.webp"
       }
     ],
     "challenge": "Standardising multiple regional culinary SKUs under the Rasa Dunia name with airtight barrier pouches and stronger visual distinction in crowded grocery aisles.",
@@ -910,27 +978,48 @@ export const CASE_STUDIES: CaseStudy[] = [
     "categoryId": "corporate-solutions",
     "categoryLabel": "Corporate & Industrial Solutions",
     "sector": "Industrial & Engineering",
+    "projectType": "capability",
     "index": "01",
     "total": "02",
     "title": "Essential Services Digital Hub & Stakeholder Platform",
-    "subtitle": "Unified enterprise portal communicating environmental governance, real-time facility telemetry, and investor reporting.",
-    "coverImage": "/assets/industry-industrial.jpg",
+    "subtitle": "Unified enterprise portal architecture communicating environmental governance, facility operations, and investor reporting.",
+    "coverImage": "/assets/industry-industrial.webp",
     "thumbnails": [
-      "/assets/industry-industrial.jpg",
-      "/assets/who-we-are/engineer.jpg",
-      "/assets/industry-logistics.jpg",
-      "/assets/who-we-are/connect.jpg",
+      "/assets/industry-industrial.webp",
+      "/assets/who-we-are/connect.webp",
       "/assets/nira-connected-earth.webp"
+    ],
+    "gallery": [
+      {
+        "id": "infra-img-0",
+        "url": "/assets/industry-industrial.webp",
+        "type": "image",
+        "aspectRatio": "16:9",
+        "fit": "cover",
+        "focalPoint": "center",
+        "caption": "Industrial Infrastructure Corporate Portal Blueprint",
+        "poster": "/assets/industry-industrial.webp"
+      },
+      {
+        "id": "infra-img-1",
+        "url": "/assets/who-we-are/connect.webp",
+        "type": "image",
+        "aspectRatio": "4:5",
+        "fit": "cover",
+        "focalPoint": "center",
+        "caption": "Regional Stakeholder & ESG Communications",
+        "poster": "/assets/who-we-are/connect.webp"
+      }
     ],
     "challenge": "Modernizing corporate and utility communication to satisfy structured ESG reporting requirements and stakeholder transparency expectations.",
     "approach": "Engineered an intuitive corporate storytelling experience paired with live operational views and accessible compliance documentation.",
     "execution": "Enterprise React architecture, WCAG AA accessibility audits, structured stakeholder document vaults, and press distribution tools.",
-    "outcome": "Delivered an accessible corporate stakeholder portal unifying ESG documentation, investor updates, and digital press communications.",
+    "outcome": "Demonstrates an accessible corporate stakeholder portal unifying ESG documentation, investor updates, and digital press communications.",
     "tags": [
+      "Capability Showcase",
       "Corporate Platforms",
       "ESG Reporting",
-      "Enterprise Web",
-      "Industrial Tech"
+      "Enterprise Web"
     ],
     "hasVideo": false
   },
@@ -939,26 +1028,46 @@ export const CASE_STUDIES: CaseStudy[] = [
     "categoryId": "corporate-solutions",
     "categoryLabel": "Corporate & Industrial Solutions",
     "sector": "Trading & Distribution",
+    "projectType": "capability",
     "index": "02",
     "total": "02",
     "title": "Fleet & Distributor Communications Network",
-    "subtitle": "Integrated trade communications and digital dispatch tools connecting warehouse logistics hubs with regional retail partners.",
-    "coverImage": "/assets/industry-logistics.jpg",
+    "subtitle": "Integrated trade communications and digital dispatch architecture connecting warehouse logistics hubs with regional retail partners.",
+    "coverImage": "/assets/industry-logistics.webp",
     "thumbnails": [
-      "/assets/industry-logistics.jpg",
-      "/assets/industry-industrial.jpg",
-      "/assets/who-we-are/engineer.jpg",
-      "/assets/who-we-are/connect.jpg",
-      "/assets/industry-sme.jpg"
+      "/assets/industry-logistics.webp",
+      "/assets/industry-sme.webp"
+    ],
+    "gallery": [
+      {
+        "id": "fleet-img-0",
+        "url": "/assets/industry-logistics.webp",
+        "type": "image",
+        "aspectRatio": "16:9",
+        "fit": "cover",
+        "focalPoint": "center",
+        "caption": "Distributor Dispatch & Fleet Coordination Concept",
+        "poster": "/assets/industry-logistics.webp"
+      },
+      {
+        "id": "fleet-img-1",
+        "url": "/assets/industry-sme.webp",
+        "type": "image",
+        "aspectRatio": "16:9",
+        "fit": "cover",
+        "focalPoint": "center",
+        "caption": "Regional Operations & Trade Partner Interface",
+        "poster": "/assets/industry-sme.webp"
+      }
     ],
     "challenge": "Bridging fragmented communication gaps between warehouse logistics operators and independent trade retail dealers.",
     "approach": "Built a low-latency web application streamlining order acknowledgments, delivery window tracking, and inventory visibility.",
     "execution": "Mobile-optimized driver web consoles, automated SMS/WhatsApp dispatch triggers, and executive logistics dashboards.",
-    "outcome": "Delivered mobile-ready dealer communication workflows, structured dispatch triggers, and a unified trade order status interface.",
+    "outcome": "Demonstrates mobile-ready dealer communication workflows, structured dispatch triggers, and a unified trade order status interface.",
     "tags": [
+      "Capability Showcase",
       "Supply Chain",
       "Logistics UX",
-      "Operational Systems",
       "B2B Communication"
     ],
     "hasVideo": false
@@ -968,62 +1077,102 @@ export const CASE_STUDIES: CaseStudy[] = [
     "categoryId": "ai-systems",
     "categoryLabel": "AI Systems & Business Automation",
     "sector": "Enterprise AI",
+    "projectType": "capability",
     "index": "01",
     "total": "02",
     "title": "Automated Multi-Channel Content & Reporting Engine",
-    "subtitle": "Custom machine intelligence pipeline turning raw business data into branded executive presentations and campaign assets.",
-    "coverImage": "/assets/who-we-are/engineer.jpg",
+    "subtitle": "Custom machine intelligence pipeline turning raw business inputs into branded executive presentations and campaign assets.",
+    "coverImage": "/assets/who-we-are/engineer.webp",
+    "posterUrl": "/assets/who-we-are/engineer.webp",
     "thumbnails": [
-      "/assets/who-we-are/engineer.jpg",
-      "/assets/nira-connected-earth.webp",
-      "/assets/industry-sme.jpg",
-      "/assets/work/cinema-camera.jpg",
-      "/assets/who-we-are/create.jpg"
+      "/assets/who-we-are/engineer.webp",
+      "/assets/work/cinema-camera.webp",
+      "/assets/industry-sme.webp"
+    ],
+    "gallery": [
+      {
+        "id": "workflow-img-0",
+        "url": "/assets/who-we-are/engineer.webp",
+        "type": "image",
+        "aspectRatio": "4:5",
+        "fit": "cover",
+        "focalPoint": "center",
+        "caption": "Automated Content & Executive Reporting Pipeline Architecture",
+        "poster": "/assets/who-we-are/engineer.webp"
+      },
+      {
+        "id": "workflow-img-1",
+        "url": "/assets/work/cinema-camera.webp",
+        "type": "image",
+        "aspectRatio": "16:9",
+        "fit": "cover",
+        "focalPoint": "center",
+        "caption": "Production Asset Output & Multi-Channel Localization",
+        "poster": "/assets/work/cinema-camera.webp"
+      }
     ],
     "challenge": "Marketing teams faced repetitive manual effort consolidating regional sales reports and producing localized social graphics.",
     "approach": "Architected a proprietary node-based generative pipeline automating report summarization and localized graphic generation.",
     "execution": "Internal REST API connectors, automated template styling engines, LLM-based commercial copy generation, and PDF export workers.",
-    "outcome": "Delivered an automated reporting and creative production workflow aligning raw inputs with brand-compliant presentation outputs.",
+    "outcome": "Demonstrates an automated reporting and creative production workflow aligning raw inputs with brand-compliant presentation outputs.",
     "tags": [
+      "Capability Showcase",
       "AI Automation",
       "Workflow Orchestration",
-      "Generative Tooling",
       "Internal Systems"
     ],
-    "hasVideo": true,
-    "videoUrl": "/assets/nira-loop.mp4",
-    "posterUrl": "/assets/who-we-are/engineer.jpg"
+    "hasVideo": false
   },
   {
     "id": "connected-intelligence-dashboard",
     "categoryId": "ai-systems",
     "categoryLabel": "AI Systems & Business Automation",
     "sector": "Regional Intelligence",
+    "projectType": "capability",
     "index": "02",
     "total": "02",
     "title": "Southeast Asia Cross-Border Intelligence Matrix",
-    "subtitle": "Real-time data visualization connecting market signals, competitor sentiment, and campaign performance across ASEAN hubs.",
+    "subtitle": "Interactive intelligence dashboard architecture connecting market signals, brand visibility, and campaign performance across ASEAN hubs.",
     "coverImage": "/assets/nira-connected-earth.webp",
+    "posterUrl": "/assets/nira-connected-earth.webp",
     "thumbnails": [
       "/assets/nira-connected-earth.webp",
-      "/assets/who-we-are/engineer.jpg",
-      "/assets/who-we-are/connect.jpg",
       "/assets/nira-official.webp",
-      "/assets/industry-industrial.jpg"
+      "/assets/who-we-are/connect.webp"
+    ],
+    "gallery": [
+      {
+        "id": "matrix-img-0",
+        "url": "/assets/nira-connected-earth.webp",
+        "type": "image",
+        "aspectRatio": "16:9",
+        "fit": "cover",
+        "focalPoint": "center",
+        "caption": "ASEAN Regional Intelligence Topology View",
+        "poster": "/assets/nira-connected-earth.webp"
+      },
+      {
+        "id": "matrix-img-1",
+        "url": "/assets/who-we-are/connect.webp",
+        "type": "image",
+        "aspectRatio": "4:5",
+        "fit": "cover",
+        "focalPoint": "center",
+        "caption": "Cross-Border Malaysia & Singapore Executive Cockpit",
+        "poster": "/assets/who-we-are/connect.webp"
+      }
     ],
     "challenge": "Executive leadership required a unified cockpit to monitor regional digital campaign activity across currency boundaries.",
     "approach": "Developed an animated geographic mapping interface with automated anomaly alerts and multi-tier role permissions.",
-    "execution": "WebGL particle trajectory maps, real-time cloud synchronization, multi-currency normalization, and audit trails.",
-    "outcome": "Delivered a unified ASEAN visibility dashboard consolidating regional campaign tracking and currency-normalized reporting across Malaysia and Singapore.",
+    "execution": "Interactive trajectory maps, real-time cloud synchronization, multi-currency normalization, and audit trails.",
+    "outcome": "Demonstrates a unified ASEAN visibility dashboard consolidating regional campaign tracking and currency-normalized reporting across Malaysia and Singapore.",
     "tags": [
+      "Capability Showcase",
       "Data Visualization",
       "Executive Cockpit",
-      "Enterprise AI",
-      "ASEAN Tech"
+      "Enterprise AI"
     ],
-    "hasVideo": true,
-    "videoUrl": "/assets/nira-loop.mp4",
-    "posterUrl": "/assets/nira-connected-earth.webp"
+    "hasVideo": false
   }
 ];
 
@@ -1031,7 +1180,7 @@ export const CONTACT_CONTENT: ContactContent = {
   "num": "06",
   "eyebrow": "CONTACT & CONSULTATION",
   "headline": "Let's build what's next.",
-  "intro": "Looking to elevate your brand through SGS AI Marketing or deploy custom AI systems under SGS AI Group? Connect via WhatsApp, email, or our consultation form across Malaysia and Singapore.",
+  "intro": "Looking to elevate your brand through SGS AI Marketing or deploy custom AI systems under SGS AI Group? Connect via our enquiry form, WhatsApp, or email across Malaysia and Singapore.",
   "details": [
     {
       "label": "Phone & WhatsApp · TK",
@@ -1059,8 +1208,8 @@ export const CONTACT_CONTENT: ContactContent = {
     }
   ],
   "cardTitle": "Request a consultation",
-  "cardIntro": "Start a direct WhatsApp or email enquiry with TK right away, or prepare a structured project brief below.",
-  "successMessage": "Your structured project brief is ready. Choose WhatsApp or Email below to send it directly to our leadership team—typical response within 2–4 business hours.",
+  "cardIntro": "Submit your project enquiry below or reach our consulting team directly on WhatsApp or email.",
+  "successMessage": "Your enquiry has been received. Our consulting team will review your project brief and follow up via email or WhatsApp.",
   "footerTagline": "SGS AI Group is the umbrella brand of SGS AI Marketing—combining human creativity, brand strategy, AI video production, digital marketing, and business automation across Malaysia and Singapore.",
-  "footerPrivacy": "Details you share by email, WhatsApp, or phone are used only to respond to your enquiry."
+  "footerPrivacy": "Details you share via this form, email, WhatsApp, or phone are used strictly to respond to your enquiry."
 };

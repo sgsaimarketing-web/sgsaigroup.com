@@ -1,16 +1,71 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { ArrowRight, Mail, CheckCircle2, MessageSquare, Copy, Check, ExternalLink } from 'lucide-react';
+import {
+  ArrowRight,
+  Mail,
+  CheckCircle2,
+  MessageSquare,
+  Copy,
+  Check,
+  ExternalLink,
+  AlertCircle,
+} from 'lucide-react';
 import { useSiteContent } from '../context/ContentContext.tsx';
 import { EditableBlock } from './editor/EditableBlock.tsx';
 import { useEffectiveDevice } from '../hooks/useEffectiveDevice.ts';
 import { getSectionPaddingClass, resolveSectionLayoutForDevice } from '../utils/responsiveMedia.ts';
-import { trackConversionEvent } from '../utils/analytics.ts';
+import {
+  captureAttributionFromUrl,
+  getStoredConsent,
+  trackConversionEvent,
+} from '../utils/analytics.ts';
+import { validateEnquiryPayload } from '../utils/enquiryValidation.ts';
+import {
+  getPublicTurnstileSiteKey,
+  hydrateSupabaseFromRuntimeConfig,
+} from '../lib/supabase.ts';
+
+declare global {
+  interface Window {
+    turnstile?: {
+      render: (
+        container: HTMLElement,
+        options: {
+          sitekey: string;
+          theme?: 'light' | 'dark' | 'auto';
+          callback?: (token: string) => void;
+          'expired-callback'?: () => void;
+          'error-callback'?: () => void;
+        }
+      ) => string;
+      reset: (widgetId?: string) => void;
+      remove: (widgetId?: string) => void;
+    };
+  }
+}
 
 interface ContactProps {
   preselectedObjective?: string;
+  preselectedPathway?: string;
+  preselectedBriefNote?: string;
 }
 
-export const Contact: React.FC<ContactProps> = ({ preselectedObjective }) => {
+type SubmissionState =
+  | { kind: 'idle' }
+  | { kind: 'persisted'; enquiryId: string | null }
+  | { kind: 'fallback'; message: string };
+
+const ENGAGEMENT_SCOPES = [
+  'Start & Build',
+  'Grow & Scale',
+  'Transform & Lead',
+  'Advisory / Not Sure Yet',
+];
+
+export const Contact: React.FC<ContactProps> = ({
+  preselectedObjective,
+  preselectedPathway,
+  preselectedBriefNote,
+}) => {
   const { siteData } = useSiteContent();
   const device = useEffectiveDevice();
   const contact = siteData.contact;
@@ -28,31 +83,180 @@ export const Contact: React.FC<ContactProps> = ({ preselectedObjective }) => {
   const [formData, setFormData] = useState({
     name: '',
     email: '',
+    phoneOrWhatsapp: '',
+    engagementPathway: preselectedPathway || '',
     service: preselectedObjective || serviceOptions[0] || 'Brand Strategy & Creative',
-    message: '',
+    message: preselectedBriefNote || '',
+    companyWebsite: '', // honeypot trap
   });
-  const [submitted, setSubmitted] = useState(false);
+  const [submission, setSubmission] = useState<SubmissionState>({ kind: 'idle' });
   const [loading, setLoading] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [nameError, setNameError] = useState<string | null>(null);
-  const [emailError, setEmailError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [turnstileSiteKey, setTurnstileSiteKey] = useState<string>(() =>
+    getPublicTurnstileSiteKey()
+  );
+  const [turnstileToken, setTurnstileToken] = useState<string>('');
+  const [turnstileScriptError, setTurnstileScriptError] = useState<boolean>(false);
 
-  const submitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const formLoadedAtRef = useRef<number>(Date.now());
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const turnstileContainerRef = useRef<HTMLDivElement | null>(null);
+  const turnstileWidgetIdRef = useRef<string | null>(null);
+
+  const resetTurnstileWidget = () => {
+    setTurnstileToken('');
+    if (typeof window !== 'undefined' && window.turnstile && turnstileWidgetIdRef.current) {
+      try {
+        window.turnstile.reset(turnstileWidgetIdRef.current);
+      } catch {
+        // ignore widget reset errors
+      }
+    }
+  };
 
   useEffect(() => {
+    formLoadedAtRef.current = Date.now();
+    let mounted = true;
+    hydrateSupabaseFromRuntimeConfig().then(() => {
+      if (!mounted) return;
+      const key = getPublicTurnstileSiteKey();
+      if (key) setTurnstileSiteKey(key);
+    });
     return () => {
-      if (submitTimerRef.current) clearTimeout(submitTimerRef.current);
+      mounted = false;
       if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
     };
   }, []);
 
   useEffect(() => {
+    if (typeof window === 'undefined' || !turnstileSiteKey || submission.kind !== 'idle') {
+      return;
+    }
+
+    let cancelled = false;
+    const renderWidget = () => {
+      if (cancelled || !turnstileContainerRef.current || !window.turnstile) return;
+      if (turnstileWidgetIdRef.current) {
+        try {
+          window.turnstile.remove(turnstileWidgetIdRef.current);
+        } catch {
+          // ignore
+        }
+        turnstileWidgetIdRef.current = null;
+      }
+      turnstileWidgetIdRef.current = window.turnstile.render(turnstileContainerRef.current, {
+        sitekey: turnstileSiteKey,
+        theme: 'light',
+        callback: (token: string) => {
+          setTurnstileToken(token);
+          setFieldErrors((prev) => {
+            if (!prev.turnstile && !prev.form) return prev;
+            const next = { ...prev };
+            delete next.turnstile;
+            delete next.form;
+            return next;
+          });
+        },
+        'expired-callback': () => {
+          setTurnstileToken('');
+          if (turnstileWidgetIdRef.current && window.turnstile) {
+            try {
+              window.turnstile.reset(turnstileWidgetIdRef.current);
+            } catch {
+              // ignore
+            }
+          }
+          setFieldErrors((prev) => ({
+            ...prev,
+            turnstile: 'Security verification expired. Please complete the check again.',
+          }));
+        },
+        'error-callback': () => {
+          setTurnstileToken('');
+          setFieldErrors((prev) => ({
+            ...prev,
+            turnstile: 'Security check encountered an error. Please retry or use WhatsApp/email below.',
+          }));
+        },
+      });
+    };
+
+    if (window.turnstile) {
+      renderWidget();
+    } else {
+      let script = document.getElementById('cf-turnstile-script') as HTMLScriptElement | null;
+      if (!script) {
+        script = document.createElement('script');
+        script.id = 'cf-turnstile-script';
+        script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+        script.async = true;
+        script.defer = true;
+        document.head.appendChild(script);
+      }
+
+      const handleLoad = () => {
+        setTurnstileScriptError(false);
+        renderWidget();
+      };
+      const handleError = () => {
+        if (!cancelled) setTurnstileScriptError(true);
+      };
+
+      script.addEventListener('load', handleLoad);
+      script.addEventListener('error', handleError);
+
+      return () => {
+        cancelled = true;
+        script?.removeEventListener('load', handleLoad);
+        script?.removeEventListener('error', handleError);
+        if (turnstileWidgetIdRef.current && window.turnstile) {
+          try {
+            window.turnstile.remove(turnstileWidgetIdRef.current);
+          } catch {
+            // ignore
+          }
+          turnstileWidgetIdRef.current = null;
+        }
+      };
+    }
+
+    return () => {
+      cancelled = true;
+      if (turnstileWidgetIdRef.current && window.turnstile) {
+        try {
+          window.turnstile.remove(turnstileWidgetIdRef.current);
+        } catch {
+          // ignore
+        }
+        turnstileWidgetIdRef.current = null;
+      }
+    };
+  }, [turnstileSiteKey, submission.kind]);
+
+  useEffect(() => {
     if (preselectedObjective) {
       setFormData((prev) => ({ ...prev, service: preselectedObjective }));
-      setSubmitted(false);
+      setSubmission({ kind: 'idle' });
     }
   }, [preselectedObjective]);
+
+  useEffect(() => {
+    if (preselectedPathway) {
+      setFormData((prev) => ({ ...prev, engagementPathway: preselectedPathway }));
+      setSubmission({ kind: 'idle' });
+    }
+  }, [preselectedPathway]);
+
+  useEffect(() => {
+    if (preselectedBriefNote) {
+      setFormData((prev) => ({
+        ...prev,
+        message: prev.message.trim() ? prev.message : preselectedBriefNote,
+      }));
+      setSubmission({ kind: 'idle' });
+    }
+  }, [preselectedBriefNote]);
 
   const layout = resolveSectionLayoutForDevice(device, contact.responsiveLayout, {
     mobile: { paddingY: 'compact' },
@@ -69,9 +273,15 @@ export const Contact: React.FC<ContactProps> = ({ preselectedObjective }) => {
 
   const generateWhatsAppMessage = () => {
     return (
-      `*New SGS AI Group Project Inquiry*\n\n` +
+      `*New SGS AI Group Project Enquiry*\n\n` +
       `*Client Name:* ${formData.name}\n` +
       `*Business Email:* ${formData.email}\n` +
+      (formData.phoneOrWhatsapp.trim()
+        ? `*Phone / WhatsApp:* ${formData.phoneOrWhatsapp.trim()}\n`
+        : '') +
+      (formData.engagementPathway
+        ? `*Engagement Scope:* ${formData.engagementPathway}\n`
+        : '') +
       `*Strategic Objective:* ${formData.service}\n\n` +
       `*Project Overview & Brief:*\n${formData.message.trim() || 'Ready to discuss strategic collaboration and marketing/AI objectives.'}`
     );
@@ -82,12 +292,18 @@ export const Contact: React.FC<ContactProps> = ({ preselectedObjective }) => {
   };
 
   const generateMailtoUrl = () => {
-    const subject = `SGS AI Group Inquiry — ${formData.service} (${formData.name})`;
+    const subject = `SGS AI Group Enquiry — ${formData.service} (${formData.name})`;
     const body =
-      `Dear SGS AI Group Team,\n\n` +
-      `I would like to initiate a strategic discussion regarding our marketing and AI engineering objectives.\n\n` +
+      `Dear SGS AI Group / SGS AI Marketing Team,\n\n` +
+      `I would like to initiate a discussion regarding our marketing, creative, or AI objectives.\n\n` +
       `• Client Name: ${formData.name}\n` +
       `• Business Email: ${formData.email}\n` +
+      (formData.phoneOrWhatsapp.trim()
+        ? `• Phone / WhatsApp: ${formData.phoneOrWhatsapp.trim()}\n`
+        : '') +
+      (formData.engagementPathway
+        ? `• Engagement Scope: ${formData.engagementPathway}\n`
+        : '') +
       `• Strategic Objective: ${formData.service}\n\n` +
       `Project Brief & Requirements:\n` +
       `${formData.message.trim() || 'Ready to discuss strategic collaboration and marketing/AI objectives.'}\n\n` +
@@ -95,39 +311,127 @@ export const Contact: React.FC<ContactProps> = ({ preselectedObjective }) => {
     return `mailto:${TARGET_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   };
 
-  const isValidEmail = (emailStr: string) => {
-    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailStr.trim());
-  };
-
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    let hasError = false;
-    if (!formData.name.trim()) {
-      setNameError('Please enter your name or company contact.');
-      hasError = true;
-    } else {
-      setNameError(null);
+
+    const consentGranted = getStoredConsent() === 'granted';
+    const attribution = consentGranted ? captureAttributionFromUrl() : {};
+
+    const payload = {
+      name: formData.name,
+      email: formData.email,
+      phoneOrWhatsapp: formData.phoneOrWhatsapp,
+      engagementPathway: formData.engagementPathway,
+      service: formData.service,
+      message: formData.message,
+      companyWebsite: formData.companyWebsite,
+      formLoadedAt: formLoadedAtRef.current,
+      turnstileToken: turnstileToken || undefined,
+      attributionConsent: consentGranted,
+      sourcePage: consentGranted ? attribution.landing_path : undefined,
+      utmSource: consentGranted ? attribution.utm_source : undefined,
+      utmMedium: consentGranted ? attribution.utm_medium : undefined,
+      utmCampaign: consentGranted ? attribution.utm_campaign : undefined,
+      utmTerm: consentGranted ? attribution.utm_term : undefined,
+      utmContent: consentGranted ? attribution.utm_content : undefined,
+    };
+
+    const validation = validateEnquiryPayload(payload);
+    if (!validation.ok) {
+      setFieldErrors(validation.fieldErrors || { form: validation.error });
+      return;
     }
 
-    if (!isValidEmail(formData.email)) {
-      setEmailError('Please enter a valid business email address.');
-      hasError = true;
-    } else {
-      setEmailError(null);
+    if (turnstileSiteKey && !turnstileToken) {
+      setFieldErrors({
+        turnstile: 'Please complete the security verification check before submitting.',
+      });
+      return;
     }
 
-    if (hasError) return;
-
+    setFieldErrors({});
     setLoading(true);
-    if (submitTimerRef.current) clearTimeout(submitTimerRef.current);
-    submitTimerRef.current = setTimeout(() => {
-      setLoading(false);
-      setSubmitted(true);
+
+    try {
+      const response = await fetch('/api/enquiry', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+
+      let data: {
+        success?: boolean;
+        persisted?: boolean;
+        enquiryId?: string;
+        resetChallenge?: boolean;
+        code?: string;
+        error?: string;
+        fieldErrors?: Record<string, string>;
+      } = {};
+      try {
+        data = await response.json();
+      } catch {
+        data = {};
+      }
+
+      if (response.ok && data.success && data.persisted === true) {
+        setSubmission({ kind: 'persisted', enquiryId: data.enquiryId || null });
+        setTurnstileToken('');
+        trackConversionEvent('generate_lead', {
+          service_category: formData.service,
+          engagement_pathway: formData.engagementPathway || 'unspecified',
+          enquiry_id: data.enquiryId || `persisted_${Date.now()}`,
+          placement: 'contact_form_persisted',
+        });
+        return;
+      }
+
+      // Always reset Turnstile token/widget after any unsuccessful attempt (tokens are single-use)
+      resetTurnstileWidget();
+
+      if (response.status === 400) {
+        if (data.fieldErrors) {
+          setFieldErrors(data.fieldErrors);
+          return;
+        }
+        if (data.code && data.code.startsWith('CHALLENGE_')) {
+          setFieldErrors({
+            turnstile:
+              data.error ||
+              'Security verification could not be confirmed. Please complete the check again.',
+          });
+          return;
+        }
+        setFieldErrors({
+          form: data.error || 'Please review your project brief details and try again.',
+        });
+        return;
+      }
+
       trackConversionEvent('contact_brief_prepared', {
         service_category: formData.service,
-        placement: 'contact_form',
+        placement: 'contact_fallback_handoff',
       });
-    }, 220);
+      setSubmission({
+        kind: 'fallback',
+        message:
+          data.error ||
+          `Direct portal storage is unavailable right now (${response.status}). Send your completed brief immediately via WhatsApp or direct email below.`,
+      });
+    } catch {
+      resetTurnstileWidget();
+      trackConversionEvent('contact_brief_prepared', {
+        service_category: formData.service,
+        placement: 'contact_network_fallback',
+      });
+      setSubmission({
+        kind: 'fallback',
+        message:
+          'Unable to reach the enquiry server from this preview or network. Your brief is formatted below for instant delivery via WhatsApp or direct email.',
+      });
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleCopyBrief = async () => {
@@ -135,6 +439,10 @@ export const Contact: React.FC<ContactProps> = ({ preselectedObjective }) => {
     try {
       await navigator.clipboard.writeText(text);
       setCopied(true);
+      trackConversionEvent('contact_brief_prepared', {
+        service_category: formData.service,
+        placement: 'contact_copy_brief',
+      });
       if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
       copyTimerRef.current = setTimeout(() => setCopied(false), 2500);
     } catch {
@@ -142,10 +450,14 @@ export const Contact: React.FC<ContactProps> = ({ preselectedObjective }) => {
     }
   };
 
+  const resetSubmission = () => {
+    setSubmission({ kind: 'idle' });
+    setTurnstileToken('');
+    formLoadedAtRef.current = Date.now();
+  };
+
   const gridClass =
-    device === 'laptop'
-      ? 'grid gap-14 grid-cols-12'
-      : 'grid gap-10 grid-cols-1';
+    device === 'laptop' ? 'grid gap-14 grid-cols-12' : 'grid gap-10 grid-cols-1';
 
   return (
     <EditableBlock section="contact" label="Contact Section">
@@ -280,18 +592,36 @@ export const Contact: React.FC<ContactProps> = ({ preselectedObjective }) => {
                 </a>
               </div>
 
-              {submitted ? (
-                <div className="mt-6 sm:mt-8 p-5 sm:p-8 rounded-md bg-[#F0FDF4] border border-emerald-300 text-emerald-950 animate-in fade-in space-y-5">
+              {submission.kind !== 'idle' ? (
+                <div
+                  className={`mt-6 sm:mt-8 p-5 sm:p-8 rounded-md border animate-in fade-in space-y-5 ${
+                    submission.kind === 'persisted'
+                      ? 'bg-[#F0FDF4] border-emerald-300 text-emerald-950'
+                      : 'bg-amber-50 border-amber-300 text-amber-950'
+                  }`}
+                >
                   <div className="flex items-start gap-3.5">
-                    <CheckCircle2 className="size-7 text-emerald-600 shrink-0 mt-0.5" />
+                    {submission.kind === 'persisted' ? (
+                      <CheckCircle2 className="size-7 text-emerald-600 shrink-0 mt-0.5" />
+                    ) : (
+                      <AlertCircle className="size-7 text-amber-600 shrink-0 mt-0.5" />
+                    )}
                     <div>
-                      <h4 className="font-display font-extrabold text-lg text-emerald-950">
-                        Brief Ready to Send
+                      <h4 className="font-display font-extrabold text-lg">
+                        {submission.kind === 'persisted'
+                          ? 'Enquiry Recorded'
+                          : 'Send Your Prepared Brief Directly'}
                       </h4>
-                      <p className="mt-1 text-xs leading-relaxed text-emerald-800">
-                        Thank you, <strong className="font-semibold text-emerald-950">{formData.name}</strong>.{' '}
-                        {contact.successMessage ||
-                          `Your brief for ${formData.service} is ready to send via WhatsApp (${WHATSAPP_DISPLAY}) or direct email (${TARGET_EMAIL}).`}
+                      <p className="mt-1 text-xs leading-relaxed opacity-90">
+                        {submission.kind === 'persisted' ? (
+                          <>
+                            Thank you, <strong className="font-semibold">{formData.name}</strong>.{' '}
+                            {contact.successMessage ||
+                              `Your enquiry for ${formData.service} has been saved${submission.enquiryId ? ` (Ref: ${submission.enquiryId.slice(0, 8)})` : ''}. You can also follow up directly via WhatsApp or email below.`}
+                          </>
+                        ) : (
+                          submission.message
+                        )}
                       </p>
                     </div>
                   </div>
@@ -323,37 +653,59 @@ export const Contact: React.FC<ContactProps> = ({ preselectedObjective }) => {
                           service_category: formData.service,
                         })
                       }
-                      className="w-full flex items-center justify-center gap-2 rounded-md bg-white hover:bg-emerald-50 border border-emerald-300 px-5 py-3 min-h-[46px] text-xs font-semibold text-emerald-900 transition-colors cursor-pointer"
+                      className="w-full flex items-center justify-center gap-2 rounded-md bg-white hover:bg-slate-50 border border-black/15 px-5 py-3 min-h-[46px] text-xs font-semibold text-[#101318] transition-colors cursor-pointer"
                     >
-                      <Mail className="size-4 text-emerald-700" />
+                      <Mail className="size-4 text-[#2563EB]" />
                       <span>Send Direct Email ({TARGET_EMAIL})</span>
                     </a>
 
                     <button
                       type="button"
                       onClick={handleCopyBrief}
-                      className="w-full flex items-center justify-center gap-2 rounded-md bg-black/5 hover:bg-black/10 px-4 py-2.5 min-h-[44px] text-xs font-medium text-emerald-900 transition-colors cursor-pointer"
+                      className="w-full flex items-center justify-center gap-2 rounded-md bg-black/5 hover:bg-black/10 px-4 py-2.5 min-h-[44px] text-xs font-medium text-[#101318] transition-colors cursor-pointer"
                     >
                       {copied ? <Check className="size-3.5 text-emerald-700" /> : <Copy className="size-3.5" />}
                       <span>{copied ? 'Brief Copied to Clipboard' : 'Copy Formatted Brief Text'}</span>
                     </button>
                   </div>
 
-                  <div className="pt-2 border-t border-emerald-200/80 flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <span className="text-[11px] text-emerald-800">
-                      Response timeline: within 2–4 business hours
+                  <div className="pt-2 border-t border-black/10 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="text-[11px] opacity-80">
+                      {submission.kind === 'persisted'
+                        ? 'Enquiry saved securely with SGS AI Group.'
+                        : 'Not yet stored online — please send using a direct channel above.'}
                     </span>
                     <button
                       type="button"
-                      onClick={() => setSubmitted(false)}
-                      className="font-bold text-emerald-900 underline hover:text-emerald-700 cursor-pointer"
+                      onClick={resetSubmission}
+                      className="font-bold underline hover:opacity-80 cursor-pointer"
                     >
-                      Send another inquiry
+                      Edit or send another enquiry
                     </button>
                   </div>
                 </div>
               ) : (
                 <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4">
+                  {/* Honeypot field hidden from human users */}
+                  <div className="sr-only" aria-hidden="true">
+                    <label htmlFor="companyWebsite">Company Website</label>
+                    <input
+                      id="companyWebsite"
+                      name="companyWebsite"
+                      type="text"
+                      tabIndex={-1}
+                      autoComplete="off"
+                      value={formData.companyWebsite}
+                      onChange={(e) => setFormData({ ...formData, companyWebsite: e.target.value })}
+                    />
+                  </div>
+
+                  {fieldErrors.form && (
+                    <div role="alert" className="rounded-md border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700 font-medium">
+                      {fieldErrors.form}
+                    </div>
+                  )}
+
                   <div>
                     <label htmlFor="name" className="block text-xs font-semibold text-[#101318]">
                       Your Name *
@@ -362,85 +714,158 @@ export const Contact: React.FC<ContactProps> = ({ preselectedObjective }) => {
                       id="name"
                       type="text"
                       required
-                      aria-invalid={Boolean(nameError)}
+                      aria-invalid={Boolean(fieldErrors.name)}
                       value={formData.name}
                       onChange={(e) => {
                         setFormData({ ...formData, name: e.target.value });
-                        if (nameError) setNameError(null);
+                        if (fieldErrors.name) {
+                          setFieldErrors((prev) => ({ ...prev, name: '' }));
+                        }
                       }}
                       placeholder="Your name or company"
                       className={`mt-1.5 w-full rounded-md border px-4 py-3 min-h-[46px] text-base sm:text-sm text-[#101318] placeholder-[#94A3B8] focus:bg-white focus:outline-none focus:ring-1 ${
-                        nameError
+                        fieldErrors.name
                           ? 'border-red-500 bg-red-50/30 focus:border-red-500 focus:ring-red-500'
                           : 'border-black/[0.12] bg-[#F8FAFC] focus:border-[#2563EB] focus:ring-[#2563EB]'
                       }`}
                     />
-                    {nameError && (
+                    {fieldErrors.name && (
                       <p role="alert" className="mt-1 text-xs text-red-600 font-medium">
-                        {nameError}
+                        {fieldErrors.name}
                       </p>
                     )}
                   </div>
 
-                  <div>
-                    <label htmlFor="email" className="block text-xs font-semibold text-[#101318]">
-                      Work Email *
-                    </label>
-                    <input
-                      id="email"
-                      type="email"
-                      required
-                      aria-invalid={Boolean(emailError)}
-                      value={formData.email}
-                      onChange={(e) => {
-                        setFormData({ ...formData, email: e.target.value });
-                        if (emailError) setEmailError(null);
-                      }}
-                      placeholder="name@company.com"
-                      className={`mt-1.5 w-full rounded-md border px-4 py-3 min-h-[46px] text-base sm:text-sm text-[#101318] placeholder-[#94A3B8] focus:bg-white focus:outline-none focus:ring-1 ${
-                        emailError
-                          ? 'border-red-500 bg-red-50/30 focus:border-red-500 focus:ring-red-500'
-                          : 'border-black/[0.12] bg-[#F8FAFC] focus:border-[#2563EB] focus:ring-[#2563EB]'
-                      }`}
-                    />
-                    {emailError && (
-                      <p role="alert" className="mt-1 text-xs text-red-600 font-medium">
-                        {emailError}
-                      </p>
-                    )}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                      <label htmlFor="email" className="block text-xs font-semibold text-[#101318]">
+                        Work Email *
+                      </label>
+                      <input
+                        id="email"
+                        type="email"
+                        required
+                        aria-invalid={Boolean(fieldErrors.email)}
+                        value={formData.email}
+                        onChange={(e) => {
+                          setFormData({ ...formData, email: e.target.value });
+                          if (fieldErrors.email) {
+                            setFieldErrors((prev) => ({ ...prev, email: '' }));
+                          }
+                        }}
+                        placeholder="name@company.com"
+                        className={`mt-1.5 w-full rounded-md border px-4 py-3 min-h-[46px] text-base sm:text-sm text-[#101318] placeholder-[#94A3B8] focus:bg-white focus:outline-none focus:ring-1 ${
+                          fieldErrors.email
+                            ? 'border-red-500 bg-red-50/30 focus:border-red-500 focus:ring-red-500'
+                            : 'border-black/[0.12] bg-[#F8FAFC] focus:border-[#2563EB] focus:ring-[#2563EB]'
+                        }`}
+                      />
+                      {fieldErrors.email && (
+                        <p role="alert" className="mt-1 text-xs text-red-600 font-medium">
+                          {fieldErrors.email}
+                        </p>
+                      )}
+                    </div>
+
+                    <div>
+                      <label htmlFor="phoneOrWhatsapp" className="block text-xs font-semibold text-[#101318]">
+                        WhatsApp / Phone <span className="text-[#94A3B8] font-normal">(Optional)</span>
+                      </label>
+                      <input
+                        id="phoneOrWhatsapp"
+                        type="tel"
+                        value={formData.phoneOrWhatsapp}
+                        onChange={(e) => setFormData({ ...formData, phoneOrWhatsapp: e.target.value })}
+                        placeholder="+60 12-345 6789"
+                        className="mt-1.5 w-full rounded-md border border-black/[0.12] bg-[#F8FAFC] px-4 py-3 min-h-[46px] text-base sm:text-sm text-[#101318] placeholder-[#94A3B8] focus:border-[#2563EB] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#2563EB]"
+                      />
+                    </div>
                   </div>
 
-                  <div>
-                    <label htmlFor="service" className="block text-xs font-semibold text-[#101318]">
-                      How Can We Help?
-                    </label>
-                    <select
-                      id="service"
-                      value={formData.service}
-                      onChange={(e) => setFormData({ ...formData, service: e.target.value })}
-                      className="mt-1.5 w-full rounded-md border border-black/[0.12] bg-[#F8FAFC] px-4 py-3 min-h-[46px] text-base sm:text-sm text-[#101318] focus:border-[#2563EB] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#2563EB]"
-                    >
-                      {serviceOptions.map((option) => (
-                        <option key={option} value={option}>
-                          {option}
-                        </option>
-                      ))}
-                    </select>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                      <label htmlFor="service" className="block text-xs font-semibold text-[#101318]">
+                        How Can We Help?
+                      </label>
+                      <select
+                        id="service"
+                        value={formData.service}
+                        onChange={(e) => setFormData({ ...formData, service: e.target.value })}
+                        className="mt-1.5 w-full rounded-md border border-black/[0.12] bg-[#F8FAFC] px-4 py-3 min-h-[46px] text-base sm:text-sm text-[#101318] focus:border-[#2563EB] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#2563EB]"
+                      >
+                        {serviceOptions.map((option) => (
+                          <option key={option} value={option}>
+                            {option}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label htmlFor="engagementPathway" className="block text-xs font-semibold text-[#101318]">
+                        Engagement Scope <span className="text-[#94A3B8] font-normal">(Optional)</span>
+                      </label>
+                      <select
+                        id="engagementPathway"
+                        value={formData.engagementPathway}
+                        onChange={(e) => setFormData({ ...formData, engagementPathway: e.target.value })}
+                        className="mt-1.5 w-full rounded-md border border-black/[0.12] bg-[#F8FAFC] px-4 py-3 min-h-[46px] text-base sm:text-sm text-[#101318] focus:border-[#2563EB] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#2563EB]"
+                      >
+                        <option value="">Select business stage</option>
+                        {ENGAGEMENT_SCOPES.map((scope) => (
+                          <option key={scope} value={scope}>
+                            {scope}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
                   </div>
 
                   <div>
                     <label htmlFor="message" className="block text-xs font-semibold text-[#101318]">
-                      Project Brief
+                      Project Brief *
                     </label>
                     <textarea
                       id="message"
                       rows={3}
+                      required
+                      aria-invalid={Boolean(fieldErrors.message)}
                       value={formData.message}
-                      onChange={(e) => setFormData({ ...formData, message: e.target.value })}
+                      onChange={(e) => {
+                        setFormData({ ...formData, message: e.target.value });
+                        if (fieldErrors.message) {
+                          setFieldErrors((prev) => ({ ...prev, message: '' }));
+                        }
+                      }}
                       placeholder="Tell us briefly what you are building, your timeline, or challenges..."
-                      className="mt-1.5 w-full rounded-md border border-black/[0.12] bg-[#F8FAFC] px-4 py-3 text-base sm:text-sm text-[#101318] placeholder-[#94A3B8] focus:border-[#2563EB] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#2563EB] leading-relaxed"
+                      className={`mt-1.5 w-full rounded-md border px-4 py-3 text-base sm:text-sm text-[#101318] placeholder-[#94A3B8] focus:bg-white focus:outline-none focus:ring-1 leading-relaxed ${
+                        fieldErrors.message
+                          ? 'border-red-500 bg-red-50/30 focus:border-red-500 focus:ring-red-500'
+                          : 'border-black/[0.12] bg-[#F8FAFC] focus:border-[#2563EB] focus:ring-[#2563EB]'
+                      }`}
                     />
+                    {fieldErrors.message && (
+                      <p role="alert" className="mt-1 text-xs text-red-600 font-medium">
+                        {fieldErrors.message}
+                      </p>
+                    )}
                   </div>
+
+                  {turnstileSiteKey && (
+                    <div className="pt-1">
+                      <div ref={turnstileContainerRef} className="min-h-[65px]" />
+                      {turnstileScriptError && (
+                        <p role="alert" className="mt-1 text-xs text-amber-700 font-medium">
+                          Verification widget failed to load. Please refresh or use WhatsApp / email above.
+                        </p>
+                      )}
+                      {fieldErrors.turnstile && (
+                        <p role="alert" className="mt-1 text-xs text-red-600 font-medium">
+                          {fieldErrors.turnstile}
+                        </p>
+                      )}
+                    </div>
+                  )}
 
                   <div className="pt-1 space-y-2">
                     <button
@@ -448,11 +873,11 @@ export const Contact: React.FC<ContactProps> = ({ preselectedObjective }) => {
                       disabled={loading}
                       className="w-full flex items-center justify-center gap-2 rounded-md bg-[#2563EB] hover:bg-[#1D4ED8] px-6 py-3.5 min-h-[48px] text-sm font-semibold text-white transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] cursor-pointer disabled:opacity-60"
                     >
-                      <span>{loading ? 'Preparing Brief...' : 'Prepare Project Brief'}</span>
+                      <span>{loading ? 'Submitting Enquiry...' : 'Submit Project Enquiry'}</span>
                       <ArrowRight className="size-4" />
                     </button>
                     <p className="text-center text-[11px] text-[#64748B]">
-                      Formats your brief for instant WhatsApp or email follow-up.
+                      Submits directly to our team or prepares your brief for instant WhatsApp &amp; email follow-up.
                     </p>
                   </div>
                 </form>
@@ -471,3 +896,4 @@ export const Contact: React.FC<ContactProps> = ({ preselectedObjective }) => {
     </EditableBlock>
   );
 };
+

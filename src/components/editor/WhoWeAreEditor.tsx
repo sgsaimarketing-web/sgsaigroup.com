@@ -4,14 +4,26 @@ import { MediaControl } from './MediaControl.tsx';
 import { DeviceLayoutControl } from './DeviceLayoutControl.tsx';
 import { Layers } from 'lucide-react';
 
+import { WHO_WE_ARE_CONTENT, type EngagementPathway } from '../../data/siteContent.ts';
+
 export const WhoWeAreEditor: React.FC = () => {
   const { siteData, updateWhoWeAre } = useSiteContent();
   const whoWeAre = siteData.whoWeAre;
+  const pathways: EngagementPathway[] =
+    whoWeAre.pathways && whoWeAre.pathways.length > 0
+      ? whoWeAre.pathways
+      : WHO_WE_ARE_CONTENT.pathways || [];
 
   const updateCard = (index: number, patch: any) => {
     const cards = [...whoWeAre.cards];
     cards[index] = { ...cards[index], ...patch };
     updateWhoWeAre({ cards });
+  };
+
+  const updatePathway = (index: number, patch: Partial<EngagementPathway>) => {
+    const next = [...pathways];
+    next[index] = { ...next[index], ...patch };
+    updateWhoWeAre({ pathways: next });
   };
 
   return (
@@ -158,6 +170,55 @@ export const WhoWeAreEditor: React.FC = () => {
                 });
               }}
             />
+          </div>
+        ))}
+      </div>
+
+      {/* 3 Tailored Engagement Pathways */}
+      <div className="space-y-4">
+        <h4 className="text-xs font-bold uppercase tracking-wider text-[#94A3B8]">
+          Engagement Pathways (Start &amp; Build · Grow &amp; Scale · Transform &amp; Lead)
+        </h4>
+
+        {pathways.map((pathway, idx) => (
+          <div key={pathway.id || idx} className="rounded-xl border border-white/10 bg-[#161B22] p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="font-display font-bold text-white text-sm">
+                Pathway {idx + 1} · {pathway.title}
+              </span>
+              <span className="text-[10px] text-[#2563EB] font-mono">{pathway.id}</span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs text-white/60 mb-1">Pathway Title</label>
+                <input
+                  type="text"
+                  value={pathway.title}
+                  onChange={(e) => updatePathway(idx, { title: e.target.value })}
+                  className="w-full rounded bg-black/50 border border-white/10 px-2.5 py-1 text-xs text-white focus:border-[#2563EB] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-white/60 mb-1">Target Audience</label>
+                <input
+                  type="text"
+                  value={pathway.audience}
+                  onChange={(e) => updatePathway(idx, { audience: e.target.value })}
+                  className="w-full rounded bg-black/50 border border-white/10 px-2.5 py-1 text-xs text-white focus:border-[#2563EB] focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs text-white/60 mb-1">Summary</label>
+              <textarea
+                rows={2}
+                value={pathway.summary}
+                onChange={(e) => updatePathway(idx, { summary: e.target.value })}
+                className="w-full rounded bg-black/50 border border-white/10 px-2.5 py-1.5 text-xs text-white focus:border-[#2563EB] focus:outline-none leading-relaxed"
+              />
+            </div>
           </div>
         ))}
       </div>

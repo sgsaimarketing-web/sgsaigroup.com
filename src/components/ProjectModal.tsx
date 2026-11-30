@@ -29,6 +29,7 @@ interface ProjectModalProps {
   allProjects: CaseStudy[];
   onClose: () => void;
   onSelectProject: (project: CaseStudy) => void;
+  onDiscussSimilar?: (project: CaseStudy) => void;
 }
 
 export const ProjectModal: React.FC<ProjectModalProps> = ({
@@ -36,6 +37,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
   allProjects,
   onClose,
   onSelectProject,
+  onDiscussSimilar,
 }) => {
   const device = useEffectiveDevice();
   const [activeMediaIndex, setActiveMediaIndex] = useState(0);
@@ -110,37 +112,34 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
   }, [currentCategoryProjects, currentProjectIdx, onSelectProject]);
 
   const defaultVideoUrl: string =
-    project?.videoUrl && isVideoAssetUrl(project.videoUrl)
-      ? project.videoUrl
-      : '/assets/nira-loop.mp4';
+    project?.videoUrl && isVideoAssetUrl(project.videoUrl) ? project.videoUrl : '';
   const defaultPosterUrl: string =
     project?.posterUrl && isImageAssetUrl(project.posterUrl)
       ? project.posterUrl
       : isImageAssetUrl(project?.coverImage)
-      ? (project?.coverImage || '/assets/work/nelson-diamond.png')
-      : '/assets/work/nelson-diamond.png';
+      ? (project?.coverImage || '/assets/work/nelson-diamond.webp')
+      : '/assets/work/nelson-diamond.webp';
 
   const getMediaDisplaySrc = (item?: GalleryMediaItem): string => {
-    if (!item) return project?.coverImage || '/assets/work/nelson-diamond.png';
+    if (!item) return project?.coverImage || '/assets/work/nelson-diamond.webp';
     if (item.type === 'video') {
       if (item.poster && isImageAssetUrl(item.poster)) return item.poster;
       if (project?.posterUrl && isImageAssetUrl(project.posterUrl)) return project.posterUrl;
       if (project?.coverImage && isImageAssetUrl(project.coverImage)) return project.coverImage;
-      return '/assets/work/nelson-diamond.png';
+      return '/assets/work/nelson-diamond.webp';
     }
     if (item.url && isImageAssetUrl(item.url)) return item.url;
     if (item.poster && isImageAssetUrl(item.poster)) return item.poster;
-    return project?.coverImage || '/assets/work/nelson-diamond.png';
+    return project?.coverImage || '/assets/work/nelson-diamond.webp';
   };
 
   const galleryItems: GalleryMediaItem[] =
     project?.gallery && project.gallery.length > 0
       ? project.gallery.map((g, i) => {
-          // Guard against image URLs accidentally tagged as 'video'
+          const validVideoCandidate = isVideoAssetUrl(g.url) ? g.url : defaultVideoUrl;
           const isItemVideo =
-            isVideoAssetUrl(g.url) || (g.type === 'video' && !isImageAssetUrl(g.url));
-          const validVideoSrc: string =
-            (isVideoAssetUrl(g.url) ? g.url : defaultVideoUrl) || '/assets/nira-loop.mp4';
+            Boolean(validVideoCandidate) &&
+            (isVideoAssetUrl(g.url) || (g.type === 'video' && !isImageAssetUrl(g.url)));
           const validImgSrc: string =
             (isImageAssetUrl(g.url)
               ? g.url
@@ -152,14 +151,14 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
             ...g,
             id: g.id || `media-${i}`,
             type: isItemVideo ? 'video' : 'image',
-            url: isItemVideo ? validVideoSrc : validImgSrc,
+            url: isItemVideo ? validVideoCandidate : validImgSrc,
             poster: isItemVideo ? (isImageAssetUrl(g.poster) ? g.poster : defaultPosterUrl) : validImgSrc,
             aspectRatio: g.aspectRatio && g.aspectRatio !== 'auto' ? g.aspectRatio : '9:16',
           };
         })
       : project?.thumbnails && project.thumbnails.length > 0
       ? project.thumbnails.map((url, i) => {
-          const isFirstVideo = !!project?.hasVideo && i === 0;
+          const isFirstVideo = Boolean(project?.hasVideo && defaultVideoUrl && i === 0);
           return {
             id: `media-${i}`,
             url: isFirstVideo ? defaultVideoUrl : url,
@@ -175,8 +174,8 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
       ? [
           {
             id: 'fallback-media',
-            url: project.hasVideo ? defaultVideoUrl : defaultPosterUrl,
-            type: project.hasVideo ? 'video' : 'image',
+            url: project.hasVideo && defaultVideoUrl ? defaultVideoUrl : defaultPosterUrl,
+            type: project.hasVideo && defaultVideoUrl ? 'video' : 'image',
             aspectRatio: '9:16',
             fit: project.coverFit || 'cover',
             focalPoint: project.coverFocalPoint || 'center',
@@ -357,21 +356,12 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
   const handleImageError = (e: React.SyntheticEvent<HTMLImageElement, Event>) => {
     const target = e.currentTarget;
     target.onerror = null;
-    target.src = project?.coverImage || '/assets/work/nelson-diamond.png';
+    target.src = project?.coverImage || '/assets/work/nelson-diamond.webp';
   };
 
   const handleVideoError = () => {
-    if (
-      videoRef.current &&
-      videoRef.current.src &&
-      !videoRef.current.src.endsWith('/assets/nira-loop.mp4')
-    ) {
-      videoRef.current.src = '/assets/nira-loop.mp4';
-      videoRef.current.load();
-      setVideoError(false);
-    } else {
-      setVideoError(true);
-    }
+    setIsPlayingVideo(false);
+    setVideoError(true);
   };
 
   const activePoster = getMediaDisplaySrc(currentMedia);
@@ -468,33 +458,15 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                 {currentMedia.type === 'video' ? (
                   <div className="relative h-full w-full flex items-center justify-center bg-black">
                     {videoError ? (
-                      <div className="flex flex-col items-center justify-center p-6 text-center text-[#94A3B8] h-full w-full bg-neutral-900">
-                        <Video className="size-10 text-white/30 mb-2" />
-                        <p className="text-xs font-semibold text-white">Video stream unavailable</p>
-                        <p className="text-[11px] text-white/50 max-w-xs mt-1">
-                          Showing poster cover.
-                        </p>
+                      <div className="relative h-full w-full bg-black">
                         <img
                           src={activePoster}
-                          alt="Poster cover"
+                          alt={`${project.title} — ${project.categoryLabel}`}
                           onError={handleImageError}
-                          className="mt-3 size-24 rounded-lg object-cover border border-white/10"
+                          className={`h-full w-full select-none ${fitClass} ${focalClass}`}
                         />
-                        <div className="flex flex-col gap-2 mt-3 w-full max-w-[200px]">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setVideoError(false);
-                              if (videoRef.current) {
-                                videoRef.current.src = '/assets/nira-loop.mp4';
-                                videoRef.current.load();
-                                videoRef.current.play().then(() => setIsPlayingVideo(true)).catch(() => setVideoError(true));
-                              }
-                            }}
-                            className="px-3 py-2 rounded-full bg-[#2563EB] text-[11px] text-white font-medium hover:bg-[#1D4ED8] cursor-pointer shadow"
-                          >
-                            Load SGS Showcase Reel
-                          </button>
+                        <div className="absolute bottom-3 inset-x-3 rounded-lg bg-black/80 px-3 py-2 text-[11px] text-[#CBD5E1] border border-white/10 text-center">
+                          Showing project visual (video stream unavailable).
                         </div>
                       </div>
                     ) : (
@@ -692,12 +664,19 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
           {/* Right / Bottom Column: Case Study Dossier */}
           <div className={`${device === 'laptop' ? 'col-span-6' : ''} flex flex-col justify-between space-y-5 sm:space-y-6`}>
             <div>
-              {/* Category & Pagination Counter */}
-              <div className="flex items-center justify-between text-xs uppercase tracking-widest text-[#94A3B8]">
-                <span className="font-semibold text-[#93C5FD]">
-                  {project.categoryLabel} / {project.sector}
-                </span>
-                <span className="text-white/60 tabular-nums">
+              {/* Category, Classification & Pagination Counter */}
+              <div className="flex items-center justify-between gap-2 text-xs uppercase tracking-widest text-[#94A3B8]">
+                <div className="flex flex-wrap items-center gap-2 min-w-0">
+                  <span className="font-semibold text-[#93C5FD] truncate">
+                    {project.categoryLabel} / {project.sector}
+                  </span>
+                  {project.projectType === 'capability' && (
+                    <span className="text-[10px] font-semibold tracking-wider text-amber-300">
+                      · Capability Showcase
+                    </span>
+                  )}
+                </div>
+                <span className="text-white/60 tabular-nums shrink-0">
                   {currentProjectIdx + 1} / {currentCategoryProjects.length}
                 </span>
               </div>
@@ -751,7 +730,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
               </div>
             </div>
 
-            {/* Bottom Row: Category Tags & Next Project Button */}
+            {/* Bottom Row: Category Tags, Discuss Similar CTA & Project Pagination */}
             <div className="pt-4 border-t border-white/[0.08] space-y-4">
               <div className="flex flex-wrap gap-1.5">
                 {project.tags.map((tag) => (
@@ -764,7 +743,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                 ))}
               </div>
 
-              <div className="flex items-center justify-between pt-2">
+              <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2">
                 <button
                   type="button"
                   onClick={handlePrevProject}
@@ -774,14 +753,27 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                   <span>Previous</span>
                 </button>
 
-                <button
-                  type="button"
-                  onClick={handleNextProject}
-                  className="flex items-center gap-2 rounded-md bg-white hover:bg-slate-200 px-5 py-2.5 min-h-[42px] text-xs font-bold text-[#0F1218] transition-colors cursor-pointer"
-                >
-                  <span>Next Project</span>
-                  <ArrowRight className="size-3.5" />
-                </button>
+                <div className="flex flex-wrap items-center gap-2 ml-auto">
+                  {onDiscussSimilar && (
+                    <button
+                      type="button"
+                      onClick={() => onDiscussSimilar(project)}
+                      className="flex items-center gap-2 rounded-md bg-[#2563EB] hover:bg-[#1D4ED8] px-4 py-2.5 min-h-[42px] text-xs font-bold text-white transition-colors cursor-pointer"
+                    >
+                      <span>Discuss a Similar Project</span>
+                      <ArrowRight className="size-3.5" />
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={handleNextProject}
+                    className="flex items-center gap-2 rounded-md bg-white hover:bg-slate-200 px-4 sm:px-5 py-2.5 min-h-[42px] text-xs font-bold text-[#0F1218] transition-colors cursor-pointer"
+                  >
+                    <span>Next Project</span>
+                    <ArrowRight className="size-3.5" />
+                  </button>
+                </div>
               </div>
             </div>
           </div>

@@ -122,14 +122,14 @@ export const SelectedWork: React.FC<SelectedWorkProps> = ({
   const handleImageError = (e: React.SyntheticEvent<HTMLImageElement, Event>) => {
     const target = e.currentTarget;
     target.onerror = null;
-    target.src = '/assets/work/nelson-diamond.png';
+    target.src = '/assets/work/nelson-diamond.webp';
   };
 
   const getVideoSrc = (project: CaseStudy): string => {
     if (project.videoUrl && isVideoAssetUrl(project.videoUrl)) {
       return project.videoUrl;
     }
-    return '/assets/nira-loop.mp4';
+    return '';
   };
 
   const getCardPoster = (project: CaseStudy): string => {
@@ -139,7 +139,7 @@ export const SelectedWork: React.FC<SelectedWorkProps> = ({
     if (project.coverImage && !isVideoAssetUrl(project.coverImage)) {
       return project.coverImage;
     }
-    return '/assets/work/nelson-trading.png';
+    return '/assets/work/nelson-trading.webp';
   };
 
   const handleToggleCardPlay = (e: React.MouseEvent, projId: string) => {
@@ -278,7 +278,9 @@ export const SelectedWork: React.FC<SelectedWorkProps> = ({
             className={trackLayoutClass}
           >
             {filteredProjects.map((project, idx) => {
-              const isCardPlaying = playingCardId === project.id;
+              const playableVideoSrc = getVideoSrc(project);
+              const hasPlayableVideo = Boolean(project.hasVideo && playableVideoSrc);
+              const isCardPlaying = hasPlayableVideo && playingCardId === project.id;
               const isCardMuted = mutedCards[project.id] !== false;
 
               const resolvedMedia = resolveMediaForDevice(
@@ -325,10 +327,10 @@ export const SelectedWork: React.FC<SelectedWorkProps> = ({
                 >
                   {/* Full-bleed Media / Video Poster / Cover */}
                   <div className="absolute inset-0 w-full h-full overflow-hidden bg-neutral-900">
-                    {project.hasVideo && isCardPlaying ? (
+                    {hasPlayableVideo && isCardPlaying ? (
                       <video
                         key={`vid-${project.id}`}
-                        src={getVideoSrc(project)}
+                        src={playableVideoSrc}
                         poster={getCardPoster(project)}
                         autoPlay
                         playsInline
@@ -352,7 +354,7 @@ export const SelectedWork: React.FC<SelectedWorkProps> = ({
                   </div>
 
                   {/* Top Overlay Meta: Clean Video Control & Indicator Only */}
-                  {project.hasVideo && (
+                  {hasPlayableVideo && (
                     <div className={`absolute ${compactMobileCard ? 'top-2.5 right-2.5' : 'top-4 right-4'} flex items-center gap-1.5 z-20`}>
                       {isCardPlaying && (
                         <button
@@ -387,7 +389,7 @@ export const SelectedWork: React.FC<SelectedWorkProps> = ({
                   )}
 
                   {/* Interactive Center Play / Pause Button for Video Projects */}
-                  {project.hasVideo && (
+                  {hasPlayableVideo && (
                     <div className="absolute inset-0 flex items-center justify-center z-20 pointer-events-none">
                       <button
                         type="button"
@@ -422,6 +424,12 @@ export const SelectedWork: React.FC<SelectedWorkProps> = ({
                       <span className="truncate">{project.categoryLabel}</span>
                       <span className="text-white/40">·</span>
                       <span className="text-white/70 shrink-0">{project.sector}</span>
+                      {project.projectType === 'capability' && !compactMobileCard && (
+                        <>
+                          <span className="text-white/40">·</span>
+                          <span className="text-amber-300 shrink-0">Capability Showcase</span>
+                        </>
+                      )}
                     </div>
 
                     <h3
@@ -444,7 +452,7 @@ export const SelectedWork: React.FC<SelectedWorkProps> = ({
                         <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-1" />
                       </div>
 
-                      {!compactMobileCard && project.hasVideo && isCardPlaying && (
+                      {!compactMobileCard && hasPlayableVideo && isCardPlaying && (
                         <span className="text-[10px] text-white/60 font-mono">
                           Tap card for dossier
                         </span>

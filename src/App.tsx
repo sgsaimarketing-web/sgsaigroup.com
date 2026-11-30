@@ -47,6 +47,8 @@ function WebsiteContent() {
   const [isDrawerOpen, setIsDrawerOpen] = useState<boolean>(true);
   const [activeWorkCategory, setActiveWorkCategory] = useState<string>('brand-campaigns');
   const [preselectedObjective, setPreselectedObjective] = useState<string>('Brand Strategy & Creative');
+  const [preselectedPathway, setPreselectedPathway] = useState<string>('');
+  const [preselectedBriefNote, setPreselectedBriefNote] = useState<string>('');
 
   const handleNavigateToWork = (categoryId?: string) => {
     if (categoryId) {
@@ -66,6 +68,46 @@ function WebsiteContent() {
     if (objective) {
       setPreselectedObjective(objective);
     }
+    const target = document.getElementById('contact');
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
+  const handleSelectPathway = (pathwayTitle: string) => {
+    const normalizedMap: Record<string, string> = {
+      'START & BUILD': 'Start & Build',
+      'GROW & SCALE': 'Grow & Scale',
+      'TRANSFORM & LEAD': 'Transform & Lead',
+    };
+    const scopeValue = normalizedMap[pathwayTitle.toUpperCase()] || pathwayTitle;
+    trackConversionEvent('consultation_cta_click', {
+      placement: 'who_we_are_pathway',
+      service_category: scopeValue,
+    });
+    setPreselectedPathway(scopeValue);
+    const target = document.getElementById('contact');
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
+  const handleDiscussSimilarProject = (project: CaseStudy) => {
+    const categoryObjectiveMap: Record<string, string> = {
+      'brand-campaigns': 'Brand Strategy & Creative',
+      'ai-video': 'AI Video & Commercial Production',
+      'packaging': 'Packaging & Visual Systems',
+      'ai-systems': 'AI Business Systems & Automation',
+    };
+    const objective = categoryObjectiveMap[project.categoryId] || 'Brand Strategy & Creative';
+    trackConversionEvent('consultation_cta_click', {
+      placement: 'project_modal_cta',
+      service_category: objective,
+      project_id: project.id,
+    });
+    setSelectedProject(null);
+    setPreselectedObjective(objective);
+    setPreselectedBriefNote(`Enquiring about a project similar to: ${project.title}`);
     const target = document.getElementById('contact');
     if (target) {
       target.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -211,8 +253,8 @@ function WebsiteContent() {
             shouldPauseBackground={Boolean(showShowreel || selectedProject)}
           />
 
-          {/* 02 — Who We Are: Master Company & Marketing Arm, 3 Disciplines (Create, Connect, Engineer) */}
-          <WhoWeAre />
+          {/* 02 — Who We Are: Master Company & Marketing Arm, 3 Disciplines + 3 Engagement Pathways */}
+          <WhoWeAre onSelectPathway={handleSelectPathway} />
 
           {/* 03 — Industries: Five Essential Sector Tracks with Horizontal Slider */}
           <Industries onSelectCategory={handleNavigateToWork} />
@@ -238,7 +280,11 @@ function WebsiteContent() {
           />
 
           {/* 06 — Contact: Verified Business Details & Direct Action Enquiry Form */}
-          <Contact preselectedObjective={preselectedObjective} />
+          <Contact
+            preselectedObjective={preselectedObjective}
+            preselectedPathway={preselectedPathway}
+            preselectedBriefNote={preselectedBriefNote}
+          />
         </main>
 
         {/* Footer */}
@@ -251,6 +297,7 @@ function WebsiteContent() {
         allProjects={siteData.caseStudies}
         onClose={() => setSelectedProject(null)}
         onSelectProject={(project) => setSelectedProject(project)}
+        onDiscussSimilar={handleDiscussSimilarProject}
       />
 
       {/* AI Showreel Teaser Modal */}

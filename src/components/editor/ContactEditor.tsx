@@ -1,13 +1,133 @@
-import React from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import { useSiteContent } from '../../context/ContentContext.tsx';
-import { Mail, Plus, Trash2, ArrowUp, ArrowDown } from 'lucide-react';
+import {
+  Mail,
+  Plus,
+  Trash2,
+  ArrowUp,
+  ArrowDown,
+  RefreshCw,
+  AlertTriangle,
+  CheckCircle2,
+  Inbox,
+} from 'lucide-react';
 import { ContactDetail } from '../../data/siteContent.ts';
 import { DeviceLayoutControl } from './DeviceLayoutControl.tsx';
+import { getSupabaseClient } from '../../lib/supabase.ts';
+
+interface EnquiryAdminRow {
+  id: string;
+  created_at: string;
+  name: string;
+  email: string;
+  phone_or_whatsapp: string | null;
+  engagement_pathway: string | null;
+  service_category: string;
+  message: string;
+  status: 'new' | 'contacted' | 'qualified' | 'archived';
+  notification_status: 'pending' | 'sent' | 'failed' | 'skipped';
+  notification_attempts: number;
+  notification_error: string | null;
+}
 
 export const ContactEditor: React.FC = () => {
-  const { siteData, updateContact, updateConfig } = useSiteContent();
+  const { siteData, updateContact, updateConfig, storageBackend, isAuthorized } = useSiteContent();
   const contact = siteData.contact;
   const config = siteData.config;
+
+  const [enquiries, setEnquiries] = useState<EnquiryAdminRow[]>([]);
+  const [enquiriesLoading, setEnquiriesLoading] = useState(false);
+  const [enquiriesNotice, setEnquiriesNotice] = useState<string | null>(null);
+  const [retryingId, setRetryingId] = useState<string | null>(null);
+
+  const loadEnquiries = useCallback(async () => {
+    if (storageBackend !== 'supabase' || !isAuthorized) return;
+    const supabase = getSupabaseClient();
+    if (!supabase) return;
+
+    setEnquiriesLoading(true);
+    setEnquiriesNotice(null);
+    try {
+      const { data, error } = await supabase
+        .from('contact_enquiries')
+        .select(
+          'id, created_at, name, email, phone_or_whatsapp, engagement_pathway, service_category, message, status, notification_status, notification_attempts, notification_error'
+        )
+        .order('created_at', { ascending: false })
+        .limit(20);
+
+      if (error) {
+        if (error.code === '42P01' || error.message.includes('contact_enquiries')) {
+          setEnquiriesNotice(
+            'The private contact_enquiries table is not created yet. Run the SQL migration in Supabase SQL Editor first.'
+          );
+        } else {
+          setEnquiriesNotice(`Unable to load enquiries: ${error.message}`);
+        }
+        setEnquiries([]);
+      } else {
+        setEnquiries((data as EnquiryAdminRow[]) || []);
+      }
+    } catch (err: any) {
+      setEnquiriesNotice(err?.message || 'Failed to query enquiries.');
+    } finally {
+      setEnquiriesLoading(false);
+    }
+  }, [storageBackend, isAuthorized]);
+
+  useEffect(() => {
+    if (storageBackend === 'supabase' && isAuthorized) {
+      void loadEnquiries();
+    }
+  }, [storageBackend, isAuthorized, loadEnquiries]);
+
+  const handleStatusChange = async (id: string, status: EnquiryAdminRow['status']) => {
+    const supabase = getSupabaseClient();
+    if (!supabase) return;
+    const { error } = await supabase.from('contact_enquiries').update({ status }).eq('id', id);
+    if (!error) {
+      setEnquiries((prev) => prev.map((row) => (row.id === id ? { ...row, status } : row)));
+    } else {
+      setEnquiriesNotice(`Status update failed: ${error.message}`);
+    }
+  };
+
+  const handleRetryAlert = async (id: string) => {
+    const supabase = getSupabaseClient();
+    if (!supabase) return;
+    setRetryingId(id);
+    setEnquiriesNotice(null);
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData.session?.access_token;
+      if (!token) {
+        setEnquiriesNotice('Active Supabase admin session required to retry email alerts.');
+        return;
+      }
+
+      const res = await fetch('/api/enquiry-retry', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ enquiryId: id }),
+      });
+      const json = (await res.json().catch(() => ({}))) as {
+        success?: boolean;
+        notification_status?: EnquiryAdminRow['notification_status'];
+        error?: string;
+      };
+      if (!res.ok && !json.success) {
+        setEnquiriesNotice(json.error || `Retry failed (HTTP ${res.status}).`);
+      }
+      await loadEnquiries();
+    } catch (err: any) {
+      setEnquiriesNotice(err?.message || 'Network error retrying email notification.');
+    } finally {
+      setRetryingId(null);
+    }
+  };
 
   const updateDetail = (index: number, patch: Partial<ContactDetail>) => {
     const details = [...contact.details];
@@ -258,6 +378,115 @@ export const ContactEditor: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Authenticated Admin Enquiry & Notification Recovery */}
+      {storageBackend === 'supabase' && isAuthorized && (
+        <div className="rounded-xl border border-white/10 bg-[#161B22] p-4 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h4 className="font-display font-bold text-white text-sm flex items-center gap-2">
+              <Inbox className="size-4 text-[#2563EB]" />
+              Recent Enquiries &amp; Email Alert Status
+            </h4>
+            <button
+              type="button"
+              onClick={loadEnquiries}
+              disabled={enquiriesLoading}
+              className="inline-flex items-center gap-1 rounded bg-white/10 hover:bg-white/15 px-2.5 py-1 text-[11px] font-semibold text-white disabled:opacity-50"
+            >
+              <RefreshCw className={`size-3 ${enquiriesLoading ? 'animate-spin' : ''}`} />
+              Refresh
+            </button>
+          </div>
+
+          {enquiriesNotice && (
+            <p className="rounded bg-amber-500/10 border border-amber-400/20 px-3 py-2 text-[11px] text-amber-200 leading-relaxed">
+              {enquiriesNotice}
+            </p>
+          )}
+
+          {!enquiriesLoading && enquiries.length === 0 && !enquiriesNotice && (
+            <p className="text-xs text-white/50">No saved enquiries found yet.</p>
+          )}
+
+          <div className="space-y-2.5 max-h-80 overflow-y-auto pr-1">
+            {enquiries.map((row) => {
+              const alertFailedOrPending =
+                row.notification_status === 'failed' ||
+                row.notification_status === 'pending' ||
+                row.notification_status === 'skipped';
+
+              return (
+                <div
+                  key={row.id}
+                  className="rounded-lg border border-white/10 bg-black/40 p-3 space-y-2 text-xs"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="font-semibold text-white truncate">
+                        {row.name} · <span className="text-white/60 font-normal">{row.email}</span>
+                      </p>
+                      <p className="text-[11px] text-sky-300 mt-0.5">
+                        {row.service_category}
+                        {row.engagement_pathway ? ` · ${row.engagement_pathway}` : ''}
+                      </p>
+                    </div>
+                    <select
+                      aria-label={`Status for ${row.name}`}
+                      value={row.status}
+                      onChange={(e) =>
+                        handleStatusChange(row.id, e.target.value as EnquiryAdminRow['status'])
+                      }
+                      className="rounded bg-[#0D1117] border border-white/15 px-2 py-1 text-[11px] text-white"
+                    >
+                      <option value="new">New</option>
+                      <option value="contacted">Contacted</option>
+                      <option value="qualified">Qualified</option>
+                      <option value="archived">Archived</option>
+                    </select>
+                  </div>
+
+                  <p className="text-[11px] text-white/75 line-clamp-2 leading-relaxed">
+                    {row.message}
+                  </p>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-white/5">
+                    <div className="flex items-center gap-1.5 text-[11px]">
+                      {row.notification_status === 'sent' ? (
+                        <span className="inline-flex items-center gap-1 text-emerald-400 font-medium">
+                          <CheckCircle2 className="size-3.5" />
+                          Email Sent ({row.notification_attempts})
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 text-amber-300 font-medium">
+                          <AlertTriangle className="size-3.5" />
+                          Alert: {row.notification_status} ({row.notification_attempts})
+                        </span>
+                      )}
+                    </div>
+
+                    {alertFailedOrPending && (
+                      <button
+                        type="button"
+                        onClick={() => handleRetryAlert(row.id)}
+                        disabled={retryingId === row.id}
+                        className="rounded bg-[#2563EB] hover:bg-[#1D4ED8] px-2.5 py-1 text-[11px] font-semibold text-white disabled:opacity-50"
+                      >
+                        {retryingId === row.id ? 'Retrying...' : 'Retry Email Alert'}
+                      </button>
+                    )}
+                  </div>
+
+                  {row.notification_error && row.notification_status !== 'sent' && (
+                    <p className="text-[10px] text-red-300 break-words">
+                      {row.notification_error}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

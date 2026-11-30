@@ -156,19 +156,40 @@ export function hydrateCrawlerSiteData(raw: unknown): SiteData {
     rawHero.backgroundImage.trim() !== HERO_CONTENT.backgroundImage &&
     rawHero.backgroundVideo === undefined;
 
+  const rawSupportParagraph = asNonEmptyString(
+    rawHero.supportParagraph,
+    HERO_CONTENT.supportParagraph
+  );
+  const LEGACY_SUPPORT_PARAGRAPHS = new Set([
+    'Blending human imagination, strategic brand craft, and AI engineering to drive meaningful growth.',
+    'Combining human creativity, brand strategy and AI engineering to build stronger brands and smarter businesses.',
+  ]);
+  const rawPrimaryLabel = asNonEmptyString(rawPrimaryCta.label, HERO_CONTENT.primaryCta.label);
+  const rawPrimaryHref =
+    sanitizePublicUrl(rawPrimaryCta.href, { allowHash: true }) || HERO_CONTENT.primaryCta.href;
+  const rawSecondaryLabel = asNonEmptyString(
+    rawSecondaryCta.label,
+    HERO_CONTENT.secondaryCta.label
+  );
+  const rawSecondaryHref =
+    sanitizePublicUrl(rawSecondaryCta.href, { allowHash: true }) || HERO_CONTENT.secondaryCta.href;
+
+  const isLegacyPrimary = rawPrimaryLabel === 'Explore Our Work' && rawPrimaryHref === '#our-work';
+  const isLegacySecondary = rawSecondaryLabel === 'Watch Showreel' && rawSecondaryHref === '#showreel';
+
   const hero = {
     ...HERO_CONTENT,
     eyebrow: asNonEmptyString(rawHero.eyebrow, HERO_CONTENT.eyebrow),
     headlineLines: asStringArray(rawHero.headlineLines, HERO_CONTENT.headlineLines),
-    supportParagraph: asNonEmptyString(rawHero.supportParagraph, HERO_CONTENT.supportParagraph),
-    primaryCta: {
-      label: asNonEmptyString(rawPrimaryCta.label, HERO_CONTENT.primaryCta.label),
-      href: sanitizePublicUrl(rawPrimaryCta.href, { allowHash: true }) || HERO_CONTENT.primaryCta.href,
-    },
-    secondaryCta: {
-      label: asNonEmptyString(rawSecondaryCta.label, HERO_CONTENT.secondaryCta.label),
-      href: sanitizePublicUrl(rawSecondaryCta.href, { allowHash: true }) || HERO_CONTENT.secondaryCta.href,
-    },
+    supportParagraph: LEGACY_SUPPORT_PARAGRAPHS.has(rawSupportParagraph)
+      ? HERO_CONTENT.supportParagraph
+      : rawSupportParagraph,
+    primaryCta: isLegacyPrimary
+      ? { ...HERO_CONTENT.primaryCta }
+      : { label: rawPrimaryLabel, href: rawPrimaryHref },
+    secondaryCta: isLegacySecondary
+      ? { ...HERO_CONTENT.secondaryCta }
+      : { label: rawSecondaryLabel, href: rawSecondaryHref },
     niraBadge: {
       title: asNonEmptyString(rawNiraBadge.title, HERO_CONTENT.niraBadge.title),
       subtitle: asNonEmptyString(rawNiraBadge.subtitle, HERO_CONTENT.niraBadge.subtitle),
@@ -197,6 +218,22 @@ export function hydrateCrawlerSiteData(raw: unknown): SiteData {
           .filter((card) => card.title && card.subtitle)
       : WHO_WE_ARE_CONTENT.cards;
 
+  const whoPathways =
+    Array.isArray(rawWho.pathways) && rawWho.pathways.length > 0
+      ? rawWho.pathways
+          .filter(isPlainObject)
+          .map((pathway, idx) => {
+            const fallbackPathway = WHO_WE_ARE_CONTENT.pathways?.[idx];
+            return {
+              id: asNonEmptyString(pathway.id, fallbackPathway?.id || `pathway-${idx + 1}`),
+              title: asNonEmptyString(pathway.title, fallbackPathway?.title || ''),
+              audience: asNonEmptyString(pathway.audience, fallbackPathway?.audience || ''),
+              summary: asNonEmptyString(pathway.summary, fallbackPathway?.summary || ''),
+            };
+          })
+          .filter((pathway) => pathway.title && pathway.summary)
+      : WHO_WE_ARE_CONTENT.pathways || [];
+
   const whoWeAre = {
     ...WHO_WE_ARE_CONTENT,
     num: asNonEmptyString(rawWho.num, WHO_WE_ARE_CONTENT.num),
@@ -206,6 +243,7 @@ export function hydrateCrawlerSiteData(raw: unknown): SiteData {
     description: asNonEmptyString(rawWho.description, WHO_WE_ARE_CONTENT.description),
     baseline: asNonEmptyString(rawWho.baseline, WHO_WE_ARE_CONTENT.baseline),
     cards: whoCards.length > 0 ? whoCards : WHO_WE_ARE_CONTENT.cards,
+    pathways: whoPathways.length > 0 ? whoPathways : WHO_WE_ARE_CONTENT.pathways,
   };
 
   const industryItems =
@@ -276,29 +314,53 @@ export function hydrateCrawlerSiteData(raw: unknown): SiteData {
       ? raw.caseStudies
           .filter(isPlainObject)
           .map((cs, idx) => {
-            const fallbackCs = CASE_STUDIES[idx];
+            const matchedFallback =
+              (typeof cs.id === 'string' && CASE_STUDIES.find((item) => item.id === cs.id)) ||
+              CASE_STUDIES[idx];
             const rawThumbnails = Array.isArray(cs.thumbnails)
               ? cs.thumbnails.map((u) => sanitizePublicUrl(u)).filter(Boolean)
-              : fallbackCs?.thumbnails || [];
+              : matchedFallback?.thumbnails || [];
+            const resolvedId = asNonEmptyString(cs.id, matchedFallback?.id || `case-${idx + 1}`);
+            const resolvedProjectType: 'client' | 'capability' =
+              cs.projectType === 'capability' || cs.projectType === 'client'
+                ? cs.projectType
+                : matchedFallback?.projectType || 'client';
+            const LEGACY_NON_VIDEO_IDS = new Set([
+              'nelson-trading-launch',
+              'enterprise-workflow-automation',
+              'connected-intelligence-dashboard',
+            ]);
+            const rawVid = sanitizePublicUrl(cs.videoUrl);
+            const isAccidentalPlaceholderVideo =
+              LEGACY_NON_VIDEO_IDS.has(resolvedId) && rawVid === '/assets/nira-loop.mp4';
+            const resolvedVideoUrl = isAccidentalPlaceholderVideo
+              ? undefined
+              : rawVid || matchedFallback?.videoUrl;
+            const resolvedHasVideo = Boolean(
+              !isAccidentalPlaceholderVideo &&
+                (typeof cs.hasVideo === 'boolean' ? cs.hasVideo : matchedFallback?.hasVideo) &&
+                resolvedVideoUrl
+            );
             return {
-              id: asNonEmptyString(cs.id, fallbackCs?.id || `case-${idx + 1}`),
-              categoryId: asNonEmptyString(cs.categoryId, fallbackCs?.categoryId || 'brand-campaigns'),
-              categoryLabel: asNonEmptyString(cs.categoryLabel, fallbackCs?.categoryLabel || 'Selected Work'),
-              sector: asNonEmptyString(cs.sector, fallbackCs?.sector || ''),
-              index: asNonEmptyString(cs.index, fallbackCs?.index || String(idx + 1).padStart(2, '0')),
-              total: asNonEmptyString(cs.total, fallbackCs?.total || ''),
-              title: asNonEmptyString(cs.title, fallbackCs?.title || ''),
-              subtitle: asNonEmptyString(cs.subtitle, fallbackCs?.subtitle || ''),
-              coverImage: sanitizePublicUrl(cs.coverImage) || fallbackCs?.coverImage || '',
-              posterUrl: sanitizePublicUrl(cs.posterUrl) || fallbackCs?.posterUrl,
-              videoUrl: sanitizePublicUrl(cs.videoUrl) || fallbackCs?.videoUrl,
-              hasVideo: typeof cs.hasVideo === 'boolean' ? cs.hasVideo : fallbackCs?.hasVideo,
+              id: resolvedId,
+              categoryId: asNonEmptyString(cs.categoryId, matchedFallback?.categoryId || 'brand-campaigns'),
+              categoryLabel: asNonEmptyString(cs.categoryLabel, matchedFallback?.categoryLabel || 'Selected Work'),
+              sector: asNonEmptyString(cs.sector, matchedFallback?.sector || ''),
+              projectType: resolvedProjectType,
+              index: asNonEmptyString(cs.index, matchedFallback?.index || String(idx + 1).padStart(2, '0')),
+              total: asNonEmptyString(cs.total, matchedFallback?.total || ''),
+              title: asNonEmptyString(cs.title, matchedFallback?.title || ''),
+              subtitle: asNonEmptyString(cs.subtitle, matchedFallback?.subtitle || ''),
+              coverImage: sanitizePublicUrl(cs.coverImage) || matchedFallback?.coverImage || '',
+              posterUrl: sanitizePublicUrl(cs.posterUrl) || matchedFallback?.posterUrl,
+              videoUrl: resolvedHasVideo ? resolvedVideoUrl : undefined,
+              hasVideo: resolvedHasVideo,
               thumbnails: rawThumbnails,
-              challenge: asNonEmptyString(cs.challenge, fallbackCs?.challenge || ''),
-              approach: asNonEmptyString(cs.approach, fallbackCs?.approach || ''),
-              execution: asNonEmptyString(cs.execution, fallbackCs?.execution || ''),
-              outcome: asNonEmptyString(cs.outcome, fallbackCs?.outcome || ''),
-              tags: asStringArray(cs.tags, fallbackCs?.tags || []),
+              challenge: asNonEmptyString(cs.challenge, matchedFallback?.challenge || ''),
+              approach: asNonEmptyString(cs.approach, matchedFallback?.approach || ''),
+              execution: asNonEmptyString(cs.execution, matchedFallback?.execution || ''),
+              outcome: asNonEmptyString(cs.outcome, matchedFallback?.outcome || ''),
+              tags: asStringArray(cs.tags, matchedFallback?.tags || []),
             };
           })
           .filter((cs) => cs.title)
@@ -428,6 +490,16 @@ export function renderCrawlerSemanticHtml(data: SiteData): string {
     })
     .join('\n          ');
 
+  const whoPathwaysHtml = (data.whoWeAre.pathways || [])
+    .map(
+      (pathway) => `<article class="rounded-xl border border-slate-200 bg-white p-6">
+            <p class="text-xs font-bold uppercase tracking-[0.14em] text-blue-600">${escapeHtml(pathway.title)}</p>
+            <p class="text-xs font-semibold text-slate-900 mt-1">${escapeHtml(pathway.audience)}</p>
+            <p class="text-sm text-slate-600 mt-2 leading-relaxed">${escapeHtml(pathway.summary)}</p>
+          </article>`
+    )
+    .join('\n          ');
+
   const industriesHtml = data.industries.items
     .map((item) => {
       const imgUrl = sanitizePublicUrl(item.image);
@@ -471,6 +543,7 @@ export function renderCrawlerSemanticHtml(data: SiteData): string {
             <div class="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wider text-blue-600 mb-2">
               <span>${escapeHtml(cs.categoryLabel)}</span>
               ${cs.sector ? `<span>·</span><span>${escapeHtml(cs.sector)}</span>` : ''}
+              ${cs.projectType === 'capability' ? `<span>·</span><span class="text-amber-700">Capability Showcase</span>` : ''}
             </div>
             <h3 class="text-2xl font-bold text-slate-900 mb-2">${escapeHtml(cs.title)}</h3>
             <p class="text-slate-600 mb-5 leading-relaxed">${escapeHtml(cs.subtitle)}</p>
@@ -550,6 +623,7 @@ export function renderCrawlerSemanticHtml(data: SiteData): string {
             <div class="grid md:grid-cols-3 gap-6">
           ${whoCardsHtml}
             </div>
+            ${whoPathwaysHtml ? `<div class="mt-10 pt-8 border-t border-slate-200"><h3 class="text-xl font-bold text-slate-900 mb-4">Tailored engagement pathways</h3><div class="grid md:grid-cols-3 gap-6">${whoPathwaysHtml}</div></div>` : ''}
           </div>
         </section>
 
@@ -915,6 +989,13 @@ export function renderLlmsMarkdown(data: SiteData): string {
   for (const card of data.whoWeAre.cards) {
     lines.push(`- **${card.title}**: ${card.subtitle}`);
   }
+  if (data.whoWeAre.pathways && data.whoWeAre.pathways.length > 0) {
+    lines.push('');
+    lines.push('### Engagement Pathways');
+    for (const pathway of data.whoWeAre.pathways) {
+      lines.push(`- **${pathway.title}** (${pathway.audience}): ${pathway.summary}`);
+    }
+  }
   lines.push('');
 
   lines.push(`## ${data.industries.eyebrow}`);
@@ -938,7 +1019,8 @@ export function renderLlmsMarkdown(data: SiteData): string {
   lines.push('');
 
   for (const cs of data.caseStudies) {
-    lines.push(`### ${cs.title} (${cs.categoryLabel} · ${cs.sector})`);
+    const typeLabel = cs.projectType === 'capability' ? ' · Capability Showcase' : '';
+    lines.push(`### ${cs.title} (${cs.categoryLabel} · ${cs.sector}${typeLabel})`);
     lines.push(cs.subtitle);
     lines.push(`- **Challenge**: ${cs.challenge}`);
     lines.push(`- **Approach**: ${cs.approach}`);

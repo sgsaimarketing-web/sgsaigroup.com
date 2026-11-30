@@ -62,6 +62,10 @@ test('renderCrawlerSemanticHtml includes all core sections, 5 industries, 6 capa
   }
   assert.ok(html.includes('Mallora Wellness Packaging System'));
   assert.ok(html.includes('Rasa Dunia Signature Packaging'));
+  assert.ok(html.includes('START &amp; BUILD'));
+  assert.ok(html.includes('GROW &amp; SCALE'));
+  assert.ok(html.includes('TRANSFORM &amp; LEAD'));
+  assert.ok(html.includes('Capability Showcase'));
 
   assert.ok(html.includes('+60 11-3944 0907'));
   assert.ok(html.includes('sgsaimarketing@gmail.com'));
@@ -234,7 +238,9 @@ test('renderLlmsMarkdown produces valid Markdown summary with all major sections
   assert.ok(md.includes('## OUR EXPERTISE'));
   assert.ok(md.includes('## Selected Work & Case Studies'));
   assert.ok(md.includes('### Nelson Trading Launch'));
-  assert.ok(md.includes('https://sgsaigroup.com/assets/work/nelson-diamond.png'));
+  assert.ok(md.includes('START & BUILD'));
+  assert.ok(md.includes('Capability Showcase'));
+  assert.ok(md.includes('https://sgsaigroup.com/assets/work/nelson-diamond.webp'));
   assert.ok(md.includes('## Contact & Inquiries'));
 });
 
@@ -245,4 +251,53 @@ test('renderSitemapXml formats valid ISO timestamps and falls back safely on inv
 
   const xmlInvalid = renderSitemapXml('not-a-valid-date');
   assert.ok(xmlInvalid.includes('<lastmod>2026-11-26</lastmod>'));
+});
+
+test('hydrateCrawlerSiteData upgrades untouched pre-Phase-2 defaults and strips accidental placeholder videos while keeping custom admin edits', () => {
+  const legacyUntouched = hydrateCrawlerSiteData({
+    hero: {
+      supportParagraph:
+        'Blending human imagination, strategic brand craft, and AI engineering to drive meaningful growth.',
+      primaryCta: { label: 'Explore Our Work', href: '#our-work' },
+      secondaryCta: { label: 'Watch Showreel', href: '#showreel' },
+    },
+    whoWeAre: {
+      pathways: [],
+    },
+    caseStudies: [
+      {
+        id: 'nelson-trading-launch',
+        title: 'Nelson Trading Launch',
+        hasVideo: true,
+        videoUrl: '/assets/nira-loop.mp4',
+      },
+      {
+        id: 'infrastructure-digital-portal',
+        title: 'Essential Services Digital Hub & Stakeholder Platform',
+      },
+    ],
+  });
+
+  assert.equal(legacyUntouched.hero.primaryCta.label, 'Discuss Your Project');
+  assert.equal(legacyUntouched.hero.primaryCta.href, '#contact');
+  assert.equal(legacyUntouched.hero.secondaryCta.label, 'Explore Our Work');
+  assert.equal(legacyUntouched.hero.secondaryCta.href, '#our-work');
+  assert.ok(legacyUntouched.hero.supportParagraph.includes('From emerging businesses'));
+  assert.equal(legacyUntouched.whoWeAre.pathways?.length, 3);
+  assert.equal(legacyUntouched.caseStudies[0].hasVideo, false);
+  assert.equal(legacyUntouched.caseStudies[0].videoUrl, undefined);
+  assert.equal(legacyUntouched.caseStudies[0].projectType, 'client');
+  assert.equal(legacyUntouched.caseStudies[1].projectType, 'capability');
+
+  const customAdmin = hydrateCrawlerSiteData({
+    hero: {
+      supportParagraph: 'Custom admin copy stays preserved.',
+      primaryCta: { label: 'Book Audit', href: '#contact' },
+      secondaryCta: { label: 'View Reels', href: '#our-work' },
+    },
+  });
+
+  assert.equal(customAdmin.hero.supportParagraph, 'Custom admin copy stays preserved.');
+  assert.equal(customAdmin.hero.primaryCta.label, 'Book Audit');
+  assert.equal(customAdmin.hero.secondaryCta.label, 'View Reels');
 });

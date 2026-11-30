@@ -29,6 +29,7 @@ export const Hero: React.FC<HeroProps> = ({
   const [videoError, setVideoError] = useState(false);
   const [isMuted, setIsMuted] = useState(true);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [videoActivated, setVideoActivated] = useState(false);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -43,6 +44,8 @@ export const Hero: React.FC<HeroProps> = ({
   const heroImage = hero.backgroundImage || config.heroImage || '/assets/nira-official.webp';
   const activeVideoSrc = typeof hero.backgroundVideo === 'string' ? hero.backgroundVideo.trim() : '';
   const isVideo = isInitialContentReady && Boolean(activeVideoSrc) && !videoError;
+  const secondaryHref = hero.secondaryCta?.href?.trim() || '#our-work';
+  const isSecondaryShowreel = secondaryHref === '#showreel';
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -59,12 +62,41 @@ export const Hero: React.FC<HeroProps> = ({
 
   useEffect(() => {
     setVideoError(false);
+    setVideoActivated(false);
+    setIsPlaying(false);
   }, [activeVideoSrc]);
+
+  // Defer ambient video mounting until after initial LCP poster paint / idle
+  useEffect(() => {
+    if (!isVideo || shouldPauseBackground || prefersReducedMotion) return;
+
+    let cancelled = false;
+    let idleHandle: number | undefined;
+    const activate = () => {
+      if (!cancelled) setVideoActivated(true);
+    };
+
+    const timer = window.setTimeout(() => {
+      if (typeof window.requestIdleCallback === 'function') {
+        idleHandle = window.requestIdleCallback(activate, { timeout: 600 });
+      } else {
+        activate();
+      }
+    }, 900);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+      if (idleHandle !== undefined && typeof window.cancelIdleCallback === 'function') {
+        window.cancelIdleCallback(idleHandle);
+      }
+    };
+  }, [isVideo, shouldPauseBackground, prefersReducedMotion, activeVideoSrc]);
 
   // Manage muted autoplay, reduced-motion respect, and automatic modal audio handoff
   useEffect(() => {
     const video = videoRef.current;
-    if (!video || !isVideo) return;
+    if (!video || !isVideo || !videoActivated) return;
 
     if (shouldPauseBackground) {
       video.pause();
@@ -94,7 +126,7 @@ export const Hero: React.FC<HeroProps> = ({
           .then(() => setIsPlaying(true))
           .catch(() => setIsPlaying(false));
       });
-  }, [isVideo, shouldPauseBackground, prefersReducedMotion, activeVideoSrc, isMuted]);
+  }, [isVideo, videoActivated, shouldPauseBackground, prefersReducedMotion, activeVideoSrc, isMuted]);
 
   const handleTogglePlay = useCallback(() => {
     const video = videoRef.current;
@@ -227,48 +259,51 @@ export const Hero: React.FC<HeroProps> = ({
       return <div className="h-full w-full bg-[#101318]" aria-hidden="true" />;
     }
 
-    if (isVideo) {
+    if (imageError && !isVideo) {
       return (
-        <video
-          ref={videoRef}
-          src={activeVideoSrc}
-          poster={heroImage}
-          autoPlay={!prefersReducedMotion}
-          loop
-          muted={isMuted}
-          playsInline
-          preload="metadata"
-          onPlay={() => setIsPlaying(true)}
-          onPause={() => setIsPlaying(false)}
-          onError={() => setVideoError(true)}
-          className={`h-full w-full ${fitClass} ${focalClass}`}
-        />
-      );
-    }
-
-    if (!imageError) {
-      return (
-        <img
-          src={heroImage}
-          alt="NIRA AI world representing SGS AI Marketing creative and automation capabilities"
-          referrerPolicy="no-referrer"
-          width={1920}
-          height={1080}
-          fetchPriority="high"
-          decoding="async"
-          className={`h-full w-full ${fitClass} ${focalClass}`}
-          onError={() => setImageError(true)}
-        />
+        <div
+          className="flex h-full w-full flex-col items-center justify-center bg-[#151922] p-8 text-center text-[#94A3B8]"
+          aria-label="NIRA visual fallback"
+        >
+          <ImageOff className="size-12 text-[#2563EB]/50 mb-3" />
+          <p className="text-sm font-semibold text-white">NIRA Showcase Reel</p>
+        </div>
       );
     }
 
     return (
-      <div
-        className="flex h-full w-full flex-col items-center justify-center bg-[#151922] p-8 text-center text-[#94A3B8]"
-        aria-label="NIRA visual fallback"
-      >
-        <ImageOff className="size-12 text-[#2563EB]/50 mb-3" />
-        <p className="text-sm font-semibold text-white">NIRA Showcase Reel</p>
+      <div className="relative h-full w-full bg-[#101318]">
+        {!imageError && (
+          <img
+            src={heroImage}
+            alt="NIRA AI world representing SGS AI Marketing creative and automation capabilities"
+            referrerPolicy="no-referrer"
+            width={1920}
+            height={1080}
+            fetchPriority="high"
+            decoding="async"
+            className={`h-full w-full ${fitClass} ${focalClass}`}
+            onError={() => setImageError(true)}
+          />
+        )}
+        {isVideo && videoActivated && (
+          <video
+            ref={videoRef}
+            src={activeVideoSrc}
+            poster={heroImage}
+            autoPlay={!prefersReducedMotion}
+            loop
+            muted={isMuted}
+            playsInline
+            preload="none"
+            onPlay={() => setIsPlaying(true)}
+            onPause={() => setIsPlaying(false)}
+            onError={() => setVideoError(true)}
+            className={`absolute inset-0 h-full w-full ${fitClass} ${focalClass} transition-opacity duration-700 ${
+              isPlaying ? 'opacity-100' : 'opacity-0'
+            }`}
+          />
+        )}
       </div>
     );
   };
@@ -430,7 +465,7 @@ export const Hero: React.FC<HeroProps> = ({
                 }`}
               >
                 <a
-                  href={hero.primaryCta.href || '#our-work'}
+                  href={hero.primaryCta.href || '#contact'}
                   onClick={() => trackConversionEvent('consultation_cta_click', { placement: 'hero_primary' })}
                   className="group relative inline-flex items-center justify-center gap-3 rounded-md bg-[#2563EB] px-6 sm:px-7 py-3.5 min-h-[48px] text-sm font-semibold text-white transition-colors duration-200 hover:bg-[#1D4ED8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8] whitespace-nowrap"
                 >
@@ -438,37 +473,61 @@ export const Hero: React.FC<HeroProps> = ({
                   <ArrowRight className="size-4 shrink-0 transition-transform duration-200 group-hover:translate-x-1" />
                 </a>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    trackConversionEvent('showreel_play', { placement: 'hero_cta' });
-                    onOpenShowreel();
-                  }}
-                  className="group inline-flex items-center justify-center gap-2.5 rounded-md border border-white/25 bg-[#101318]/60 px-5 py-3 min-h-[48px] text-sm font-medium text-white/90 backdrop-blur-md transition-colors duration-200 hover:border-white/55 hover:bg-white/[0.1] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] cursor-pointer whitespace-nowrap"
-                >
-                  <span className="flex size-5 items-center justify-center rounded-full bg-white/15 group-hover:bg-[#2563EB] transition-colors shrink-0">
-                    <Play className="size-2.5 fill-white text-white ml-0.5" />
-                  </span>
-                  <span>{hero.secondaryCta.label}</span>
-                </button>
+                {isSecondaryShowreel ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      trackConversionEvent('showreel_play', { placement: 'hero_cta' });
+                      onOpenShowreel();
+                    }}
+                    className="group inline-flex items-center justify-center gap-2.5 rounded-md border border-white/25 bg-[#101318]/60 px-5 py-3 min-h-[48px] text-sm font-medium text-white/90 backdrop-blur-md transition-colors duration-200 hover:border-white/55 hover:bg-white/[0.1] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] cursor-pointer whitespace-nowrap"
+                  >
+                    <span className="flex size-5 items-center justify-center rounded-full bg-white/15 group-hover:bg-[#2563EB] transition-colors shrink-0">
+                      <Play className="size-2.5 fill-white text-white ml-0.5" />
+                    </span>
+                    <span>{hero.secondaryCta.label}</span>
+                  </button>
+                ) : (
+                  <a
+                    href={secondaryHref}
+                    onClick={() => trackConversionEvent('consultation_cta_click', { placement: 'hero_secondary' })}
+                    className="group inline-flex items-center justify-center gap-2.5 rounded-md border border-white/25 bg-[#101318]/60 px-5 py-3 min-h-[48px] text-sm font-medium text-white/90 backdrop-blur-md transition-colors duration-200 hover:border-white/55 hover:bg-white/[0.1] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] whitespace-nowrap"
+                  >
+                    <span>{hero.secondaryCta.label}</span>
+                    <ArrowRight className="size-4 shrink-0 opacity-75 transition-transform duration-200 group-hover:translate-x-0.5" />
+                  </a>
+                )}
               </div>
             </div>
           </div>
 
-          {/* Bottom Signature Row + Widescreen Video Controls on Laptop/Tablet */}
+          {/* Bottom Signature Row + Showreel Access + Widescreen Video Controls */}
           <div
             className={`${
               device === 'mobile'
-                ? 'mt-4 pt-4 pb-5 flex-col items-start gap-2'
+                ? 'mt-4 pt-4 pb-5 flex-col items-start gap-3'
                 : 'mt-6 pt-5 pb-5 items-center justify-between gap-4'
             } flex border-t border-white/[0.1]`}
           >
-            <div className="flex items-center gap-2.5 text-[10px] sm:text-xs uppercase tracking-[0.14em] sm:tracking-[0.16em] text-[#CBD5E1]">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[10px] sm:text-xs uppercase tracking-[0.14em] sm:tracking-[0.16em] text-[#CBD5E1]">
               <span>{config.philosophy || 'The New Way of Seeing Business'}</span>
+              {!isSecondaryShowreel && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    trackConversionEvent('showreel_play', { placement: 'hero_signature_bar' });
+                    onOpenShowreel();
+                  }}
+                  className="inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.12em] uppercase text-white hover:text-[#38BDF8] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#38BDF8] rounded-sm"
+                >
+                  <Play className="size-3 fill-current" />
+                  <span>Watch Showreel</span>
+                </button>
+              )}
             </div>
 
             <div className="flex items-center gap-5">
-              {device !== 'mobile' && renderVideoControls(false)}
+              {device !== 'mobile' && videoActivated && renderVideoControls(false)}
 
               <div className={device === 'mobile' ? 'text-left' : 'text-right'}>
                 <p className="font-display font-extrabold text-xs sm:text-sm tracking-wider text-white">

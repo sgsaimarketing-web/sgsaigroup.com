@@ -37,6 +37,8 @@ export function normalizeSupabaseUrl(rawUrl?: string): string {
 
 let runtimeUrl = normalizeSupabaseUrl(import.meta.env?.VITE_SUPABASE_URL as string | undefined);
 let runtimeAnonKey = (import.meta.env?.VITE_SUPABASE_ANON_KEY as string | undefined)?.trim() || '';
+let runtimeTurnstileSiteKey =
+  (import.meta.env?.VITE_TURNSTILE_SITE_KEY as string | undefined)?.trim() || '';
 let cachedClient: SupabaseClient | null = null;
 let runtimeFetchPromise: Promise<boolean> | null = null;
 
@@ -48,12 +50,16 @@ export function isSupabaseConfigured(): boolean {
   return isValidSupabaseConfig(runtimeUrl, runtimeAnonKey);
 }
 
+export function getPublicTurnstileSiteKey(): string {
+  return runtimeTurnstileSiteKey;
+}
+
 export async function hydrateSupabaseFromRuntimeConfig(): Promise<boolean> {
-  if (isSupabaseConfigured()) {
+  if (isSupabaseConfigured() && runtimeTurnstileSiteKey) {
     return true;
   }
   if (typeof window === 'undefined') {
-    return false;
+    return isSupabaseConfigured();
   }
   if (runtimeFetchPromise) {
     return runtimeFetchPromise;
@@ -62,20 +68,25 @@ export async function hydrateSupabaseFromRuntimeConfig(): Promise<boolean> {
   runtimeFetchPromise = (async () => {
     try {
       const res = await fetch('/api/public-config', { cache: 'no-store' });
-      if (!res.ok) return false;
+      if (!res.ok) return isSupabaseConfigured();
       const json = await res.json();
       const url = normalizeSupabaseUrl(typeof json?.supabaseUrl === 'string' ? json.supabaseUrl : '');
       const key = typeof json?.supabaseAnonKey === 'string' ? json.supabaseAnonKey.trim() : '';
-      if (isValidSupabaseConfig(url, key)) {
+      const siteKey =
+        typeof json?.turnstileSiteKey === 'string' ? json.turnstileSiteKey.trim() : '';
+      if (siteKey && !runtimeTurnstileSiteKey) {
+        runtimeTurnstileSiteKey = siteKey;
+      }
+      if (!isSupabaseConfigured() && isValidSupabaseConfig(url, key)) {
         runtimeUrl = url;
         runtimeAnonKey = key;
         cachedClient = null;
-        return true;
       }
+      return isSupabaseConfigured();
     } catch {
       // Static host without /api/public-config
     }
-    return false;
+    return isSupabaseConfigured();
   })();
 
   return runtimeFetchPromise;

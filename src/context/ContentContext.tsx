@@ -67,40 +67,78 @@ function isEphemeralBlobUrl(url?: string): boolean {
   return typeof url === 'string' && url.startsWith('blob:');
 }
 
+const LEGACY_NON_VIDEO_CASE_IDS = new Set([
+  'nelson-trading-launch',
+  'enterprise-workflow-automation',
+  'connected-intelligence-dashboard',
+]);
+
+const LEGACY_HERO_SUPPORT_PARAGRAPHS = new Set([
+  'Blending human imagination, strategic brand craft, and AI engineering to drive meaningful growth.',
+  'Combining human creativity, brand strategy and AI engineering to build stronger brands and smarter businesses.',
+]);
+
 export function sanitizeCaseStudies(
   studies: CaseStudy[],
   activeBlobUrls?: Set<string>
 ): CaseStudy[] {
   return studies.map((p) => {
+    const matchedDefault = CASE_STUDIES.find((item) => item.id === p.id);
+    const resolvedProjectType: 'client' | 'capability' | undefined =
+      p.projectType === 'client' || p.projectType === 'capability'
+        ? p.projectType
+        : matchedDefault?.projectType;
+
     const validCover = isImageAssetUrl(p.coverImage)
       ? p.coverImage
       : isImageAssetUrl(p.posterUrl)
       ? p.posterUrl!
-      : '/assets/work/nelson-trading.png';
+      : matchedDefault?.coverImage || '/assets/work/nelson-trading.png';
     const validPoster: string =
       isImageAssetUrl(p.posterUrl) && p.posterUrl ? p.posterUrl : validCover;
 
     const sanitizedGallery = p.gallery?.map((g) => {
       const urlIsLiveBlob = isEphemeralBlobUrl(g.url) && activeBlobUrls?.has(g.url);
-      const isVid = isVideoAssetUrl(g.url) && (!isEphemeralBlobUrl(g.url) || urlIsLiveBlob);
+      const isAccidentalPlaceholderVideo =
+        LEGACY_NON_VIDEO_CASE_IDS.has(p.id) && g.url === '/assets/nira-loop.mp4';
+      const isVid =
+        !isAccidentalPlaceholderVideo &&
+        isVideoAssetUrl(g.url) &&
+        (!isEphemeralBlobUrl(g.url) || urlIsLiveBlob);
       const isImg = isImageAssetUrl(g.url);
       return {
         ...g,
-        url: isEphemeralBlobUrl(g.url) && !urlIsLiveBlob ? validPoster : g.url,
+        url:
+          isAccidentalPlaceholderVideo || (isEphemeralBlobUrl(g.url) && !urlIsLiveBlob)
+            ? validPoster
+            : g.url,
         type: isImg ? ('image' as const) : isVid ? ('video' as const) : g.type,
         poster: isImageAssetUrl(g.poster) ? g.poster : validPoster,
       };
     });
 
-    if (p.hasVideo) {
+    const isAccidentalTopLevelPlaceholder =
+      LEGACY_NON_VIDEO_CASE_IDS.has(p.id) && p.videoUrl === '/assets/nira-loop.mp4';
+
+    if (p.hasVideo && !isAccidentalTopLevelPlaceholder) {
       const videoIsLiveBlob = isEphemeralBlobUrl(p.videoUrl) && activeBlobUrls?.has(p.videoUrl || '');
-      const validVideoUrl =
-        isVideoAssetUrl(p.videoUrl) && (!isEphemeralBlobUrl(p.videoUrl) || videoIsLiveBlob)
-          ? p.videoUrl
-          : '/assets/nira-loop.mp4';
+      const hasValidVideo =
+        isVideoAssetUrl(p.videoUrl) && (!isEphemeralBlobUrl(p.videoUrl) || videoIsLiveBlob);
+      if (hasValidVideo) {
+        return {
+          ...p,
+          projectType: resolvedProjectType,
+          videoUrl: p.videoUrl,
+          coverImage: validCover,
+          posterUrl: validPoster,
+          gallery: sanitizedGallery,
+        };
+      }
       return {
         ...p,
-        videoUrl: validVideoUrl,
+        projectType: resolvedProjectType,
+        hasVideo: false,
+        videoUrl: undefined,
         coverImage: validCover,
         posterUrl: validPoster,
         gallery: sanitizedGallery,
@@ -109,6 +147,9 @@ export function sanitizeCaseStudies(
 
     return {
       ...p,
+      projectType: resolvedProjectType,
+      hasVideo: isAccidentalTopLevelPlaceholder ? false : p.hasVideo,
+      videoUrl: isAccidentalTopLevelPlaceholder ? undefined : p.videoUrl,
       coverImage: validCover,
       posterUrl: validPoster,
       gallery: sanitizedGallery,
@@ -116,7 +157,7 @@ export function sanitizeCaseStudies(
   });
 }
 
-function hydrateSiteData(
+export function hydrateSiteData(
   raw: Partial<SiteData> | null | undefined,
   activeBlobUrls?: Set<string>
 ): SiteData {
@@ -144,12 +185,41 @@ function hydrateSiteData(
     rawHero.showreelVideo = DEFAULT_SITE_DATA.hero.showreelVideo;
   }
 
+  // Upgrade only exact untouched pre-Phase-2 Hero copy/CTAs; custom admin values remain untouched
+  if (
+    typeof rawHero.supportParagraph === 'string' &&
+    LEGACY_HERO_SUPPORT_PARAGRAPHS.has(rawHero.supportParagraph.trim())
+  ) {
+    rawHero.supportParagraph = DEFAULT_SITE_DATA.hero.supportParagraph;
+  }
+  if (
+    rawHero.primaryCta?.label?.trim() === 'Explore Our Work' &&
+    rawHero.primaryCta?.href?.trim() === '#our-work'
+  ) {
+    rawHero.primaryCta = { ...DEFAULT_SITE_DATA.hero.primaryCta };
+  }
+  if (
+    rawHero.secondaryCta?.label?.trim() === 'Watch Showreel' &&
+    rawHero.secondaryCta?.href?.trim() === '#showreel'
+  ) {
+    rawHero.secondaryCta = { ...DEFAULT_SITE_DATA.hero.secondaryCta };
+  }
+
+  const mergedWhoWeAre: WhoWeAreContent = {
+    ...DEFAULT_SITE_DATA.whoWeAre,
+    ...(incoming.whoWeAre || {}),
+    pathways:
+      Array.isArray(incoming.whoWeAre?.pathways) && incoming.whoWeAre.pathways.length > 0
+        ? incoming.whoWeAre.pathways
+        : DEFAULT_SITE_DATA.whoWeAre.pathways,
+  };
+
   return {
     ...DEFAULT_SITE_DATA,
     ...incoming,
     config: { ...DEFAULT_SITE_DATA.config, ...(incoming.config || {}) },
     hero: rawHero,
-    whoWeAre: { ...DEFAULT_SITE_DATA.whoWeAre, ...(incoming.whoWeAre || {}) },
+    whoWeAre: mergedWhoWeAre,
     industries: { ...DEFAULT_SITE_DATA.industries, ...(incoming.industries || {}) },
     expertise: { ...DEFAULT_SITE_DATA.expertise, ...(incoming.expertise || {}) },
     contact: { ...DEFAULT_SITE_DATA.contact, ...(incoming.contact || {}) },
