@@ -274,7 +274,7 @@ export const SITE_CONFIG: SiteConfig = {
   "logoDark": "/assets/sgs-logo.png",
   "heroImage": "/assets/nira-official.webp",
   "earthImage": "/assets/nira-connected-earth.webp",
-  "email": "sgsaimarketing@gmail.com",
+  "email": "marketing@sgsaigroup.com",
   "phoneTK": "+60 11-3944 0907",
   "phoneAppointments": "+60 17-270 8575",
   "regions": "Malaysia · Singapore",
@@ -1197,8 +1197,8 @@ export const CONTACT_CONTENT: ContactContent = {
     },
     {
       "label": "Email",
-      "value": "sgsaimarketing@gmail.com",
-      "href": "mailto:sgsaimarketing@gmail.com",
+      "value": "marketing@sgsaigroup.com",
+      "href": "mailto:marketing@sgsaigroup.com",
       "type": "mailto"
     },
     {

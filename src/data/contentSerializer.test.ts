@@ -16,5 +16,5 @@ test('content serializer outputs valid TypeScript code with all exported symbols
   assert.ok(code.includes('export const CONTACT_CONTENT: ContactContent ='));
   assert.ok(code.includes('SGS AI Group'));
   assert.ok(code.includes('+60 11-3944 0907'));
-  assert.ok(code.includes('sgsaimarketing@gmail.com'));
+  assert.ok(code.includes('marketing@sgsaigroup.com'));
 });

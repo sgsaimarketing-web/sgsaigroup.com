@@ -269,7 +269,7 @@ export const Contact: React.FC<ContactProps> = ({
 
   const WHATSAPP_DISPLAY = siteData.config.phoneTK || '+60 11-3944 0907';
   const WHATSAPP_NUMBER = WHATSAPP_DISPLAY.replace(/\D/g, '') || '601139440907';
-  const TARGET_EMAIL = contact.recipientEmail || siteData.config.email || 'sgsaimarketing@gmail.com';
+  const TARGET_EMAIL = contact.recipientEmail || siteData.config.email || 'marketing@sgsaigroup.com';
 
   const generateWhatsAppMessage = () => {
     return (

@@ -214,15 +214,46 @@ export function hydrateSiteData(
         : DEFAULT_SITE_DATA.whoWeAre.pathways,
   };
 
+  const LEGACY_PUBLIC_EMAIL = 'sgsaimarketing@gmail.com';
+  const OFFICIAL_PUBLIC_EMAIL = DEFAULT_SITE_DATA.config.email || 'marketing@sgsaigroup.com';
+
+  const mergedConfig = {
+    ...DEFAULT_SITE_DATA.config,
+    ...(incoming.config || {}),
+  };
+  if (mergedConfig.email?.trim().toLowerCase() === LEGACY_PUBLIC_EMAIL) {
+    mergedConfig.email = OFFICIAL_PUBLIC_EMAIL;
+  }
+
+  const mergedContact = {
+    ...DEFAULT_SITE_DATA.contact,
+    ...(incoming.contact || {}),
+  };
+  if (mergedContact.recipientEmail?.trim().toLowerCase() === LEGACY_PUBLIC_EMAIL) {
+    mergedContact.recipientEmail = OFFICIAL_PUBLIC_EMAIL;
+  }
+  if (Array.isArray(mergedContact.details)) {
+    mergedContact.details = mergedContact.details.map((detail) => {
+      const isLegacyVal = detail.value?.trim().toLowerCase() === LEGACY_PUBLIC_EMAIL;
+      const isLegacyHref = detail.href?.trim().toLowerCase() === `mailto:${LEGACY_PUBLIC_EMAIL}`;
+      if (!isLegacyVal && !isLegacyHref) return detail;
+      return {
+        ...detail,
+        value: isLegacyVal ? OFFICIAL_PUBLIC_EMAIL : detail.value,
+        href: isLegacyHref ? `mailto:${OFFICIAL_PUBLIC_EMAIL}` : detail.href,
+      };
+    });
+  }
+
   return {
     ...DEFAULT_SITE_DATA,
     ...incoming,
-    config: { ...DEFAULT_SITE_DATA.config, ...(incoming.config || {}) },
+    config: mergedConfig,
     hero: rawHero,
     whoWeAre: mergedWhoWeAre,
     industries: { ...DEFAULT_SITE_DATA.industries, ...(incoming.industries || {}) },
     expertise: { ...DEFAULT_SITE_DATA.expertise, ...(incoming.expertise || {}) },
-    contact: { ...DEFAULT_SITE_DATA.contact, ...(incoming.contact || {}) },
+    contact: mergedContact,
     seo: { ...SEO_SETTINGS, ...(incoming.seo || {}) },
     social: { ...SOCIAL_PROFILES, ...(incoming.social || {}) },
     analytics: { ...ANALYTICS_CONFIG, ...(incoming.analytics || {}) },

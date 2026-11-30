@@ -38,8 +38,8 @@ describe('Contact Form Direct Routing & Media CMS Verification', () => {
   });
 
   // Test 2: Mailto URL Formatting
-  it('generates verified Mailto URL targeting sgsaimarketing@gmail.com with subject and body', () => {
-    const TARGET_EMAIL = 'sgsaimarketing@gmail.com';
+  it('generates verified Mailto URL targeting marketing@sgsaigroup.com with subject and body', () => {
+    const TARGET_EMAIL = 'marketing@sgsaigroup.com';
     const sampleForm = {
       name: 'Sarah Tan',
       email: 'sarah@enterprise.com',
@@ -50,7 +50,7 @@ describe('Contact Form Direct Routing & Media CMS Verification', () => {
     const subject = `SGS AI Group Inquiry — ${sampleForm.service} (${sampleForm.name})`;
     const mailtoUrl = `mailto:${TARGET_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(sampleForm.message)}`;
 
-    assert.ok(mailtoUrl.startsWith('mailto:sgsaimarketing@gmail.com?'), 'Must target sgsaimarketing@gmail.com');
+    assert.ok(mailtoUrl.startsWith('mailto:marketing@sgsaigroup.com?'), 'Must target marketing@sgsaigroup.com');
     assert.ok(mailtoUrl.includes(encodeURIComponent(sampleForm.name)), 'Subject must contain name');
     assert.ok(mailtoUrl.includes(encodeURIComponent(sampleForm.service)), 'Subject must contain service');
   });

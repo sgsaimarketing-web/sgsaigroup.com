@@ -68,7 +68,7 @@ test('renderCrawlerSemanticHtml includes all core sections, 5 industries, 6 capa
   assert.ok(html.includes('Capability Showcase'));
 
   assert.ok(html.includes('+60 11-3944 0907'));
-  assert.ok(html.includes('sgsaimarketing@gmail.com'));
+  assert.ok(html.includes('marketing@sgsaigroup.com'));
   assert.ok(html.includes('https://wa.me/601139440907'));
 });
 
@@ -145,7 +145,7 @@ test('sanitizePublicUrl allows valid relative paths, https URLs, and safe hashes
   assert.equal(sanitizePublicUrl('/assets/nira-official.webp'), '/assets/nira-official.webp');
   assert.equal(sanitizePublicUrl('https://bhnrghkqxhqpvahuidfd.supabase.co/storage/v1/object/public/a.webp'), 'https://bhnrghkqxhqpvahuidfd.supabase.co/storage/v1/object/public/a.webp');
   assert.equal(sanitizePublicUrl('#our-work', { allowHash: true }), '#our-work');
-  assert.equal(sanitizePublicUrl('mailto:sgsaimarketing@gmail.com', { allowMailtoTel: true }), 'mailto:sgsaimarketing@gmail.com');
+  assert.equal(sanitizePublicUrl('mailto:marketing@sgsaigroup.com', { allowMailtoTel: true }), 'mailto:marketing@sgsaigroup.com');
   assert.equal(sanitizePublicUrl('tel:+601139440907', { allowMailtoTel: true }), 'tel:+601139440907');
 
   assert.equal(sanitizePublicUrl('javascript:alert(1)'), '');
@@ -300,4 +300,16 @@ test('hydrateCrawlerSiteData upgrades untouched pre-Phase-2 defaults and strips 
   assert.equal(customAdmin.hero.supportParagraph, 'Custom admin copy stays preserved.');
   assert.equal(customAdmin.hero.primaryCta.label, 'Book Audit');
   assert.equal(customAdmin.hero.secondaryCta.label, 'View Reels');
+
+  const legacyEmailData = hydrateCrawlerSiteData({
+    config: { email: 'sgsaimarketing@gmail.com' },
+    contact: {
+      details: [
+        { label: 'Email', value: 'sgsaimarketing@gmail.com', href: 'mailto:sgsaimarketing@gmail.com' },
+      ],
+    },
+  });
+  assert.equal(legacyEmailData.config.email, 'marketing@sgsaigroup.com');
+  assert.equal(legacyEmailData.contact.details[0].value, 'marketing@sgsaigroup.com');
+  assert.equal(legacyEmailData.contact.details[0].href, 'mailto:marketing@sgsaigroup.com');
 });

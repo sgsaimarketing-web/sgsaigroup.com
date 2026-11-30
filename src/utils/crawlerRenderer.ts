@@ -116,6 +116,12 @@ export function hydrateCrawlerSiteData(raw: unknown): SiteData {
   const rawSocial = isPlainObject(raw.social) ? raw.social : {};
   const rawAnalytics = isPlainObject(raw.analytics) ? raw.analytics : {};
 
+  const rawEmail = asNonEmptyString(rawConfig.email, SITE_CONFIG.email);
+  const upgradedEmail =
+    rawEmail.toLowerCase() === 'sgsaimarketing@gmail.com'
+      ? SITE_CONFIG.email
+      : rawEmail;
+
   const config = {
     ...DEFAULT_CRAWLER_SITE_DATA.config,
     brandName: asNonEmptyString(rawConfig.brandName, SITE_CONFIG.brandName),
@@ -126,7 +132,7 @@ export function hydrateCrawlerSiteData(raw: unknown): SiteData {
     logoDark: sanitizePublicUrl(rawConfig.logoDark) || SITE_CONFIG.logoDark,
     heroImage: sanitizePublicUrl(rawConfig.heroImage) || SITE_CONFIG.heroImage,
     earthImage: sanitizePublicUrl(rawConfig.earthImage) || SITE_CONFIG.earthImage,
-    email: asNonEmptyString(rawConfig.email, SITE_CONFIG.email),
+    email: upgradedEmail,
     phoneTK: asNonEmptyString(rawConfig.phoneTK, SITE_CONFIG.phoneTK),
     phoneAppointments: asNonEmptyString(rawConfig.phoneAppointments, SITE_CONFIG.phoneAppointments),
     regions: asNonEmptyString(rawConfig.regions, SITE_CONFIG.regions),
@@ -372,12 +378,15 @@ export function hydrateCrawlerSiteData(raw: unknown): SiteData {
           .filter(isPlainObject)
           .map((detail, idx) => {
             const fallbackDetail = CONTACT_CONTENT.details[idx];
+            const rawDetailValue = asNonEmptyString(detail.value, fallbackDetail?.value || '');
             const safeHref = sanitizePublicUrl(detail.href, { allowMailtoTel: true });
+            const isLegacyVal = rawDetailValue.toLowerCase() === 'sgsaimarketing@gmail.com';
+            const isLegacyHref = safeHref.toLowerCase() === 'mailto:sgsaimarketing@gmail.com';
             return {
               label: asNonEmptyString(detail.label, fallbackDetail?.label || ''),
-              value: asNonEmptyString(detail.value, fallbackDetail?.value || ''),
+              value: isLegacyVal ? SITE_CONFIG.email : rawDetailValue,
               subtext: typeof detail.subtext === 'string' ? detail.subtext.trim() : fallbackDetail?.subtext,
-              href: safeHref || undefined,
+              href: (isLegacyHref ? `mailto:${SITE_CONFIG.email}` : safeHref) || undefined,
               type: fallbackDetail?.type || 'text',
             };
           })
@@ -741,7 +750,7 @@ export function buildStructuredDataGraph(data: SiteData): Record<string, unknown
     image: ogImageUrl,
     slogan: data.config.philosophy || 'The New Way of Seeing Business',
     description: seoDescription,
-    email: data.config.email || 'sgsaimarketing@gmail.com',
+    email: data.config.email || 'marketing@sgsaigroup.com',
     telephone: data.config.phoneTK || '+60 11-3944 0907',
     areaServed: ['Malaysia', 'Singapore'],
     contactPoint: [
@@ -749,7 +758,7 @@ export function buildStructuredDataGraph(data: SiteData): Record<string, unknown
         '@type': 'ContactPoint',
         telephone: '+60-11-3944-0907',
         contactType: 'sales',
-        email: data.config.email || 'sgsaimarketing@gmail.com',
+        email: data.config.email || 'marketing@sgsaigroup.com',
         areaServed: ['MY', 'SG'],
         availableLanguage: ['English', 'Malay', 'Chinese'],
       },

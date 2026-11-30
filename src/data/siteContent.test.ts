@@ -17,7 +17,7 @@ test('site config contains verified SGS AI Group contact details and branding', 
   assert.equal(SITE_CONFIG.brandName, 'SGS AI Group');
   assert.equal(SITE_CONFIG.marketingBrandName, 'SGS AI Marketing');
   assert.equal(SITE_CONFIG.philosophy, 'The New Way of Seeing Business');
-  assert.equal(SITE_CONFIG.email, 'sgsaimarketing@gmail.com');
+  assert.equal(SITE_CONFIG.email, 'marketing@sgsaigroup.com');
   assert.equal(SITE_CONFIG.phoneTK, '+60 11-3944 0907');
   assert.equal(SITE_CONFIG.phoneAppointments, '+60 17-270 8575');
   assert.equal(SITE_CONFIG.regions, 'Malaysia · Singapore');
@@ -112,7 +112,7 @@ test('selected work has 4 interactive categories and rich case study dossiers', 
 test('contact section preserves verified direct communication links', () => {
   assert.equal(CONTACT_CONTENT.details[0].value, '+60 11-3944 0907');
   assert.equal(CONTACT_CONTENT.details[1].value, '+60 17-270 8575');
-  assert.equal(CONTACT_CONTENT.details[2].value, 'sgsaimarketing@gmail.com');
+  assert.equal(CONTACT_CONTENT.details[2].value, 'marketing@sgsaigroup.com');
   assert.ok(CONTACT_CONTENT.successMessage && CONTACT_CONTENT.successMessage.length > 20);
 });
 
