@@ -233,7 +233,7 @@ export const Footer: React.FC = () => {
 
           <div className="flex items-center gap-4">
             <span className="text-[11px] text-[#64748B]">
-              Human Thinking. Intelligent Execution.
+              {config.regions}
             </span>
 
             {/* Discreet Admin Lock Button */}

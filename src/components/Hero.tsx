@@ -378,10 +378,8 @@ export const Hero: React.FC<HeroProps> = ({
               device === 'tablet' ? 'max-w-xl' : 'max-w-2xl'
             }`}
           >
-            {/* Index 01 & Eyebrow */}
-            <div className={`animate-rise flex items-center gap-2.5 sm:gap-3 ${motionTimingClass}`}>
-              <span className="font-display text-xs font-bold text-[#2563EB]">01</span>
-              <span className="h-3 w-[2px] bg-[#2563EB]" aria-hidden="true" />
+            {/* Editorial Eyebrow / Agency Slogan */}
+            <div className={`animate-rise ${motionTimingClass}`}>
               <p
                 className={`hero-eyebrow eyebrow text-[#CBD5E1] ${
                   device === 'mobile'
@@ -404,11 +402,7 @@ export const Hero: React.FC<HeroProps> = ({
                 <span
                   key={`${idx}-${line}`}
                   className={`block hero-line ${motionTimingClass} ${
-                    idx === arr.length - 1
-                      ? 'text-[#38BDF8]'
-                      : idx === 1
-                      ? 'text-white/95'
-                      : ''
+                    idx === arr.length - 1 ? 'text-[#E2E8F0]' : 'text-white'
                   }`}
                 >
                   {line}
@@ -432,16 +426,16 @@ export const Hero: React.FC<HeroProps> = ({
 
               <div
                 className={`mt-6 sm:mt-8 flex ${
-                  device === 'mobile' ? 'flex-col items-stretch gap-3' : 'flex-wrap items-center gap-4'
+                  device === 'mobile' ? 'flex-col items-stretch gap-3' : 'flex-wrap items-center gap-3.5'
                 }`}
               >
                 <a
                   href={hero.primaryCta.href || '#our-work'}
                   onClick={() => trackConversionEvent('consultation_cta_click', { placement: 'hero_primary' })}
-                  className="group relative inline-flex items-center justify-center gap-3 rounded-full bg-[#2563EB] px-7 sm:px-8 py-3.5 min-h-[48px] text-xs font-bold uppercase tracking-wider text-white shadow-[0_12px_30px_rgba(37,99,235,0.4)] transition-all duration-300 hover:bg-[#1D4ED8] hover:shadow-[0_16px_36px_rgba(37,99,235,0.55)] hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8] whitespace-nowrap"
+                  className="group relative inline-flex items-center justify-center gap-3 rounded-md bg-[#2563EB] px-6 sm:px-7 py-3.5 min-h-[48px] text-sm font-semibold text-white transition-colors duration-200 hover:bg-[#1D4ED8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8] whitespace-nowrap"
                 >
                   <span>{hero.primaryCta.label}</span>
-                  <ArrowRight className="size-4 shrink-0 transition-transform duration-300 group-hover:translate-x-1" />
+                  <ArrowRight className="size-4 shrink-0 transition-transform duration-200 group-hover:translate-x-1" />
                 </a>
 
                 <button
@@ -450,7 +444,7 @@ export const Hero: React.FC<HeroProps> = ({
                     trackConversionEvent('showreel_play', { placement: 'hero_cta' });
                     onOpenShowreel();
                   }}
-                  className="group inline-flex items-center justify-center gap-2.5 rounded-full border border-white/20 bg-white/[0.04] px-5 py-3 min-h-[46px] text-xs font-medium uppercase tracking-wider text-white/90 backdrop-blur-md transition-all duration-300 hover:border-white/50 hover:bg-white/[0.12] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] cursor-pointer whitespace-nowrap"
+                  className="group inline-flex items-center justify-center gap-2.5 rounded-md border border-white/25 bg-[#101318]/60 px-5 py-3 min-h-[48px] text-sm font-medium text-white/90 backdrop-blur-md transition-colors duration-200 hover:border-white/55 hover:bg-white/[0.1] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] cursor-pointer whitespace-nowrap"
                 >
                   <span className="flex size-5 items-center justify-center rounded-full bg-white/15 group-hover:bg-[#2563EB] transition-colors shrink-0">
                     <Play className="size-2.5 fill-white text-white ml-0.5" />
@@ -470,7 +464,7 @@ export const Hero: React.FC<HeroProps> = ({
             } flex border-t border-white/[0.1]`}
           >
             <div className="flex items-center gap-2.5 text-[10px] sm:text-xs uppercase tracking-[0.14em] sm:tracking-[0.16em] text-[#CBD5E1]">
-              <span>{config.positioning || 'Creative Intelligence × AI Engineering'}</span>
+              <span>{config.philosophy || 'The New Way of Seeing Business'}</span>
             </div>
 
             <div className="flex items-center gap-5">

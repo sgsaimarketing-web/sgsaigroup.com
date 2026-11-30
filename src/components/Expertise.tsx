@@ -70,15 +70,6 @@ const ICON_CATEGORY_MAP: Record<string, string> = {
   monitor: 'corporate-solutions',
 };
 
-const CAPABILITY_BADGE_MAP: Record<string, string> = {
-  '01': 'Core Pillar · Strategy',
-  '02': 'Organic & Paid Growth',
-  '03': 'AI Video & Commercial',
-  '04': 'Custom AI Apps',
-  '05': 'Workflow Automation',
-  '06': 'Web Platforms',
-};
-
 export const Expertise: React.FC<ExpertiseProps> = ({
   onExploreCategory,
   onScopeObjective,
@@ -117,16 +108,10 @@ export const Expertise: React.FC<ExpertiseProps> = ({
           >
             {/* Left Column: Heading */}
             <div className={device === 'laptop' ? 'col-span-5 sticky top-28' : ''}>
-              <div className="flex items-center gap-3 text-[#94A3B8]">
-                <span className="font-display text-xs font-bold text-[#2563EB]">
-                  {expertise.num}
-                </span>
-                <span className="h-3 w-[2px] bg-[#2563EB]" aria-hidden="true" />
-                <span className="eyebrow tracking-[0.2em]">{expertise.eyebrow}</span>
-              </div>
+              <p className="eyebrow tracking-[0.2em] text-[#94A3B8]">{expertise.eyebrow}</p>
 
               <h2
-                className={`mt-6 sm:mt-8 font-display ${
+                className={`mt-5 sm:mt-6 font-display ${
                   device === 'mobile'
                     ? 'text-3xl leading-[1.05]'
                     : device === 'tablet'
@@ -140,15 +125,13 @@ export const Expertise: React.FC<ExpertiseProps> = ({
               </h2>
             </div>
 
-            {/* Right Column: Capabilities in a Device-Adaptive Bento Grid */}
+            {/* Right Column: Capabilities in a Clean Bento Grid */}
             <div className={gridColsClass}>
               {expertise.capabilities.map((item, idx) => {
                 const Icon = iconMap[item.iconName] || Lightbulb;
                 const isMarquee = idx === 0 || idx === 3;
-                const isHighlighted = idx === 0 || idx === 2 || idx === 3 || idx === 4;
                 const spanMarquee =
                   isMarquee && (device === 'laptop' || (device === 'tablet' && layout.columnsTablet === 2));
-                const badgeLabel = CAPABILITY_BADGE_MAP[item.num];
                 const routing = CAPABILITY_ROUTING[item.title] || {
                   categoryId:
                     ICON_CATEGORY_MAP[item.iconName] ||
@@ -161,10 +144,8 @@ export const Expertise: React.FC<ExpertiseProps> = ({
                     key={item.num || idx}
                     className={`group relative ${
                       device === 'mobile' ? 'p-5' : spanMarquee ? 'p-7' : 'p-6 sm:p-7'
-                    } rounded-md border ${
-                      isHighlighted ? 'border-[#2563EB]/25' : 'border-white/[0.08]'
-                    } bg-[#151922]/75 hover:border-[#2563EB]/55 hover:bg-[#151922] transition-all duration-300 hover:shadow-[0_0_24px_rgba(37,99,235,0.14)] hover:-translate-y-0.5 flex flex-col justify-between ${
-                      spanMarquee ? 'col-span-2 bg-gradient-to-br from-[#151922] to-[#12161E]' : ''
+                    } rounded-md border border-white/[0.08] bg-[#151922]/75 hover:border-white/25 hover:bg-[#151922] transition-colors duration-200 flex flex-col justify-between ${
+                      spanMarquee ? 'col-span-2 bg-[#151922]' : ''
                     }`}
                   >
                     <button
@@ -172,29 +153,13 @@ export const Expertise: React.FC<ExpertiseProps> = ({
                       onClick={() => onExploreCategory?.(routing.categoryId)}
                       className="text-left w-full cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#2563EB] rounded-sm"
                     >
-                      <div className="flex items-center justify-between pb-3.5 sm:pb-4 border-b border-white/[0.06] gap-2">
-                        <div className="flex items-center gap-3 min-w-0">
-                          <span className="flex size-10 items-center justify-center rounded-lg bg-[#2563EB]/10 border border-[#2563EB]/25 group-hover:bg-[#2563EB]/20 transition-colors shrink-0">
-                            <Icon className="size-5 text-[#38BDF8] transition-transform duration-300 group-hover:scale-110" />
-                          </span>
-                          {badgeLabel && (
-                            <span
-                              className={`text-[10px] font-mono tracking-wider uppercase px-2 py-0.5 rounded border truncate ${
-                                isHighlighted
-                                  ? 'text-[#38BDF8] bg-[#2563EB]/15 border-[#2563EB]/30'
-                                  : 'text-[#94A3B8] bg-white/[0.04] border-white/10'
-                              }`}
-                            >
-                              {badgeLabel}
-                            </span>
-                          )}
-                        </div>
-                        <span className="font-mono text-xs font-bold text-[#2563EB] tabular-nums shrink-0">
-                          {item.num}
+                      <div className="pb-3.5 sm:pb-4 border-b border-white/[0.06]">
+                        <span className="inline-flex size-10 items-center justify-center rounded-md bg-white/[0.04] border border-white/10 group-hover:border-[#2563EB]/40 group-hover:bg-[#2563EB]/10 transition-colors shrink-0">
+                          <Icon className="size-5 text-white/90 group-hover:text-[#60A5FA] transition-colors duration-200" />
                         </span>
                       </div>
 
-                      <h3 className={`mt-4 font-display ${device === 'mobile' ? 'text-lg' : 'text-lg sm:text-xl'} font-bold text-white transition-colors group-hover:text-[#38BDF8]`}>
+                      <h3 className={`mt-4 font-display ${device === 'mobile' ? 'text-lg' : 'text-lg sm:text-xl'} font-bold text-white transition-colors group-hover:text-[#93C5FD]`}>
                         {item.title}
                       </h3>
 
@@ -203,20 +168,20 @@ export const Expertise: React.FC<ExpertiseProps> = ({
                       </p>
                     </button>
 
-                    <div className="mt-4 sm:mt-5 pt-3 border-t border-white/[0.04] flex items-center justify-between gap-3">
+                    <div className="mt-4 sm:mt-5 pt-3 border-t border-white/[0.05] flex items-center justify-between gap-3">
                       <button
                         type="button"
                         onClick={() => onExploreCategory?.(routing.categoryId)}
-                        className="text-[11px] font-mono text-[#94A3B8] hover:text-white transition-colors cursor-pointer py-1"
+                        className="text-xs font-medium text-[#94A3B8] hover:text-white transition-colors cursor-pointer py-1"
                       >
                         View Work →
                       </button>
                       <button
                         type="button"
                         onClick={() => onScopeObjective?.(routing.objective)}
-                        className="text-[#38BDF8] hover:text-white text-xs font-semibold transition-colors cursor-pointer py-1"
+                        className="text-[#93C5FD] hover:text-white text-xs font-semibold transition-colors cursor-pointer py-1"
                       >
-                        Scope Project →
+                        Start a Project →
                       </button>
                     </div>
                   </div>

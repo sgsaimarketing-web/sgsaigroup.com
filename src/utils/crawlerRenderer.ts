@@ -434,7 +434,6 @@ export function renderCrawlerSemanticHtml(data: SiteData): string {
       return `<article class="rounded-2xl border border-slate-200 bg-white overflow-hidden">
             ${imgUrl ? `<img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(item.imageAlt || item.title)}" class="w-full h-48 object-cover" loading="lazy" />` : ''}
             <div class="p-6">
-              <p class="text-xs font-semibold tracking-widest text-blue-600 uppercase mb-1">${escapeHtml(item.num)}</p>
               <h3 class="text-lg font-bold text-slate-900 mb-2">${escapeHtml(item.title)}</h3>
               <p class="text-slate-600 text-sm leading-relaxed">${escapeHtml(item.description)}</p>
             </div>
@@ -445,7 +444,6 @@ export function renderCrawlerSemanticHtml(data: SiteData): string {
   const capabilitiesHtml = data.expertise.capabilities
     .map(
       (cap) => `<article class="rounded-2xl border border-white/10 bg-white/5 p-6">
-            <p class="text-xs font-semibold tracking-widest text-sky-400 uppercase mb-2">${escapeHtml(cap.num)}</p>
             <h3 class="text-lg font-bold text-white mb-2">${escapeHtml(cap.title)}</h3>
             <p class="text-slate-300 text-sm leading-relaxed">${escapeHtml(cap.description)}</p>
           </article>`
@@ -471,8 +469,6 @@ export function renderCrawlerSemanticHtml(data: SiteData): string {
         .join(' ');
       return `<article id="case-${escapeHtml(cs.id)}" class="rounded-2xl border border-slate-200 bg-white p-6 md:p-8 shadow-sm">
             <div class="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wider text-blue-600 mb-2">
-              <span>${escapeHtml(cs.index)}</span>
-              <span>·</span>
               <span>${escapeHtml(cs.categoryLabel)}</span>
               ${cs.sector ? `<span>·</span><span>${escapeHtml(cs.sector)}</span>` : ''}
             </div>
@@ -526,7 +522,7 @@ export function renderCrawlerSemanticHtml(data: SiteData): string {
         <section id="hero" class="relative overflow-hidden bg-[#0F1218] px-6 py-20 md:py-28">
           <div class="mx-auto max-w-7xl grid lg:grid-cols-12 gap-10 items-center">
             <div class="lg:col-span-7">
-              <p class="text-xs font-semibold uppercase tracking-[0.2em] text-sky-400 mb-4">01 | ${escapeHtml(data.hero.eyebrow)}</p>
+              <p class="text-xs font-semibold uppercase tracking-[0.2em] text-sky-400 mb-4">${escapeHtml(data.hero.eyebrow)}</p>
               <h1 class="text-4xl md:text-6xl font-extrabold tracking-tight text-white leading-[1.06] mb-6">${safeHeroLines}</h1>
               <p class="text-lg text-slate-300 max-w-2xl mb-8 leading-relaxed">${escapeHtml(data.hero.supportParagraph)}</p>
               <div class="flex flex-wrap gap-4 mb-8">
@@ -546,11 +542,11 @@ export function renderCrawlerSemanticHtml(data: SiteData): string {
 
         <section id="about" class="bg-slate-50 text-slate-900 px-6 py-20">
           <div class="mx-auto max-w-7xl">
-            <p class="text-xs font-semibold uppercase tracking-[0.2em] text-blue-600 mb-3">${escapeHtml(data.whoWeAre.num)} · ${escapeHtml(data.whoWeAre.eyebrow)}</p>
+            <p class="text-xs font-semibold uppercase tracking-[0.2em] text-blue-600 mb-3">${escapeHtml(data.whoWeAre.eyebrow)}</p>
             <h2 class="text-3xl md:text-5xl font-extrabold tracking-tight mb-4">${escapeHtml(data.whoWeAre.headlineMain)} <span class="text-blue-600">${escapeHtml(data.whoWeAre.headlineAccent)}</span></h2>
             <p class="text-lg text-slate-600 max-w-3xl mb-3 leading-relaxed">${escapeHtml(data.whoWeAre.description)}</p>
             <p class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 mb-2">${escapeHtml(data.whoWeAre.baseline)}</p>
-            <p class="text-xs text-slate-600 mb-10">Strategy-led. Human-led. AI-powered. · Operating Brand: ${escapeHtml(data.config.marketingBrandName)} (${escapeHtml(data.config.brandName)})</p>
+            <p class="text-xs text-slate-600 mb-10">${escapeHtml(data.config.philosophy || 'The New Way of Seeing Business')} · Operating Brand: ${escapeHtml(data.config.marketingBrandName)} (${escapeHtml(data.config.brandName)})</p>
             <div class="grid md:grid-cols-3 gap-6">
           ${whoCardsHtml}
             </div>
@@ -559,7 +555,7 @@ export function renderCrawlerSemanticHtml(data: SiteData): string {
 
         <section id="industries" class="bg-white text-slate-900 px-6 py-20 border-t border-slate-200">
           <div class="mx-auto max-w-7xl">
-            <p class="text-xs font-semibold uppercase tracking-[0.2em] text-blue-600 mb-3">${escapeHtml(data.industries.num)} · ${escapeHtml(data.industries.eyebrow)}</p>
+            <p class="text-xs font-semibold uppercase tracking-[0.2em] text-blue-600 mb-3">${escapeHtml(data.industries.eyebrow)}</p>
             <h2 class="text-3xl md:text-5xl font-extrabold tracking-tight mb-4">${escapeHtml(data.industries.headlineMain)} <span class="text-blue-600">${escapeHtml(data.industries.headlineAccent)}</span></h2>
             <p class="text-lg text-slate-600 max-w-3xl mb-10 leading-relaxed">${escapeHtml(data.industries.description)}</p>
             <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -570,7 +566,7 @@ export function renderCrawlerSemanticHtml(data: SiteData): string {
 
         <section id="expertise" class="bg-[#0F1218] text-white px-6 py-20">
           <div class="mx-auto max-w-7xl">
-            <p class="text-xs font-semibold uppercase tracking-[0.2em] text-sky-400 mb-3">${escapeHtml(data.expertise.num)} · ${escapeHtml(data.expertise.eyebrow)}</p>
+            <p class="text-xs font-semibold uppercase tracking-[0.2em] text-sky-400 mb-3">${escapeHtml(data.expertise.eyebrow)}</p>
             <h2 class="text-3xl md:text-5xl font-extrabold tracking-tight mb-10">${escapeHtml(data.expertise.headlineLines.join(' '))}</h2>
             <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
           ${capabilitiesHtml}
@@ -580,7 +576,7 @@ export function renderCrawlerSemanticHtml(data: SiteData): string {
 
         <section id="our-work" class="bg-slate-50 text-slate-900 px-6 py-20">
           <div class="mx-auto max-w-7xl">
-            <p class="text-xs font-semibold uppercase tracking-[0.2em] text-blue-600 mb-3">05 · SELECTED WORK</p>
+            <p class="text-xs font-semibold uppercase tracking-[0.2em] text-blue-600 mb-3">SELECTED WORK</p>
             <h2 class="text-3xl md:text-5xl font-extrabold tracking-tight mb-6">Selected Case Studies &amp; Production Portfolio</h2>
             <div class="flex flex-wrap gap-2 mb-10">
           ${categoriesHtml}
@@ -594,7 +590,7 @@ export function renderCrawlerSemanticHtml(data: SiteData): string {
         <section id="contact" class="bg-[#0F1218] text-white px-6 py-20">
           <div class="mx-auto max-w-7xl grid lg:grid-cols-12 gap-10">
             <div class="lg:col-span-6">
-              <p class="text-xs font-semibold uppercase tracking-[0.2em] text-sky-400 mb-3">${escapeHtml(data.contact.num)} · ${escapeHtml(data.contact.eyebrow)}</p>
+              <p class="text-xs font-semibold uppercase tracking-[0.2em] text-sky-400 mb-3">${escapeHtml(data.contact.eyebrow)}</p>
               <h2 class="text-3xl md:text-5xl font-extrabold tracking-tight mb-4">${escapeHtml(data.contact.headline)}</h2>
               <p class="text-slate-300 mb-8 leading-relaxed">${escapeHtml(data.contact.intro)}</p>
               <div class="grid sm:grid-cols-2 gap-4">
@@ -669,7 +665,7 @@ export function buildStructuredDataGraph(data: SiteData): Record<string, unknown
       caption: `${data.config.brandName} · ${data.config.marketingBrandName} Official Logo`,
     },
     image: ogImageUrl,
-    slogan: 'Strategy-led. Human-led. AI-powered.',
+    slogan: data.config.philosophy || 'The New Way of Seeing Business',
     description: seoDescription,
     email: data.config.email || 'sgsaimarketing@gmail.com',
     telephone: data.config.phoneTK || '+60 11-3944 0907',
@@ -895,7 +891,7 @@ export function renderLlmsMarkdown(data: SiteData): string {
   lines.push(`# ${data.config.brandName} (${data.config.marketingBrandName})`);
   lines.push('');
   lines.push(
-    `> Strategy-led. Human-led. AI-powered. ${SEO_META_DESCRIPTION}`
+    `> ${data.config.philosophy || 'The New Way of Seeing Business'}. ${SEO_META_DESCRIPTION}`
   );
   lines.push('');
   lines.push(`- Official Website: ${CANONICAL_ORIGIN}/`);
@@ -925,13 +921,13 @@ export function renderLlmsMarkdown(data: SiteData): string {
   lines.push(data.industries.description);
   lines.push('');
   for (const item of data.industries.items) {
-    lines.push(`- **${item.num}. ${item.title}**: ${item.description}`);
+    lines.push(`- **${item.title}**: ${item.description}`);
   }
   lines.push('');
 
   lines.push(`## ${data.expertise.eyebrow}`);
   for (const cap of data.expertise.capabilities) {
-    lines.push(`- **${cap.num}. ${cap.title}**: ${cap.description}`);
+    lines.push(`- **${cap.title}**: ${cap.description}`);
   }
   lines.push('');
 

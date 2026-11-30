@@ -422,7 +422,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
               onClick={() => setIsFullscreen(!isFullscreen)}
               title={isFullscreen ? 'Exit Fullscreen (F)' : 'Fullscreen View (F)'}
               aria-label={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen View'}
-              className="flex size-10 sm:size-8 items-center justify-center rounded-full text-[#94A3B8] hover:bg-white/10 hover:text-white transition cursor-pointer"
+              className="flex size-10 sm:size-8 items-center justify-center rounded-md text-[#94A3B8] hover:bg-white/10 hover:text-white transition cursor-pointer"
             >
               {isFullscreen ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
             </button>
@@ -430,7 +430,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
               type="button"
               onClick={onClose}
               aria-label="Close project modal (Esc)"
-              className="flex size-10 sm:size-8 items-center justify-center rounded-full text-[#94A3B8] hover:bg-white/10 hover:text-white transition cursor-pointer"
+              className="flex size-10 sm:size-8 items-center justify-center rounded-md text-[#94A3B8] hover:bg-white/10 hover:text-white transition cursor-pointer"
             >
               <X className="size-5" />
             </button>
@@ -694,17 +694,11 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
             <div>
               {/* Category & Pagination Counter */}
               <div className="flex items-center justify-between text-xs uppercase tracking-widest text-[#94A3B8]">
-                <span className="font-semibold text-[#2563EB]">
+                <span className="font-semibold text-[#93C5FD]">
                   {project.categoryLabel} / {project.sector}
                 </span>
-                <span className="font-mono text-white/60">
-                  {currentProjectIdx + 1 < 10
-                    ? `0${currentProjectIdx + 1}`
-                    : currentProjectIdx + 1}{' '}
-                  /{' '}
-                  {currentCategoryProjects.length < 10
-                    ? `0${currentCategoryProjects.length}`
-                    : currentCategoryProjects.length}
+                <span className="text-white/60 tabular-nums">
+                  {currentProjectIdx + 1} / {currentCategoryProjects.length}
                 </span>
               </div>
 
@@ -763,7 +757,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                 {project.tags.map((tag) => (
                   <span
                     key={tag}
-                    className="rounded-full bg-white/5 px-2.5 py-1 text-[10px] font-medium text-white/70 border border-white/5"
+                    className="rounded-md bg-white/5 px-2.5 py-1 text-[10px] font-medium text-white/75 border border-white/10"
                   >
                     {tag}
                   </span>
@@ -783,7 +777,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                 <button
                   type="button"
                   onClick={handleNextProject}
-                  className="flex items-center gap-2 rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] px-5 py-2.5 min-h-[42px] text-xs font-bold text-white transition-all shadow-lg shadow-[#2563EB]/25 cursor-pointer"
+                  className="flex items-center gap-2 rounded-md bg-white hover:bg-slate-200 px-5 py-2.5 min-h-[42px] text-xs font-bold text-[#0F1218] transition-colors cursor-pointer"
                 >
                   <span>Next Project</span>
                   <ArrowRight className="size-3.5" />

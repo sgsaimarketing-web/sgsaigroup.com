@@ -153,12 +153,12 @@ export const Header: React.FC = () => {
             <a
               href="#contact"
               onClick={() => trackConversionEvent('consultation_cta_click', { placement: 'header' })}
-              className={`group relative inline-flex items-center justify-center gap-2 rounded-full bg-[#2563EB] ${
-                device === 'tablet' ? 'px-4 py-2 text-[11px]' : 'px-5 py-2.5 text-xs'
-              } font-bold uppercase tracking-wider text-white shadow-lg shadow-[#2563EB]/25 transition-all duration-300 hover:bg-[#1D4ED8] hover:shadow-[0_0_24px_rgba(37,99,235,0.4)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] whitespace-nowrap`}
+              className={`group relative inline-flex items-center justify-center gap-2 rounded-md bg-[#2563EB] ${
+                device === 'tablet' ? 'px-4 py-2 text-xs' : 'px-5 py-2.5 text-[13px]'
+              } font-semibold tracking-wide text-white transition-colors duration-200 hover:bg-[#1D4ED8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] whitespace-nowrap`}
             >
               <span>Let's Talk</span>
-              <ArrowRight className="size-3.5 transition-transform duration-300 group-hover:translate-x-1" />
+              <ArrowRight className="size-3.5 transition-transform duration-200 group-hover:translate-x-1" />
             </a>
           </div>
         )}
@@ -183,11 +183,11 @@ export const Header: React.FC = () => {
       {device === 'mobile' && mobileMenuOpen && (
         <div className="border-b border-white/10 bg-[#101318]/98 px-5 pt-2 pb-8 backdrop-blur-xl animate-in fade-in slide-in-from-top-2 duration-200">
           <div className="pb-4 border-b border-white/10 mb-4">
-            <p className="font-display font-bold text-xs uppercase tracking-wider text-[#2563EB]">
+            <p className="font-display font-bold text-xs uppercase tracking-wider text-white">
               SGS AI Group · SGS AI Marketing
             </p>
             <p className="text-sm text-[#94A3B8] mt-1 font-normal">
-              Strategy-led. Human-led. AI-powered.
+              {config.philosophy || 'The New Way of Seeing Business'}
             </p>
           </div>
           <nav className="flex flex-col space-y-1" aria-label="Mobile Navigation">
@@ -200,11 +200,11 @@ export const Header: React.FC = () => {
                   href={item.href}
                   onClick={handleNavClick}
                   className={`text-base font-medium py-3 px-3 rounded-lg transition-colors flex items-center justify-between min-h-[48px] ${
-                    isActive ? 'text-[#2563EB] bg-white/[0.04]' : 'text-[#94A3B8] hover:text-white hover:bg-white/[0.02]'
+                    isActive ? 'text-white bg-white/[0.06]' : 'text-[#94A3B8] hover:text-white hover:bg-white/[0.02]'
                   }`}
                 >
                   <span>{item.label}</span>
-                  {isActive && <span className="size-2 rounded-full bg-[#2563EB]" />}
+                  {isActive && <span className="size-1.5 rounded-full bg-[#2563EB]" />}
                 </a>
               );
             })}
@@ -215,7 +215,7 @@ export const Header: React.FC = () => {
                   trackConversionEvent('consultation_cta_click', { placement: 'mobile_header' });
                   handleNavClick();
                 }}
-                className="flex w-full items-center justify-center gap-2 rounded-full bg-[#2563EB] px-5 py-3.5 min-h-[46px] text-xs font-bold uppercase tracking-wider text-white hover:bg-[#1D4ED8] transition-colors shadow-lg shadow-[#2563EB]/25"
+                className="flex w-full items-center justify-center gap-2 rounded-md bg-[#2563EB] px-5 py-3.5 min-h-[46px] text-sm font-semibold text-white hover:bg-[#1D4ED8] transition-colors"
               >
                 <span>Let's Talk</span>
                 <ArrowRight className="size-4" />

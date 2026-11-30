@@ -259,7 +259,7 @@ export const ANALYTICS_CONFIG: AnalyticsConfig = {
 export const SITE_CONFIG: SiteConfig = {
   "brandName": "SGS AI Group",
   "marketingBrandName": "SGS AI Marketing",
-  "philosophy": "Human Thinking. Intelligent Execution.",
+  "philosophy": "The New Way of Seeing Business",
   "positioning": "Creative Intelligence × AI Engineering",
   "logoWhite": "/assets/sgs-logo-white.png",
   "logoDark": "/assets/sgs-logo.png",
@@ -296,7 +296,7 @@ export const NAV_LINKS: NavItem[] = [
 ];
 
 export const HERO_CONTENT: HeroContent = {
-  "eyebrow": "HUMAN THINKING. INTELLIGENT EXECUTION.",
+  "eyebrow": "THE NEW WAY OF SEEING BUSINESS",
   "headlineLines": [
     "WE BUILD WHAT",
     "MOVES BUSINESS",
@@ -347,7 +347,7 @@ export const WHO_WE_ARE_CONTENT: WhoWeAreContent = {
   "headlineMain": "Creative by instinct.",
   "headlineAccent": "Intelligent by design.",
   "description": "SGS AI Group is a creative intelligence and AI engineering company. Through SGS AI Marketing, our Malaysia and Singapore operating brand, we deliver strategy-led, human-led, AI-powered solutions uniting brand strategy, commercial production, digital marketing, and business automation.",
-  "baseline": "— 01 CREATE. 02 CONNECT. 03 ENGINEER.",
+  "baseline": "CREATE · CONNECT · ENGINEER",
   "cards": [
     {
       "title": "CREATE",

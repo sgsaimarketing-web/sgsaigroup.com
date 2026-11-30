@@ -16,7 +16,7 @@ import { isImageAssetUrl, isVideoAssetUrl } from '../utils/responsiveMedia.ts';
 test('site config contains verified SGS AI Group contact details and branding', () => {
   assert.equal(SITE_CONFIG.brandName, 'SGS AI Group');
   assert.equal(SITE_CONFIG.marketingBrandName, 'SGS AI Marketing');
-  assert.equal(SITE_CONFIG.philosophy, 'Human Thinking. Intelligent Execution.');
+  assert.equal(SITE_CONFIG.philosophy, 'The New Way of Seeing Business');
   assert.equal(SITE_CONFIG.email, 'sgsaimarketing@gmail.com');
   assert.equal(SITE_CONFIG.phoneTK, '+60 11-3944 0907');
   assert.equal(SITE_CONFIG.phoneAppointments, '+60 17-270 8575');
@@ -29,7 +29,7 @@ test('navigation contains exactly the 5 links from the approved mockup', () => {
 });
 
 test('hero content matches approved master mockup', () => {
-  assert.equal(HERO_CONTENT.eyebrow, 'HUMAN THINKING. INTELLIGENT EXECUTION.');
+  assert.equal(HERO_CONTENT.eyebrow, 'THE NEW WAY OF SEEING BUSINESS');
   assert.deepEqual(HERO_CONTENT.headlineLines, ['WE BUILD WHAT', 'MOVES BUSINESS', 'FORWARD.']);
   assert.equal(HERO_CONTENT.primaryCta.label, 'Explore Our Work');
   assert.equal(HERO_CONTENT.secondaryCta.label, 'Watch Showreel');
@@ -37,6 +37,7 @@ test('hero content matches approved master mockup', () => {
 });
 
 test('who we are contains 3 core discipline cards (Create, Connect, Engineer)', () => {
+  assert.equal(WHO_WE_ARE_CONTENT.baseline, 'CREATE · CONNECT · ENGINEER');
   assert.equal(WHO_WE_ARE_CONTENT.cards.length, 3);
   assert.equal(WHO_WE_ARE_CONTENT.cards[0].title, 'CREATE');
   assert.equal(WHO_WE_ARE_CONTENT.cards[1].title, 'CONNECT');

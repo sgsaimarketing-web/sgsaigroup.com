@@ -157,13 +157,7 @@ export const Contact: React.FC<ContactProps> = ({ preselectedObjective }) => {
           {/* Left Column: Verified Directory & Executive Channel */}
           <div className={`${device === 'laptop' ? 'col-span-5' : ''} flex flex-col justify-between`}>
             <div>
-              <div className="flex items-center gap-3 text-[#64748B]">
-                <span className="font-display text-xs font-bold text-[#2563EB]">
-                  {contact.num}
-                </span>
-                <span className="h-3 w-[2px] bg-[#2563EB]" aria-hidden="true" />
-                <span className="eyebrow tracking-[0.2em]">{contact.eyebrow}</span>
-              </div>
+              <p className="eyebrow tracking-[0.2em] text-[#64748B]">{contact.eyebrow}</p>
 
               <h2
                 className={`mt-6 sm:mt-8 font-display ${
@@ -236,15 +230,12 @@ export const Contact: React.FC<ContactProps> = ({ preselectedObjective }) => {
             >
               {/* Header */}
               <div className="flex items-center justify-between pb-5 sm:pb-6 border-b border-black/[0.08]">
-                <div className="flex items-center gap-2.5">
-                  <span className="size-2 rounded-full bg-[#2563EB]" aria-hidden="true" />
-                  <h3 className={`font-display ${device === 'mobile' ? 'text-xl' : 'text-2xl'} font-extrabold text-[#101318]`}>
-                    {contact.cardTitle}
-                  </h3>
-                </div>
+                <h3 className={`font-display ${device === 'mobile' ? 'text-xl' : 'text-2xl'} font-extrabold text-[#101318]`}>
+                  {contact.cardTitle}
+                </h3>
                 {device !== 'mobile' && (
-                  <span className="text-[10px] uppercase tracking-widest text-[#64748B] font-medium">
-                    Direct Channels
+                  <span className="text-[11px] uppercase tracking-widest text-[#64748B] font-medium">
+                    Direct Enquiry
                   </span>
                 )}
               </div>
@@ -267,7 +258,7 @@ export const Contact: React.FC<ContactProps> = ({ preselectedObjective }) => {
                       service_category: formData.service,
                     })
                   }
-                  className="inline-flex items-center justify-center gap-2 rounded-full bg-[#16A34A] hover:bg-[#15803D] px-4 py-2.5 min-h-[44px] text-xs font-bold uppercase tracking-wider text-white shadow-sm transition-all"
+                  className="inline-flex items-center justify-center gap-2 rounded-md bg-[#16A34A] hover:bg-[#15803D] px-4 py-2.5 min-h-[44px] text-xs font-semibold text-white transition-colors"
                 >
                   <MessageSquare className="size-3.5 shrink-0" />
                   <span>WhatsApp Enquiry</span>
@@ -282,20 +273,20 @@ export const Contact: React.FC<ContactProps> = ({ preselectedObjective }) => {
                       service_category: formData.service,
                     })
                   }
-                  className="inline-flex items-center justify-center gap-2 rounded-full border border-black/15 bg-[#F8FAFC] hover:border-[#2563EB] hover:text-[#2563EB] px-4 py-2.5 min-h-[44px] text-xs font-bold uppercase tracking-wider text-[#101318] transition-all"
+                  className="inline-flex items-center justify-center gap-2 rounded-md border border-black/15 bg-[#F8FAFC] hover:border-[#2563EB] hover:text-[#2563EB] px-4 py-2.5 min-h-[44px] text-xs font-semibold text-[#101318] transition-colors"
                 >
                   <Mail className="size-3.5 shrink-0" />
-                  <span>Direct Email</span>
+                  <span>Email Directly</span>
                 </a>
               </div>
 
               {submitted ? (
-                <div className="mt-6 sm:mt-8 p-5 sm:p-8 rounded-sm bg-[#F0FDF4] border border-emerald-300 text-emerald-950 animate-in fade-in space-y-5">
+                <div className="mt-6 sm:mt-8 p-5 sm:p-8 rounded-md bg-[#F0FDF4] border border-emerald-300 text-emerald-950 animate-in fade-in space-y-5">
                   <div className="flex items-start gap-3.5">
                     <CheckCircle2 className="size-7 text-emerald-600 shrink-0 mt-0.5" />
                     <div>
                       <h4 className="font-display font-extrabold text-lg text-emerald-950">
-                        Project Brief Prepared
+                        Brief Ready to Send
                       </h4>
                       <p className="mt-1 text-xs leading-relaxed text-emerald-800">
                         Thank you, <strong className="font-semibold text-emerald-950">{formData.name}</strong>.{' '}
@@ -317,7 +308,7 @@ export const Contact: React.FC<ContactProps> = ({ preselectedObjective }) => {
                           service_category: formData.service,
                         })
                       }
-                      className="w-full flex items-center justify-center gap-2 rounded-full bg-[#16A34A] hover:bg-[#15803D] px-5 py-3 min-h-[46px] text-xs font-bold uppercase tracking-wider text-white shadow-md transition-all cursor-pointer"
+                      className="w-full flex items-center justify-center gap-2 rounded-md bg-[#16A34A] hover:bg-[#15803D] px-5 py-3 min-h-[46px] text-xs font-semibold text-white transition-colors cursor-pointer"
                     >
                       <MessageSquare className="size-4" />
                       <span>Open WhatsApp Chat ({WHATSAPP_DISPLAY})</span>
@@ -332,7 +323,7 @@ export const Contact: React.FC<ContactProps> = ({ preselectedObjective }) => {
                           service_category: formData.service,
                         })
                       }
-                      className="w-full flex items-center justify-center gap-2 rounded-full bg-white hover:bg-emerald-50 border border-emerald-300 px-5 py-3 min-h-[46px] text-xs font-bold uppercase tracking-wider text-emerald-900 shadow-sm transition-all cursor-pointer"
+                      className="w-full flex items-center justify-center gap-2 rounded-md bg-white hover:bg-emerald-50 border border-emerald-300 px-5 py-3 min-h-[46px] text-xs font-semibold text-emerald-900 transition-colors cursor-pointer"
                     >
                       <Mail className="size-4 text-emerald-700" />
                       <span>Send Direct Email ({TARGET_EMAIL})</span>
@@ -341,10 +332,10 @@ export const Contact: React.FC<ContactProps> = ({ preselectedObjective }) => {
                     <button
                       type="button"
                       onClick={handleCopyBrief}
-                      className="w-full flex items-center justify-center gap-2 rounded-full bg-black/5 hover:bg-black/10 px-4 py-2.5 min-h-[44px] text-xs font-medium text-emerald-900 transition-colors cursor-pointer"
+                      className="w-full flex items-center justify-center gap-2 rounded-md bg-black/5 hover:bg-black/10 px-4 py-2.5 min-h-[44px] text-xs font-medium text-emerald-900 transition-colors cursor-pointer"
                     >
                       {copied ? <Check className="size-3.5 text-emerald-700" /> : <Copy className="size-3.5" />}
-                      <span>{copied ? 'Brief Copied to Clipboard!' : 'Copy Formatted Brief Text'}</span>
+                      <span>{copied ? 'Brief Copied to Clipboard' : 'Copy Formatted Brief Text'}</span>
                     </button>
                   </div>
 
@@ -364,7 +355,7 @@ export const Contact: React.FC<ContactProps> = ({ preselectedObjective }) => {
               ) : (
                 <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4">
                   <div>
-                    <label htmlFor="name" className="block text-xs font-bold uppercase tracking-wider text-[#101318]">
+                    <label htmlFor="name" className="block text-xs font-semibold text-[#101318]">
                       Your Name *
                     </label>
                     <input
@@ -377,8 +368,8 @@ export const Contact: React.FC<ContactProps> = ({ preselectedObjective }) => {
                         setFormData({ ...formData, name: e.target.value });
                         if (nameError) setNameError(null);
                       }}
-                      placeholder="e.g. Sarah Tan"
-                      className={`mt-1.5 w-full rounded-sm border px-4 py-3 min-h-[46px] text-base sm:text-sm text-[#101318] placeholder-[#94A3B8] focus:bg-white focus:outline-none focus:ring-1 ${
+                      placeholder="Your name or company"
+                      className={`mt-1.5 w-full rounded-md border px-4 py-3 min-h-[46px] text-base sm:text-sm text-[#101318] placeholder-[#94A3B8] focus:bg-white focus:outline-none focus:ring-1 ${
                         nameError
                           ? 'border-red-500 bg-red-50/30 focus:border-red-500 focus:ring-red-500'
                           : 'border-black/[0.12] bg-[#F8FAFC] focus:border-[#2563EB] focus:ring-[#2563EB]'
@@ -392,8 +383,8 @@ export const Contact: React.FC<ContactProps> = ({ preselectedObjective }) => {
                   </div>
 
                   <div>
-                    <label htmlFor="email" className="block text-xs font-bold uppercase tracking-wider text-[#101318]">
-                      Business Email *
+                    <label htmlFor="email" className="block text-xs font-semibold text-[#101318]">
+                      Work Email *
                     </label>
                     <input
                       id="email"
@@ -405,8 +396,8 @@ export const Contact: React.FC<ContactProps> = ({ preselectedObjective }) => {
                         setFormData({ ...formData, email: e.target.value });
                         if (emailError) setEmailError(null);
                       }}
-                      placeholder="e.g. sarah@enterprise.com"
-                      className={`mt-1.5 w-full rounded-sm border px-4 py-3 min-h-[46px] text-base sm:text-sm text-[#101318] placeholder-[#94A3B8] focus:bg-white focus:outline-none focus:ring-1 ${
+                      placeholder="name@company.com"
+                      className={`mt-1.5 w-full rounded-md border px-4 py-3 min-h-[46px] text-base sm:text-sm text-[#101318] placeholder-[#94A3B8] focus:bg-white focus:outline-none focus:ring-1 ${
                         emailError
                           ? 'border-red-500 bg-red-50/30 focus:border-red-500 focus:ring-red-500'
                           : 'border-black/[0.12] bg-[#F8FAFC] focus:border-[#2563EB] focus:ring-[#2563EB]'
@@ -420,14 +411,14 @@ export const Contact: React.FC<ContactProps> = ({ preselectedObjective }) => {
                   </div>
 
                   <div>
-                    <label htmlFor="service" className="block text-xs font-bold uppercase tracking-wider text-[#101318]">
-                      Strategic Objective
+                    <label htmlFor="service" className="block text-xs font-semibold text-[#101318]">
+                      How Can We Help?
                     </label>
                     <select
                       id="service"
                       value={formData.service}
                       onChange={(e) => setFormData({ ...formData, service: e.target.value })}
-                      className="mt-1.5 w-full rounded-sm border border-black/[0.12] bg-[#F8FAFC] px-4 py-3 min-h-[46px] text-base sm:text-sm text-[#101318] focus:border-[#2563EB] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#2563EB]"
+                      className="mt-1.5 w-full rounded-md border border-black/[0.12] bg-[#F8FAFC] px-4 py-3 min-h-[46px] text-base sm:text-sm text-[#101318] focus:border-[#2563EB] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#2563EB]"
                     >
                       {serviceOptions.map((option) => (
                         <option key={option} value={option}>
@@ -438,16 +429,16 @@ export const Contact: React.FC<ContactProps> = ({ preselectedObjective }) => {
                   </div>
 
                   <div>
-                    <label htmlFor="message" className="block text-xs font-bold uppercase tracking-wider text-[#101318]">
-                      Project Overview
+                    <label htmlFor="message" className="block text-xs font-semibold text-[#101318]">
+                      Project Brief
                     </label>
                     <textarea
                       id="message"
                       rows={3}
                       value={formData.message}
                       onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                      placeholder="Share your goals, timeline, or current marketing & AI challenges..."
-                      className="mt-1.5 w-full rounded-sm border border-black/[0.12] bg-[#F8FAFC] px-4 py-3 text-base sm:text-sm text-[#101318] placeholder-[#94A3B8] focus:border-[#2563EB] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#2563EB] leading-relaxed"
+                      placeholder="Tell us briefly what you are building, your timeline, or challenges..."
+                      className="mt-1.5 w-full rounded-md border border-black/[0.12] bg-[#F8FAFC] px-4 py-3 text-base sm:text-sm text-[#101318] placeholder-[#94A3B8] focus:border-[#2563EB] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#2563EB] leading-relaxed"
                     />
                   </div>
 
@@ -455,13 +446,13 @@ export const Contact: React.FC<ContactProps> = ({ preselectedObjective }) => {
                     <button
                       type="submit"
                       disabled={loading}
-                      className="w-full flex items-center justify-center gap-2 rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] px-6 py-3.5 min-h-[48px] text-xs font-bold uppercase tracking-wider text-white shadow-xl shadow-[#2563EB]/25 transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] cursor-pointer disabled:opacity-60"
+                      className="w-full flex items-center justify-center gap-2 rounded-md bg-[#2563EB] hover:bg-[#1D4ED8] px-6 py-3.5 min-h-[48px] text-sm font-semibold text-white transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] cursor-pointer disabled:opacity-60"
                     >
                       <span>{loading ? 'Preparing Brief...' : 'Prepare Project Brief'}</span>
                       <ArrowRight className="size-4" />
                     </button>
                     <p className="text-center text-[11px] text-[#64748B]">
-                      Formats your brief for instant WhatsApp or direct email handoff.
+                      Formats your brief for instant WhatsApp or email follow-up.
                     </p>
                   </div>
                 </form>

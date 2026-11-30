@@ -100,19 +100,13 @@ export const Industries: React.FC<IndustriesProps> = ({ onSelectCategory }) => {
         className={`bg-[#F8FAFC] text-[#101318] scroll-mt-20 ${paddingClass} overflow-hidden border-b border-black/[0.06]`}
       >
         <div className={`mx-auto max-w-7xl ${horizontalPad} reveal`}>
-          {/* Header Block matching Mockup Section 03 */}
+          {/* Header Block */}
           <div className={`grid gap-6 sm:gap-8 ${device === 'laptop' ? 'grid-cols-12 items-end' : 'grid-cols-1'}`}>
             <div className={device === 'laptop' ? 'col-span-6' : ''}>
-              <div className="flex items-center gap-3 text-[#64748B]">
-                <span className="font-display text-xs font-bold text-[#2563EB]">
-                  {industries.num}
-                </span>
-                <span className="h-3 w-[2px] bg-[#2563EB]" aria-hidden="true" />
-                <span className="eyebrow tracking-[0.2em]">{industries.eyebrow}</span>
-              </div>
+              <p className="eyebrow tracking-[0.2em] text-[#64748B]">{industries.eyebrow}</p>
 
               <h2
-                className={`mt-5 sm:mt-6 font-display ${
+                className={`mt-4 sm:mt-5 font-display ${
                   device === 'mobile'
                     ? 'text-3xl leading-[1.08]'
                     : device === 'tablet'
@@ -121,7 +115,7 @@ export const Industries: React.FC<IndustriesProps> = ({ onSelectCategory }) => {
                 } font-extrabold tracking-[-0.03em] text-[#101318] [text-wrap:balance]`}
               >
                 {industries.headlineMain}{' '}
-                <span className="text-[#2563EB] block sm:inline">
+                <span className="text-[#475569] block sm:inline">
                   {industries.headlineAccent}
                 </span>
               </h2>
@@ -136,10 +130,10 @@ export const Industries: React.FC<IndustriesProps> = ({ onSelectCategory }) => {
                 {industries.description}
               </p>
 
-              {/* Slider Navigation Buttons with Numeral Indicator */}
+              {/* Slider Navigation Buttons */}
               <div className="flex items-center gap-3 shrink-0">
                 <span className="font-mono text-xs font-semibold text-[#64748B] tabular-nums">
-                  {startIndex + 1 < 10 ? `0${startIndex + 1}` : startIndex + 1} / {items.length < 10 ? `0${items.length}` : items.length}
+                  {startIndex + 1} / {items.length}
                 </span>
                 <div className="flex items-center gap-2">
                   <button
@@ -148,7 +142,7 @@ export const Industries: React.FC<IndustriesProps> = ({ onSelectCategory }) => {
                     aria-label="Previous industry"
                     className={`flex ${
                       device === 'laptop' ? 'size-10' : 'size-11'
-                    } items-center justify-center rounded-full border border-black/15 bg-white text-[#101318] hover:border-[#2563EB] hover:text-[#2563EB] transition-colors cursor-pointer shadow-sm active:scale-95`}
+                    } items-center justify-center rounded-md border border-black/15 bg-white text-[#101318] hover:border-[#2563EB] hover:text-[#2563EB] transition-colors cursor-pointer shadow-sm active:scale-95`}
                   >
                     <ArrowLeft className="size-4" />
                   </button>
@@ -158,7 +152,7 @@ export const Industries: React.FC<IndustriesProps> = ({ onSelectCategory }) => {
                     aria-label="Next industry"
                     className={`flex ${
                       device === 'laptop' ? 'size-10' : 'size-11'
-                    } items-center justify-center rounded-full border border-black/15 bg-white text-[#101318] hover:border-[#2563EB] hover:text-[#2563EB] transition-colors cursor-pointer shadow-sm active:scale-95`}
+                    } items-center justify-center rounded-md border border-black/15 bg-white text-[#101318] hover:border-[#2563EB] hover:text-[#2563EB] transition-colors cursor-pointer shadow-sm active:scale-95`}
                   >
                     <ArrowRight className="size-4" />
                   </button>
@@ -220,9 +214,6 @@ export const Industries: React.FC<IndustriesProps> = ({ onSelectCategory }) => {
                         resolvedMedia.focalPoint
                       )}`}
                     />
-                    <div className="absolute top-2.5 right-2.5 rounded bg-black/60 px-2 py-0.5 font-mono text-[9px] text-white/90 backdrop-blur-sm">
-                      {idx + 1 < 10 ? `0${idx + 1}` : idx + 1}
-                    </div>
                   </div>
 
                   {/* Card Content with Action Link */}
@@ -237,10 +228,10 @@ export const Industries: React.FC<IndustriesProps> = ({ onSelectCategory }) => {
                     </div>
 
                     <div className="mt-4 pt-3 border-t border-black/[0.04] flex items-center justify-between w-full">
-                      <span className="text-[11px] font-semibold text-[#2563EB] uppercase tracking-wider">
-                        Explore Sector Work
+                      <span className="text-[11px] font-semibold text-[#101318] group-hover:text-[#2563EB] uppercase tracking-wider transition-colors">
+                        View Related Work
                       </span>
-                      <span className="flex size-7 items-center justify-center rounded-full border border-black/15 text-[#101318] group-hover:border-[#2563EB] group-hover:bg-[#2563EB] group-hover:text-white transition-all">
+                      <span className="flex size-7 items-center justify-center rounded-md border border-black/15 text-[#101318] group-hover:border-[#2563EB] group-hover:bg-[#2563EB] group-hover:text-white transition-all">
                         <ArrowRight className="size-3.5" />
                       </span>
                     </div>

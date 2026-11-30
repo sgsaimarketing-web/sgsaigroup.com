@@ -50,16 +50,10 @@ export const WhoWeAre: React.FC = () => {
           >
             {/* Left Column: Editorial Statement */}
             <div className={`${device === 'laptop' ? 'col-span-5' : ''} reveal`}>
-              <div className="flex items-center gap-3 text-[#64748B]">
-                <span className="font-display text-xs font-bold text-[#2563EB]">
-                  {whoWeAre.num}
-                </span>
-                <span className="h-3 w-[2px] bg-[#2563EB]" aria-hidden="true" />
-                <span className="eyebrow tracking-[0.2em]">{whoWeAre.eyebrow}</span>
-              </div>
+              <p className="eyebrow tracking-[0.2em] text-[#64748B]">{whoWeAre.eyebrow}</p>
 
               <h2
-                className={`mt-6 sm:mt-8 font-display ${
+                className={`mt-5 sm:mt-6 font-display ${
                   device === 'mobile'
                     ? 'text-3xl leading-[1.08]'
                     : device === 'tablet'
@@ -68,7 +62,7 @@ export const WhoWeAre: React.FC = () => {
                 } font-extrabold tracking-[-0.03em] text-[#101318]`}
               >
                 {whoWeAre.headlineMain}{' '}
-                <span className="text-[#2563EB] block">
+                <span className="text-[#475569] block">
                   {whoWeAre.headlineAccent}
                 </span>
               </h2>
@@ -82,11 +76,12 @@ export const WhoWeAre: React.FC = () => {
               </p>
 
               <div className="mt-6 sm:mt-8 pt-5 sm:pt-6 border-t border-black/[0.08]">
-                <p className="font-display text-xs font-bold uppercase tracking-[0.2em] text-[#101318]">
+                <p className="font-display text-xs font-bold uppercase tracking-[0.18em] text-[#101318]">
                   {whoWeAre.baseline}
                 </p>
                 <p className="mt-2 text-xs text-[#64748B] leading-relaxed">
-                  Strategy-led. Human-led. AI-powered. · Operating Brand: <strong className="font-semibold text-[#101318]">{siteData.config.marketingBrandName}</strong> ({siteData.config.brandName})
+                  {siteData.config.philosophy || 'The New Way of Seeing Business'} · Operating Brand:{' '}
+                  <strong className="font-semibold text-[#101318]">{siteData.config.marketingBrandName}</strong> ({siteData.config.brandName})
                 </p>
               </div>
             </div>
@@ -152,16 +147,10 @@ export const WhoWeAre: React.FC = () => {
                     </div>
 
                     <div className={`absolute inset-x-0 bottom-0 ${device === 'mobile' ? 'p-4' : 'p-5'} text-white`}>
-                      <div className="flex items-center gap-2 mb-1">
-                        <span className="size-1 rounded-full bg-[#2563EB]" aria-hidden="true" />
-                        <span className="text-[10px] font-mono tracking-wider text-[#38BDF8] uppercase">
-                          Discipline
-                        </span>
-                      </div>
                       <h3 className={`font-display ${device === 'mobile' ? 'text-lg' : 'text-xl'} font-black uppercase tracking-wider text-white`}>
                         {card.title}
                       </h3>
-                      <p className="mt-1 text-xs text-[#CBD5E1] leading-relaxed [text-wrap:pretty]">
+                      <p className="mt-1.5 text-xs text-[#CBD5E1] leading-relaxed [text-wrap:pretty]">
                         {card.subtitle}
                       </p>
                     </div>

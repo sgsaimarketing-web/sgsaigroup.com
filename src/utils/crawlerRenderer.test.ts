@@ -37,6 +37,11 @@ test('renderCrawlerSemanticHtml includes all core sections, 5 industries, 6 capa
   const html = renderCrawlerSemanticHtml(DEFAULT_CRAWLER_SITE_DATA);
 
   assert.ok(html.includes('WE BUILD WHAT MOVES BUSINESS FORWARD.'));
+  assert.ok(html.includes('THE NEW WAY OF SEEING BUSINESS'));
+  assert.ok(html.includes('The New Way of Seeing Business'));
+  assert.equal(html.includes('01 | '), false);
+  assert.equal(html.includes('02 · '), false);
+  assert.equal(html.includes('05 · '), false);
   assert.ok(html.includes('Creative by instinct.'));
   assert.ok(html.includes('Different industries.'));
   assert.ok(html.includes('Good ideas need great execution.'));
@@ -177,6 +182,7 @@ test('buildStructuredDataGraph emits valid Schema.org graph and omits unconfirme
   assert.ok(org);
   assert.equal(org.name, 'SGS AI Group');
   assert.equal(org.alternateName, 'SGS AI Marketing');
+  assert.equal(org.slogan, 'The New Way of Seeing Business');
   assert.equal(org.legalName, undefined);
   assert.equal(org.sameAs, undefined);
   assert.ok(org.hasOfferCatalog);
@@ -220,6 +226,9 @@ test('renderLlmsMarkdown produces valid Markdown summary with all major sections
 
   assert.ok(md.startsWith('# SGS AI Group (SGS AI Marketing)\n'));
   assert.ok(md.includes('https://sgsaigroup.com/'));
+  assert.ok(md.includes('The New Way of Seeing Business'));
+  assert.ok(md.includes('## THE NEW WAY OF SEEING BUSINESS'));
+  assert.equal(md.includes('**01. '), false);
   assert.ok(md.includes('## WHO WE ARE'));
   assert.ok(md.includes('## INDUSTRIES WE SERVE'));
   assert.ok(md.includes('## OUR EXPERTISE'));

@@ -181,21 +181,17 @@ export const SelectedWork: React.FC<SelectedWorkProps> = ({
         className={`bg-white text-[#101318] scroll-mt-20 ${paddingClass} border-b border-black/[0.06] overflow-hidden`}
       >
         <div className={`mx-auto max-w-7xl ${horizontalPad} reveal`}>
-          {/* Header Block matching Mockup Section 05 */}
+          {/* Header Block */}
           <div
             className={`flex ${
               device === 'laptop' ? 'flex-row items-end justify-between' : 'flex-col'
             } gap-6 pb-8 sm:pb-10 border-b border-black/[0.08]`}
           >
             <div>
-              <div className="flex items-center gap-3 text-[#64748B]">
-                <span className="font-display text-xs font-bold text-[#2563EB]">05</span>
-                <span className="h-3 w-[2px] bg-[#2563EB]" aria-hidden="true" />
-                <span className="eyebrow tracking-[0.2em]">SELECTED WORK</span>
-              </div>
+              <p className="eyebrow tracking-[0.2em] text-[#64748B]">SELECTED WORK</p>
 
               <h2
-                className={`mt-5 sm:mt-6 font-display ${
+                className={`mt-4 sm:mt-5 font-display ${
                   device === 'mobile'
                     ? 'text-3xl leading-[1.06]'
                     : device === 'tablet'
@@ -207,7 +203,7 @@ export const SelectedWork: React.FC<SelectedWorkProps> = ({
               </h2>
             </div>
 
-            {/* Category Filters: Single-row horizontal scroll on mobile, wrapped row on tablet/laptop */}
+            {/* Category Filters */}
             <div
               className={
                 device === 'mobile'
@@ -225,9 +221,9 @@ export const SelectedWork: React.FC<SelectedWorkProps> = ({
                       setCategory(cat.id);
                       setCarouselIndex(0);
                     }}
-                    className={`px-4 py-2.5 min-h-[40px] text-xs font-semibold rounded-full transition-all cursor-pointer whitespace-nowrap shrink-0 snap-start ${
+                    className={`px-4 py-2.5 min-h-[40px] text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 snap-start ${
                       isActive
-                        ? 'bg-[#2563EB] text-white shadow-sm'
+                        ? 'bg-[#101318] text-white'
                         : 'bg-[#F1F5F9] text-[#64748B] hover:bg-[#E2E8F0] hover:text-[#101318]'
                     }`}
                   >
@@ -240,20 +236,14 @@ export const SelectedWork: React.FC<SelectedWorkProps> = ({
 
           {/* Carousel Header & Arrow Controls */}
           <div className="flex items-center justify-between pt-6 sm:pt-8 pb-3 sm:pb-4 gap-3">
-            <div className="flex items-center gap-2 min-w-0">
-              <span className="size-2 rounded-full bg-[#2563EB] shrink-0" aria-hidden="true" />
-              <p className="text-[11px] sm:text-xs uppercase tracking-widest text-[#64748B] font-semibold truncate">
-                {workCategories.find((c) => c.id === activeCategory)?.label} ({filteredProjects.length} Verified Deployments)
-              </p>
-            </div>
+            <p className="text-[11px] sm:text-xs uppercase tracking-widest text-[#64748B] font-semibold truncate">
+              {workCategories.find((c) => c.id === activeCategory)?.label} · {filteredProjects.length} Projects
+            </p>
 
             {showCarouselTrack && (
               <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
                 <span className="font-mono text-xs font-semibold text-[#64748B] tabular-nums">
-                  {carouselIndex + 1 < 10 ? `0${carouselIndex + 1}` : carouselIndex + 1} /{' '}
-                  {filteredProjects.length < 10
-                    ? `0${Math.max(1, filteredProjects.length)}`
-                    : filteredProjects.length}
+                  {carouselIndex + 1} / {Math.max(1, filteredProjects.length)}
                 </span>
                 <div className="flex items-center gap-1.5">
                   <button
@@ -262,7 +252,7 @@ export const SelectedWork: React.FC<SelectedWorkProps> = ({
                     aria-label="Previous case studies"
                     className={`flex ${
                       device === 'laptop' ? 'size-9' : 'size-11'
-                    } items-center justify-center rounded-full border border-black/15 bg-white text-[#101318] hover:border-[#2563EB] hover:text-[#2563EB] transition-colors cursor-pointer shadow-sm active:scale-95`}
+                    } items-center justify-center rounded-md border border-black/15 bg-white text-[#101318] hover:border-[#2563EB] hover:text-[#2563EB] transition-colors cursor-pointer shadow-sm active:scale-95`}
                   >
                     <ArrowLeft className="size-4" />
                   </button>
@@ -272,7 +262,7 @@ export const SelectedWork: React.FC<SelectedWorkProps> = ({
                     aria-label="Next case studies"
                     className={`flex ${
                       device === 'laptop' ? 'size-9' : 'size-11'
-                    } items-center justify-center rounded-full border border-black/15 bg-white text-[#101318] hover:border-[#2563EB] hover:text-[#2563EB] transition-colors cursor-pointer shadow-sm active:scale-95`}
+                    } items-center justify-center rounded-md border border-black/15 bg-white text-[#101318] hover:border-[#2563EB] hover:text-[#2563EB] transition-colors cursor-pointer shadow-sm active:scale-95`}
                   >
                     <ArrowRight className="size-4" />
                   </button>
@@ -361,55 +351,40 @@ export const SelectedWork: React.FC<SelectedWorkProps> = ({
                     )}
                   </div>
 
-                  {/* Top Overlay Meta: Index & Video Badge / Sound Control */}
-                  <div className={`absolute ${compactMobileCard ? 'top-2.5 inset-x-2.5' : 'top-4 inset-x-4'} flex items-center justify-between z-20 gap-1`}>
-                    <span className="font-mono text-[11px] sm:text-xs font-bold px-2 py-0.5 rounded bg-black/60 text-white/90 backdrop-blur-sm border border-white/10 pointer-events-none">
-                      {project.index || (idx + 1 < 10 ? `0${idx + 1}` : `${idx + 1}`)}
-                    </span>
+                  {/* Top Overlay Meta: Clean Video Control & Indicator Only */}
+                  {project.hasVideo && (
+                    <div className={`absolute ${compactMobileCard ? 'top-2.5 right-2.5' : 'top-4 right-4'} flex items-center gap-1.5 z-20`}>
+                      {isCardPlaying && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setMutedCards((prev) => ({ ...prev, [project.id]: !prev[project.id] }));
+                          }}
+                          aria-label={isCardMuted ? 'Unmute video audio' : 'Mute video audio'}
+                          className="flex items-center gap-1 px-2 py-1 min-h-[28px] rounded bg-black/75 hover:bg-black text-white backdrop-blur-sm border border-white/20 text-[10px] font-medium cursor-pointer transition"
+                        >
+                          {isCardMuted ? (
+                            <>
+                              <VolumeX className="size-3 text-white/75" />
+                              {!compactMobileCard && <span>Muted</span>}
+                            </>
+                          ) : (
+                            <>
+                              <Volume2 className="size-3 text-emerald-400" />
+                              {!compactMobileCard && <span>Sound On</span>}
+                            </>
+                          )}
+                        </button>
+                      )}
 
-                    {project.hasVideo && (
-                      <div className="flex items-center gap-1">
-                        {isCardPlaying && (
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setMutedCards((prev) => ({ ...prev, [project.id]: !prev[project.id] }));
-                            }}
-                            aria-label={isCardMuted ? 'Unmute video audio' : 'Mute video audio'}
-                            className="flex items-center gap-1 px-2 py-1 min-h-[28px] rounded bg-black/75 hover:bg-black text-white backdrop-blur-sm border border-white/20 shadow text-[10px] font-mono cursor-pointer transition"
-                          >
-                            {isCardMuted ? (
-                              <>
-                                <VolumeX className="size-3 text-white/70" />
-                                {!compactMobileCard && <span>Muted</span>}
-                              </>
-                            ) : (
-                              <>
-                                <Volume2 className="size-3 text-emerald-400" />
-                                {!compactMobileCard && <span>Sound On</span>}
-                              </>
-                            )}
-                          </button>
-                        )}
-
-                        {!compactMobileCard && (
-                          <span className="flex items-center gap-1 font-mono text-[10px] uppercase px-2 py-0.5 rounded bg-[#2563EB]/85 text-white backdrop-blur-sm border border-white/20 shadow pointer-events-none">
-                            {isCardPlaying ? (
-                              <span className="flex items-center gap-1 text-emerald-300">
-                                <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                                Playing
-                              </span>
-                            ) : (
-                              <>
-                                <Play className="size-2.5 fill-white" /> Video Reel
-                              </>
-                            )}
-                          </span>
-                        )}
-                      </div>
-                    )}
-                  </div>
+                      {!compactMobileCard && (
+                        <span className="flex items-center gap-1 text-[10px] font-medium uppercase tracking-wider px-2 py-1 rounded bg-black/70 text-white/90 backdrop-blur-sm border border-white/15 pointer-events-none">
+                          {isCardPlaying ? 'Playing' : 'Video Reel'}
+                        </span>
+                      )}
+                    </div>
+                  )}
 
                   {/* Interactive Center Play / Pause Button for Video Projects */}
                   {project.hasVideo && (

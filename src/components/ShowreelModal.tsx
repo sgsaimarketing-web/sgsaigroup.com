@@ -67,9 +67,9 @@ export const ShowreelModal: React.FC<ShowreelModalProps> = ({
 
     const masterTrack: ShowreelTrack = {
       id: 'nira-master',
-      label: `01 · ${siteData.hero.niraBadge?.title || 'NIRA AI World'}`,
-      title: `${siteData.config.brandName} · Agency Showreel Master`,
-      subtitle: `${siteData.config.positioning} across ${siteData.config.regions}.`,
+      label: siteData.hero.niraBadge?.title || 'Agency Reel',
+      title: `${siteData.config.brandName} · Agency Showreel`,
+      subtitle: `${siteData.config.philosophy} · ${siteData.config.regions}`,
       src: heroVideoSrc,
       poster: heroPoster,
     };
@@ -82,7 +82,6 @@ export const ShowreelModal: React.FC<ShowreelModalProps> = ({
       if (seenSrcs.has(cs.videoUrl)) continue;
       seenSrcs.add(cs.videoUrl);
 
-      const numLabel = String(caseStudyTracks.length + 2).padStart(2, '0');
       const shortSector = cs.sector ? cs.sector.split(' ')[0] : cs.title.split(' ')[0];
       const poster =
         cs.posterUrl && isImageAssetUrl(cs.posterUrl)
@@ -93,7 +92,7 @@ export const ShowreelModal: React.FC<ShowreelModalProps> = ({
 
       caseStudyTracks.push({
         id: cs.id,
-        label: `${numLabel} · ${shortSector}`,
+        label: shortSector,
         title: cs.title,
         subtitle: cs.subtitle,
         src: cs.videoUrl,
@@ -395,7 +394,7 @@ export const ShowreelModal: React.FC<ShowreelModalProps> = ({
                   key={track.id}
                   type="button"
                   onClick={() => setActiveTrackIndex(idx)}
-                  className={`px-3 py-1.5 min-h-[34px] rounded-full text-[11px] font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                  className={`px-3 py-1.5 min-h-[34px] rounded-md text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
                     active
                       ? 'bg-[#2563EB] text-white'
                       : 'bg-white/5 text-[#94A3B8] hover:bg-white/10 hover:text-white'
@@ -416,7 +415,7 @@ export const ShowreelModal: React.FC<ShowreelModalProps> = ({
                   onClose();
                   onExploreWork();
                 }}
-                className="px-4 py-2 min-h-[38px] rounded-full border border-white/15 text-xs font-semibold text-white hover:border-white/40 hover:bg-white/5 transition-colors cursor-pointer"
+                className="px-4 py-2 min-h-[38px] rounded-md border border-white/15 text-xs font-semibold text-white hover:border-white/40 hover:bg-white/5 transition-colors cursor-pointer"
               >
                 Explore Selected Work
               </button>
@@ -428,7 +427,7 @@ export const ShowreelModal: React.FC<ShowreelModalProps> = ({
                   onClose();
                   onStartProject();
                 }}
-                className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[38px] rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] text-xs font-bold text-white transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[38px] rounded-md bg-[#2563EB] hover:bg-[#1D4ED8] text-xs font-semibold text-white transition-colors cursor-pointer"
               >
                 <span>Start a Project</span>
                 <ArrowRight className="size-3.5" />
