@@ -28,6 +28,7 @@ interface EnquiryAdminRow {
   notification_status: 'pending' | 'sent' | 'failed' | 'skipped';
   notification_attempts: number;
   notification_error: string | null;
+  notification_message_id: string | null;
 }
 
 export const ContactEditor: React.FC = () => {
@@ -51,7 +52,7 @@ export const ContactEditor: React.FC = () => {
       const { data, error } = await supabase
         .from('contact_enquiries')
         .select(
-          'id, created_at, name, email, phone_or_whatsapp, engagement_pathway, service_category, message, status, notification_status, notification_attempts, notification_error'
+          'id, created_at, name, email, phone_or_whatsapp, engagement_pathway, service_category, message, status, notification_status, notification_attempts, notification_error, notification_message_id'
         )
         .order('created_at', { ascending: false })
         .limit(20);
@@ -452,9 +453,13 @@ export const ContactEditor: React.FC = () => {
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-white/5">
                     <div className="flex items-center gap-1.5 text-[11px]">
                       {row.notification_status === 'sent' ? (
-                        <span className="inline-flex items-center gap-1 text-emerald-400 font-medium">
+                        <span
+                          className="inline-flex items-center gap-1 text-emerald-400 font-medium"
+                          title="Accepted by Resend API (queued). Check Resend Dashboard Logs to confirm final inbox delivery."
+                        >
                           <CheckCircle2 className="size-3.5" />
-                          Email Sent ({row.notification_attempts})
+                          Resend Accepted ({row.notification_attempts})
+                          {row.notification_message_id ? ` · ${row.notification_message_id.slice(0, 12)}` : ''}
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 text-amber-300 font-medium">

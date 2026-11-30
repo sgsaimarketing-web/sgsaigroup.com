@@ -320,6 +320,7 @@ interface ServerEnquiryRow {
   utm_campaign: string | null;
   notification_status?: string;
   notification_attempts?: number;
+  notification_error?: string | null;
 }
 
 async function sendEnquiryNotificationAndRecordServer(params: {
@@ -370,13 +371,20 @@ async function sendEnquiryNotificationAndRecordServer(params: {
   let messageId: string | undefined;
   let errorText: string | undefined;
 
+  const idempotencyKey =
+    (enquiry.notification_attempts ?? 0) > 0 &&
+    typeof enquiry.notification_error === 'string' &&
+    enquiry.notification_error.startsWith('Resend HTTP ')
+      ? `enquiry-${enquiry.id}-attempt-${nextAttempts}`
+      : `enquiry-${enquiry.id}`;
+
   try {
     const resendRes = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${resendKey}`,
         'Content-Type': 'application/json',
-        'Idempotency-Key': `enquiry-${enquiry.id}`,
+        'Idempotency-Key': idempotencyKey,
       },
       body: JSON.stringify({
         from: VERIFIED_RESEND_FROM,
@@ -663,6 +671,32 @@ app.post('/api/enquiry', async (req: Request, res: Response) => {
   const initialNotificationStatus = resendKey && notifyEmail ? 'pending' : 'skipped';
 
   try {
+    const tenMinutesAgoIso = new Date(now - 10 * 60 * 1000).toISOString();
+    const rollingCheckRes = await fetch(
+      `${supabaseOrigin}/rest/v1/contact_enquiries?submission_hash=eq.${encodeURIComponent(submissionHash)}&created_at=gte.${encodeURIComponent(tenMinutesAgoIso)}&select=id&limit=1`,
+      {
+        method: 'GET',
+        headers: {
+          apikey: serviceRoleKey,
+          Authorization: `Bearer ${serviceRoleKey}`,
+          Accept: 'application/json',
+        },
+      }
+    );
+    if (rollingCheckRes.ok) {
+      const existingRows = (await rollingCheckRes.json().catch(() => [])) as Array<{ id?: string }>;
+      if (Array.isArray(existingRows) && existingRows.length > 0) {
+        res.status(409).json({
+          success: false,
+          persisted: false,
+          resetChallenge: true,
+          code: 'DUPLICATE_ENQUIRY',
+          error: 'This exact enquiry was already submitted recently.',
+        });
+        return;
+      }
+    }
+
     const insertRes = await fetch(`${supabaseOrigin}/rest/v1/contact_enquiries`, {
       method: 'POST',
       headers: {

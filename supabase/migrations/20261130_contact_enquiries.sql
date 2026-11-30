@@ -5,6 +5,8 @@
 -- Requires public.is_cms_admin() from supabase/schema.sql.
 -- ============================================================================
 
+begin;
+
 do $$
 begin
   if to_regprocedure('public.is_cms_admin()') is null then
@@ -31,6 +33,8 @@ create table if not exists public.contact_enquiries (
   submission_hash text not null check (char_length(submission_hash) = 64),
   submission_window bigint not null default (floor(extract(epoch from now()) / 600))::bigint,
   status text not null default 'new' check (status in ('new', 'contacted', 'qualified', 'archived')),
+  -- Note: notification_status = 'sent' records Resend API acceptance (HTTP 2xx + message id),
+  -- not final recipient inbox delivery confirmation (which requires webhook or Resend log audit).
   notification_status text not null default 'pending' check (notification_status in ('pending', 'sent', 'failed', 'skipped')),
   notification_attempts integer not null default 0 check (notification_attempts >= 0),
   notification_last_attempt_at timestamptz,
@@ -73,9 +77,12 @@ begin
 end
 $$;
 
--- Indexes for admin review order and atomic 10-minute duplicate submission prevention
+-- Indexes for admin listing, rolling 10-min boundary duplicate check, and atomic window deduplication
 create index if not exists idx_contact_enquiries_created_at
   on public.contact_enquiries (created_at desc);
+
+create index if not exists idx_contact_enquiries_hash_created_at
+  on public.contact_enquiries (submission_hash, created_at desc);
 
 create unique index if not exists idx_contact_enquiries_dedupe_window
   on public.contact_enquiries (submission_hash, submission_window);
@@ -83,20 +90,35 @@ create unique index if not exists idx_contact_enquiries_dedupe_window
 -- Strictly enable Row-Level Security
 alter table public.contact_enquiries enable row level security;
 
--- Zero public (anon / public) access: browser clients cannot read, insert, update, or delete.
--- All inserts are performed server-side via Cloudflare Worker / Express using SUPABASE_SERVICE_ROLE_KEY.
-revoke all on table public.contact_enquiries from anon, public;
-revoke insert, delete on table public.contact_enquiries from authenticated;
+-- Drop ALL pre-existing policies on public.contact_enquiries so no unintended legacy policy survives
+do $$
+declare
+  pol record;
+begin
+  for pol in
+    select policyname
+    from pg_policies
+    where schemaname = 'public'
+      and tablename = 'contact_enquiries'
+  loop
+    execute format('drop policy if exists %I on public.contact_enquiries', pol.policyname);
+  end loop;
+end
+$$;
 
--- Only authenticated CMS administrators can read enquiries or update workflow / notification recovery fields
-drop policy if exists "Only CMS admins can read enquiries" on public.contact_enquiries;
+-- Zero public (anon / public) access; explicit server-side service_role privileges;
+-- CMS admins can read enquiries and update workflow status column ONLY.
+revoke all on table public.contact_enquiries from anon, public;
+revoke all on table public.contact_enquiries from authenticated;
+grant select, update (status) on table public.contact_enquiries to authenticated;
+grant all on table public.contact_enquiries to service_role;
+
 create policy "Only CMS admins can read enquiries"
   on public.contact_enquiries
   for select
   to authenticated
   using (public.is_cms_admin());
 
-drop policy if exists "Only CMS admins can update enquiry status" on public.contact_enquiries;
 create policy "Only CMS admins can update enquiry status"
   on public.contact_enquiries
   for update
@@ -104,16 +126,20 @@ create policy "Only CMS admins can update enquiry status"
   using (public.is_cms_admin())
   with check (public.is_cms_admin());
 
-grant select, update on table public.contact_enquiries to authenticated;
+commit;
 
--- Retention recommendation (Malaysia PDPA): periodically review and purge archived
--- enquiries older than 24 months once commercial correspondence concludes.
+-- Retention & Privacy Note (Malaysia PDPA):
+-- Periodically purge archived/closed rows older than 24 months:
+-- delete from public.contact_enquiries where status = 'archived' and created_at < now() - interval '24 months';
 
 -- ============================================================================
 -- ROLLBACK PROCEDURE (Manual Only — Drops ONLY contact_enquiries artifacts)
 -- ============================================================================
+-- begin;
 -- drop policy if exists "Only CMS admins can update enquiry status" on public.contact_enquiries;
 -- drop policy if exists "Only CMS admins can read enquiries" on public.contact_enquiries;
 -- drop index if exists public.idx_contact_enquiries_dedupe_window;
+-- drop index if exists public.idx_contact_enquiries_hash_created_at;
 -- drop index if exists public.idx_contact_enquiries_created_at;
 -- drop table if exists public.contact_enquiries;
+-- commit;
