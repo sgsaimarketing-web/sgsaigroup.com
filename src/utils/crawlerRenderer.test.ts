@@ -234,7 +234,7 @@ test('renderLlmsMarkdown produces valid Markdown summary with all major sections
   assert.ok(md.includes('## THE NEW WAY OF SEEING BUSINESS'));
   assert.equal(md.includes('**01. '), false);
   assert.ok(md.includes('## WHO WE ARE'));
-  assert.ok(md.includes('## INDUSTRIES WE SERVE'));
+  assert.ok(md.includes('## INDUSTRIES'));
   assert.ok(md.includes('## OUR EXPERTISE'));
   assert.ok(md.includes('## Selected Work & Case Studies'));
   assert.ok(md.includes('### Nelson Trading Launch'));
@@ -282,7 +282,7 @@ test('hydrateCrawlerSiteData upgrades untouched pre-Phase-2 defaults and strips 
   assert.equal(legacyUntouched.hero.primaryCta.href, '#contact');
   assert.equal(legacyUntouched.hero.secondaryCta.label, 'Explore Our Work');
   assert.equal(legacyUntouched.hero.secondaryCta.href, '#our-work');
-  assert.ok(legacyUntouched.hero.supportParagraph.includes('From emerging businesses'));
+  assert.ok(legacyUntouched.hero.supportParagraph.includes('Strategy-led. Human-led. AI-powered.'));
   assert.equal(legacyUntouched.whoWeAre.pathways?.length, 3);
   assert.equal(legacyUntouched.caseStudies[0].hasVideo, false);
   assert.equal(legacyUntouched.caseStudies[0].videoUrl, undefined);

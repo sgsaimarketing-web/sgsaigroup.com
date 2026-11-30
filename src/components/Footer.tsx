@@ -132,7 +132,7 @@ export const Footer: React.FC = () => {
               {config.philosophy}
             </p>
             <p className="mt-1.5 text-xs text-[#94A3B8] leading-relaxed">
-              <strong className="text-white font-semibold">{config.brandName}</strong> is the umbrella brand behind <strong className="text-white font-semibold">{config.marketingBrandName}</strong> — serving Malaysia and Singapore.
+              <strong className="text-white font-semibold">{config.brandName}</strong> is the umbrella brand behind <strong className="text-white font-semibold">{config.marketingBrandName}</strong>.
             </p>
           </div>
         </div>
@@ -231,11 +231,7 @@ export const Footer: React.FC = () => {
             )}
           </div>
 
-          <div className="flex items-center gap-4">
-            <span className="text-[11px] text-[#64748B]">
-              {config.regions}
-            </span>
-
+          <div className="flex items-center">
             {/* Discreet Admin Lock Button */}
             <button
               type="button"

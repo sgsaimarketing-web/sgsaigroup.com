@@ -29,6 +29,10 @@ test('Expertise removes repeated per-card CTAs, preserves accessible cards, and 
     assert.ok(html.includes(`aria-describedby="expertise-capability-desc-${idx}"`));
   }
   assert.ok(html.includes('focus-visible:ring-2'));
+  // Minimal typographic numerals replace decorative SaaS icon boxes
+  assert.ok(html.includes('>01<'));
+  assert.ok(html.includes('>06<'));
+  assert.equal(html.includes('size-10 items-center justify-center rounded-md bg-white/[0.04]'), false);
 
   // Exactly one shared CTA row with exact labels and destinations
   const viewSelectedWorkMatches = html.match(/href="#our-work"[^>]*><span>View Selected Work<\/span>/g) || [];
@@ -140,8 +144,19 @@ test('Mobile carousels, header menu, consent banner, footer, and modals standard
   assert.ok(industriesSrc.includes('w-[80vw] max-w-[300px]'));
   assert.ok(workSrc.includes('w-[80vw] max-w-[300px]'));
 
+  const heroSrc = readFileSync(resolve(process.cwd(), 'src/components/Hero.tsx'), 'utf8');
+  const contactSrc = readFileSync(resolve(process.cwd(), 'src/components/Contact.tsx'), 'utf8');
+
+  // Redundant CTAs and micro-badges removed across sections
+  assert.equal(whoWeAreSrc.includes('Scope this stage'), false);
+  assert.equal(industriesSrc.includes('View Related Work'), false);
+  assert.equal(workSrc.includes('View Project Dossier'), false);
+  assert.equal(workSrc.includes('Tap card for dossier'), false);
+  assert.equal(contactSrc.includes('Direct Enquiry'), false);
+  assert.ok(heroSrc.includes('Strategy-led. Human-led. AI-powered.'));
+
   // 44px touch targets across mobile triggers, filters, banner, footer, and modals
-  assert.ok(whoWeAreSrc.includes('min-h-[44px]'));
+  assert.ok(heroSrc.includes('min-h-[44px]'));
   assert.ok(workSrc.includes('min-h-[44px]'));
   assert.ok(consentSrc.includes('left-3 right-3 sm:bottom-4 sm:left-4 sm:right-auto'));
   assert.ok(consentSrc.includes('min-h-[44px]'));

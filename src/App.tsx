@@ -47,7 +47,6 @@ function WebsiteContent() {
   const [isDrawerOpen, setIsDrawerOpen] = useState<boolean>(true);
   const [activeWorkCategory, setActiveWorkCategory] = useState<string>('brand-campaigns');
   const [preselectedObjective, setPreselectedObjective] = useState<string>('Brand Strategy & Creative');
-  const [preselectedPathway, setPreselectedPathway] = useState<string>('');
   const [preselectedBriefNote, setPreselectedBriefNote] = useState<string>('');
 
   const handleNavigateToWork = (categoryId?: string) => {
@@ -68,24 +67,6 @@ function WebsiteContent() {
     if (objective) {
       setPreselectedObjective(objective);
     }
-    const target = document.getElementById('contact');
-    if (target) {
-      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  };
-
-  const handleSelectPathway = (pathwayTitle: string) => {
-    const normalizedMap: Record<string, string> = {
-      'START & BUILD': 'Start & Build',
-      'GROW & SCALE': 'Grow & Scale',
-      'TRANSFORM & LEAD': 'Transform & Lead',
-    };
-    const scopeValue = normalizedMap[pathwayTitle.toUpperCase()] || pathwayTitle;
-    trackConversionEvent('consultation_cta_click', {
-      placement: 'who_we_are_pathway',
-      service_category: scopeValue,
-    });
-    setPreselectedPathway(scopeValue);
     const target = document.getElementById('contact');
     if (target) {
       target.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -254,7 +235,7 @@ function WebsiteContent() {
           />
 
           {/* 02 — Who We Are: Master Company & Marketing Arm, 3 Disciplines + 3 Engagement Pathways */}
-          <WhoWeAre onSelectPathway={handleSelectPathway} />
+          <WhoWeAre />
 
           {/* 03 — Industries: Five Essential Sector Tracks with Horizontal Slider */}
           <Industries onSelectCategory={handleNavigateToWork} />
@@ -282,7 +263,6 @@ function WebsiteContent() {
           {/* 06 — Contact: Verified Business Details & Direct Action Enquiry Form */}
           <Contact
             preselectedObjective={preselectedObjective}
-            preselectedPathway={preselectedPathway}
             preselectedBriefNote={preselectedBriefNote}
           />
         </main>

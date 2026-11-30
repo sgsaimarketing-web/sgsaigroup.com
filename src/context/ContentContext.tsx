@@ -76,6 +76,7 @@ const LEGACY_NON_VIDEO_CASE_IDS = new Set([
 const LEGACY_HERO_SUPPORT_PARAGRAPHS = new Set([
   'Blending human imagination, strategic brand craft, and AI engineering to drive meaningful growth.',
   'Combining human creativity, brand strategy and AI engineering to build stronger brands and smarter businesses.',
+  'From emerging businesses to established enterprises, SGS AI Marketing delivers creative marketing, AI-powered media and intelligent business solutions across Malaysia and Singapore.',
 ]);
 
 export function sanitizeCaseStudies(

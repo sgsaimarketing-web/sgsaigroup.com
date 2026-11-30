@@ -514,7 +514,7 @@ export const Hero: React.FC<HeroProps> = ({
             } flex border-t border-white/[0.1]`}
           >
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[10px] sm:text-xs uppercase tracking-[0.14em] sm:tracking-[0.16em] text-[#CBD5E1]">
-              <span>{config.philosophy || 'The New Way of Seeing Business'}</span>
+              <span>Strategy-led. Human-led. AI-powered.</span>
               {!isSecondaryShowreel && (
                 <button
                   type="button"

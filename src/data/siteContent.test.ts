@@ -36,6 +36,8 @@ test('hero content matches approved growth CTA hierarchy and retains showreel so
   assert.equal(HERO_CONTENT.secondaryCta.label, 'Explore Our Work');
   assert.equal(HERO_CONTENT.secondaryCta.href, '#our-work');
   assert.equal(HERO_CONTENT.niraBadge.title, 'NIRA');
+  assert.ok(HERO_CONTENT.supportParagraph.includes('Strategy-led. Human-led. AI-powered.'));
+  assert.ok(CONTACT_CONTENT.footerTagline?.includes('Strategy-led. Human-led. AI-powered.'));
   assert.ok(HERO_CONTENT.showreelVideo && isVideoAssetUrl(HERO_CONTENT.showreelVideo));
 });
 

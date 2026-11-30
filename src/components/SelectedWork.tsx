@@ -446,17 +446,9 @@ export const SelectedWork: React.FC<SelectedWorkProps> = ({
                       </p>
                     )}
 
-                    <div className={`${compactMobileCard ? 'mt-2' : 'mt-3'} flex items-center justify-between`}>
-                      <div className={`flex items-center gap-1.5 ${compactMobileCard ? 'text-[11px]' : 'text-xs'} font-bold text-[#38BDF8] group-hover:text-white transition-colors`}>
-                        <span>{compactMobileCard ? 'View Dossier' : 'View Project Dossier'}</span>
-                        <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-1" />
-                      </div>
-
-                      {!compactMobileCard && hasPlayableVideo && isCardPlaying && (
-                        <span className="text-[10px] text-white/60 font-mono">
-                          Tap card for dossier
-                        </span>
-                      )}
+                    <div className={`${compactMobileCard ? 'mt-2' : 'mt-3'} flex items-center gap-1.5 text-[11px] font-medium text-white/70 group-hover:text-[#38BDF8] transition-colors`}>
+                      <span>View Case</span>
+                      <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-1" />
                     </div>
                   </div>
                 </div>

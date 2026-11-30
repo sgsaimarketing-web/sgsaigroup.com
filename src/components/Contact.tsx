@@ -541,15 +541,10 @@ export const Contact: React.FC<ContactProps> = ({
               } shadow-xl`}
             >
               {/* Header */}
-              <div className="flex items-center justify-between pb-5 sm:pb-6 border-b border-black/[0.08]">
+              <div className="pb-5 sm:pb-6 border-b border-black/[0.08]">
                 <h3 className={`font-display ${device === 'mobile' ? 'text-xl' : 'text-2xl'} font-extrabold text-[#101318]`}>
                   {contact.cardTitle}
                 </h3>
-                {device !== 'mobile' && (
-                  <span className="text-[11px] uppercase tracking-widest text-[#64748B] font-medium">
-                    Direct Enquiry
-                  </span>
-                )}
               </div>
 
               <p className="mt-4 text-sm leading-relaxed text-[#64748B]">
@@ -879,7 +874,7 @@ export const Contact: React.FC<ContactProps> = ({
                     </div>
                   )}
 
-                  <div className="pt-1 space-y-2 min-w-0 w-full">
+                  <div className="pt-1 min-w-0 w-full">
                     <button
                       type="submit"
                       disabled={loading}
@@ -888,9 +883,6 @@ export const Contact: React.FC<ContactProps> = ({
                       <span>{loading ? 'Submitting Enquiry...' : 'Submit Project Enquiry'}</span>
                       <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
                     </button>
-                    <p className="text-center text-[11px] text-[#64748B]">
-                      Submits directly to our team or prepares your brief for instant WhatsApp &amp; email follow-up.
-                    </p>
                   </div>
                 </form>
               )}

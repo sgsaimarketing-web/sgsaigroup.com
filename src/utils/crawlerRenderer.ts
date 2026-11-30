@@ -169,6 +169,7 @@ export function hydrateCrawlerSiteData(raw: unknown): SiteData {
   const LEGACY_SUPPORT_PARAGRAPHS = new Set([
     'Blending human imagination, strategic brand craft, and AI engineering to drive meaningful growth.',
     'Combining human creativity, brand strategy and AI engineering to build stronger brands and smarter businesses.',
+    'From emerging businesses to established enterprises, SGS AI Marketing delivers creative marketing, AI-powered media and intelligent business solutions across Malaysia and Singapore.',
   ]);
   const rawPrimaryLabel = asNonEmptyString(rawPrimaryCta.label, HERO_CONTENT.primaryCta.label);
   const rawPrimaryHref =

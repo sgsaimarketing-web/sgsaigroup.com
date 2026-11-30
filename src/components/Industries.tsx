@@ -216,25 +216,14 @@ export const Industries: React.FC<IndustriesProps> = ({ onSelectCategory }) => {
                     />
                   </div>
 
-                  {/* Card Content with Action Link */}
-                  <div className={`${device === 'mobile' ? 'p-4' : 'p-5'} flex flex-col justify-between flex-1 w-full`}>
-                    <div>
-                      <h3 className="font-display text-base font-bold text-[#101318] group-hover:text-[#2563EB] transition-colors">
-                        {item.title}
-                      </h3>
-                      <p className="mt-1.5 text-xs text-[#64748B] leading-relaxed [text-wrap:pretty]">
-                        {item.description}
-                      </p>
-                    </div>
-
-                    <div className="mt-4 pt-3 border-t border-black/[0.04] flex items-center justify-between w-full">
-                      <span className="text-[11px] font-semibold text-[#101318] group-hover:text-[#2563EB] uppercase tracking-wider transition-colors">
-                        View Related Work
-                      </span>
-                      <span className="flex size-7 items-center justify-center rounded-md border border-black/15 text-[#101318] group-hover:border-[#2563EB] group-hover:bg-[#2563EB] group-hover:text-white transition-all">
-                        <ArrowRight className="size-3.5" />
-                      </span>
-                    </div>
+                  {/* Card Content */}
+                  <div className={`${device === 'mobile' ? 'p-4' : 'p-5 sm:p-6'} flex flex-col justify-start flex-1 w-full`}>
+                    <h3 className="font-display text-base font-bold text-[#101318] group-hover:text-[#2563EB] transition-colors">
+                      {item.title}
+                    </h3>
+                    <p className="mt-1.5 text-xs text-[#64748B] leading-relaxed [text-wrap:pretty]">
+                      {item.description}
+                    </p>
                   </div>
                 </button>
               );

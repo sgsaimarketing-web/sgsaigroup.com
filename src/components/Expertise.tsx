@@ -1,34 +1,9 @@
 import React from 'react';
-import {
-  ArrowRight,
-  Lightbulb,
-  BarChart3,
-  Video,
-  Cpu,
-  Settings,
-  Monitor,
-  Layers,
-  Shield,
-  Sparkles,
-  Globe,
-} from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { useSiteContent } from '../context/ContentContext.tsx';
 import { EditableBlock } from './editor/EditableBlock.tsx';
 import { useEffectiveDevice } from '../hooks/useEffectiveDevice.ts';
 import { getSectionPaddingClass, resolveSectionLayoutForDevice } from '../utils/responsiveMedia.ts';
-
-const iconMap: Record<string, React.ComponentType<{ className?: string; 'aria-hidden'?: boolean }>> = {
-  lightbulb: Lightbulb,
-  chart: BarChart3,
-  video: Video,
-  cpu: Cpu,
-  settings: Settings,
-  monitor: Monitor,
-  layers: Layers,
-  shield: Shield,
-  sparkles: Sparkles,
-  globe: Globe,
-};
 
 interface ExpertiseProps {
   onExploreCategory?: (categoryId?: string) => void;
@@ -129,7 +104,6 @@ export const Expertise: React.FC<ExpertiseProps> = ({
             {/* Right Column: Capabilities in a Clean Bento Grid */}
             <div className={gridColsClass}>
               {expertise.capabilities.map((item, idx) => {
-                const Icon = iconMap[item.iconName] || Lightbulb;
                 const isMarquee = idx === 0 || idx === 3;
                 const spanMarquee =
                   isMarquee && (device === 'laptop' || (device === 'tablet' && layout.columnsTablet === 2));
@@ -158,12 +132,9 @@ export const Expertise: React.FC<ExpertiseProps> = ({
                         spanMarquee ? 'bg-[#151922]' : 'bg-[#151922]/75'
                       } hover:border-white/25 hover:bg-[#151922] transition-colors duration-200 flex flex-col justify-start cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8] focus-visible:ring-offset-2 focus-visible:ring-offset-[#101318]`}
                     >
-                      <div className="pb-3.5 sm:pb-4 border-b border-white/[0.06] w-full">
-                        <span className="inline-flex size-10 items-center justify-center rounded-md bg-white/[0.04] border border-white/10 group-hover:border-[#2563EB]/40 group-hover:bg-[#2563EB]/10 transition-colors shrink-0">
-                          <Icon
-                            className="size-5 text-white/90 group-hover:text-[#60A5FA] transition-colors duration-200"
-                            aria-hidden={true}
-                          />
+                      <div className="pb-3 sm:pb-3.5 border-b border-white/[0.06] w-full flex items-center justify-between">
+                        <span className="font-mono text-xs font-medium tracking-[0.2em] text-[#94A3B8] group-hover:text-[#60A5FA] transition-colors">
+                          {item.num || String(idx + 1).padStart(2, '0')}
                         </span>
                       </div>
 
