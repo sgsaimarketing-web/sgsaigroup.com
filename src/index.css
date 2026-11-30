@@ -255,3 +255,39 @@ body {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* Contact form responsive safeguards (single-column & zero overflow at <= 640px) */
+.contact-form-card,
+.contact-form-card form,
+.contact-form-grid,
+.contact-channel-grid {
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.contact-form-card input:not([type="checkbox"]):not([type="radio"]),
+.contact-form-card select,
+.contact-form-card textarea,
+.contact-form-card button,
+.contact-form-channel-btn {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+@media (max-width: 640px) {
+  .contact-channel-grid,
+  .contact-form-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .contact-form-card input:not([type="checkbox"]):not([type="radio"]),
+  .contact-form-card select,
+  .contact-form-card textarea,
+  .contact-form-card button,
+  .contact-form-channel-btn {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+}

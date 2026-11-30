@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  ArrowRight,
   Lightbulb,
   BarChart3,
   Video,
@@ -16,7 +17,7 @@ import { EditableBlock } from './editor/EditableBlock.tsx';
 import { useEffectiveDevice } from '../hooks/useEffectiveDevice.ts';
 import { getSectionPaddingClass, resolveSectionLayoutForDevice } from '../utils/responsiveMedia.ts';
 
-const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
+const iconMap: Record<string, React.ComponentType<{ className?: string; 'aria-hidden'?: boolean }>> = {
   lightbulb: Lightbulb,
   chart: BarChart3,
   video: Video,
@@ -30,8 +31,8 @@ const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
 };
 
 interface ExpertiseProps {
-  onExploreCategory?: (categoryId: string) => void;
-  onScopeObjective?: (objective: string) => void;
+  onExploreCategory?: (categoryId?: string) => void;
+  onScopeObjective?: (objective?: string) => void;
 }
 
 const CAPABILITY_ROUTING: Record<string, { categoryId: string; objective: string }> = {
@@ -138,56 +139,87 @@ export const Expertise: React.FC<ExpertiseProps> = ({
                     (idx >= 3 ? 'ai-systems' : 'brand-campaigns'),
                   objective: item.title,
                 };
+                const titleId = `expertise-capability-title-${idx}`;
+                const descId = `expertise-capability-desc-${idx}`;
 
                 return (
-                  <div
+                  <article
                     key={item.num || idx}
-                    className={`group relative ${
-                      device === 'mobile' ? 'p-5' : spanMarquee ? 'p-7' : 'p-6 sm:p-7'
-                    } rounded-md border border-white/[0.08] bg-[#151922]/75 hover:border-white/25 hover:bg-[#151922] transition-colors duration-200 flex flex-col justify-between ${
-                      spanMarquee ? 'col-span-2 bg-[#151922]' : ''
-                    }`}
+                    className={spanMarquee ? 'col-span-2' : ''}
                   >
                     <button
                       type="button"
                       onClick={() => onExploreCategory?.(routing.categoryId)}
-                      className="text-left w-full cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#2563EB] rounded-sm"
+                      aria-labelledby={titleId}
+                      aria-describedby={descId}
+                      className={`group relative w-full h-full text-left ${
+                        device === 'mobile' ? 'p-5' : spanMarquee ? 'p-7' : 'p-6 sm:p-7'
+                      } rounded-md border border-white/[0.08] ${
+                        spanMarquee ? 'bg-[#151922]' : 'bg-[#151922]/75'
+                      } hover:border-white/25 hover:bg-[#151922] transition-colors duration-200 flex flex-col justify-start cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8] focus-visible:ring-offset-2 focus-visible:ring-offset-[#101318]`}
                     >
-                      <div className="pb-3.5 sm:pb-4 border-b border-white/[0.06]">
+                      <div className="pb-3.5 sm:pb-4 border-b border-white/[0.06] w-full">
                         <span className="inline-flex size-10 items-center justify-center rounded-md bg-white/[0.04] border border-white/10 group-hover:border-[#2563EB]/40 group-hover:bg-[#2563EB]/10 transition-colors shrink-0">
-                          <Icon className="size-5 text-white/90 group-hover:text-[#60A5FA] transition-colors duration-200" />
+                          <Icon
+                            className="size-5 text-white/90 group-hover:text-[#60A5FA] transition-colors duration-200"
+                            aria-hidden={true}
+                          />
                         </span>
                       </div>
 
-                      <h3 className={`mt-4 font-display ${device === 'mobile' ? 'text-lg' : 'text-lg sm:text-xl'} font-bold text-white transition-colors group-hover:text-[#93C5FD]`}>
+                      <h3
+                        id={titleId}
+                        className={`mt-4 font-display ${device === 'mobile' ? 'text-lg' : 'text-lg sm:text-xl'} font-bold text-white transition-colors group-hover:text-[#93C5FD]`}
+                      >
                         {item.title}
                       </h3>
 
-                      <p className="mt-2 text-xs md:text-sm text-[#94A3B8] leading-relaxed [text-wrap:pretty]">
+                      <p
+                        id={descId}
+                        className="mt-2 text-xs md:text-sm text-[#94A3B8] leading-relaxed [text-wrap:pretty]"
+                      >
                         {item.description}
                       </p>
                     </button>
-
-                    <div className="mt-4 sm:mt-5 pt-3 border-t border-white/[0.05] flex items-center justify-between gap-3">
-                      <button
-                        type="button"
-                        onClick={() => onExploreCategory?.(routing.categoryId)}
-                        className="text-xs font-medium text-[#94A3B8] hover:text-white transition-colors cursor-pointer py-1"
-                      >
-                        View Work →
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onScopeObjective?.(routing.objective)}
-                        className="text-[#93C5FD] hover:text-white text-xs font-semibold transition-colors cursor-pointer py-1"
-                      >
-                        Start a Project →
-                      </button>
-                    </div>
-                  </div>
+                  </article>
                 );
               })}
             </div>
+          </div>
+
+          {/* Restrained Shared CTA Row below the full expertise grid */}
+          <div
+            className="mt-7 sm:mt-8 pt-5 sm:pt-6 border-t border-white/[0.08] flex flex-col sm:flex-row sm:items-center sm:justify-end gap-3"
+            role="group"
+            aria-label="Expertise section actions"
+          >
+            <a
+              href="#our-work"
+              onClick={(e) => {
+                if (onExploreCategory) {
+                  e.preventDefault();
+                  onExploreCategory();
+                }
+              }}
+              className="inline-flex items-center justify-center gap-2 rounded-md border border-white/20 bg-white/[0.03] hover:border-white/45 hover:bg-white/[0.08] px-5 py-2.5 min-h-[44px] w-full sm:w-auto text-sm font-medium text-white/90 hover:text-white transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8] focus-visible:ring-offset-2 focus-visible:ring-offset-[#101318] whitespace-nowrap"
+            >
+              <span>View Selected Work</span>
+              <ArrowRight className="size-4 shrink-0 opacity-75" aria-hidden="true" />
+            </a>
+
+            <a
+              href="#contact"
+              onClick={(e) => {
+                if (onScopeObjective) {
+                  e.preventDefault();
+                  onScopeObjective();
+                }
+              }}
+              className="inline-flex items-center justify-center gap-2 rounded-md bg-[#2563EB] hover:bg-[#1D4ED8] px-5 py-2.5 min-h-[44px] w-full sm:w-auto text-sm font-semibold text-white transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8] focus-visible:ring-offset-2 focus-visible:ring-offset-[#101318] whitespace-nowrap"
+            >
+              <span>Discuss Your Project</span>
+              <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
+            </a>
           </div>
         </div>
       </section>

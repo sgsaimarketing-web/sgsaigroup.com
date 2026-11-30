@@ -467,7 +467,7 @@ export const Contact: React.FC<ContactProps> = ({
       >
         <div className={`relative mx-auto max-w-7xl ${horizontalPad} ${gridClass} reveal z-10`}>
           {/* Left Column: Verified Directory & Executive Channel */}
-          <div className={`${device === 'laptop' ? 'col-span-5' : ''} flex flex-col justify-between`}>
+          <div className={`${device === 'laptop' ? 'col-span-5' : ''} flex flex-col justify-between min-w-0`}>
             <div>
               <p className="eyebrow tracking-[0.2em] text-[#64748B]">{contact.eyebrow}</p>
 
@@ -534,9 +534,9 @@ export const Contact: React.FC<ContactProps> = ({
           </div>
 
           {/* Right Column: Direct Conversation & Verified Form */}
-          <div className={device === 'laptop' ? 'col-span-6 col-start-7' : ''}>
+          <div className={`${device === 'laptop' ? 'col-span-6 col-start-7' : ''} min-w-0`}>
             <div
-              className={`relative rounded-sm border border-black/[0.08] bg-white ${
+              className={`contact-form-card relative w-full min-w-0 box-border rounded-sm border border-black/[0.08] bg-white ${
                 device === 'mobile' ? 'p-5' : device === 'tablet' ? 'p-8' : 'p-10 lg:p-12'
               } shadow-xl`}
             >
@@ -557,7 +557,11 @@ export const Contact: React.FC<ContactProps> = ({
               </p>
 
               {/* Direct One-Click Enquiry Channels (Always Visible) */}
-              <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div
+                className={`contact-channel-grid mt-5 grid ${
+                  device === 'mobile' ? 'grid-cols-1' : 'grid-cols-1 min-[641px]:grid-cols-2'
+                } gap-2.5`}
+              >
                 <a
                   href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
                     `Hello SGS AI Group / SGS AI Marketing, I would like to enquire about ${formData.service}.`
@@ -570,9 +574,9 @@ export const Contact: React.FC<ContactProps> = ({
                       service_category: formData.service,
                     })
                   }
-                  className="inline-flex items-center justify-center gap-2 rounded-md bg-[#16A34A] hover:bg-[#15803D] px-4 py-2.5 min-h-[44px] text-xs font-semibold text-white transition-colors"
+                  className="contact-form-channel-btn w-full min-w-0 box-border inline-flex items-center justify-center gap-2 rounded-md bg-[#16A34A] hover:bg-[#15803D] px-4 py-2.5 min-h-[44px] text-xs font-semibold text-white transition-colors"
                 >
-                  <MessageSquare className="size-3.5 shrink-0" />
+                  <MessageSquare className="size-3.5 shrink-0" aria-hidden="true" />
                   <span>WhatsApp Enquiry</span>
                 </a>
                 <a
@@ -585,9 +589,9 @@ export const Contact: React.FC<ContactProps> = ({
                       service_category: formData.service,
                     })
                   }
-                  className="inline-flex items-center justify-center gap-2 rounded-md border border-black/15 bg-[#F8FAFC] hover:border-[#2563EB] hover:text-[#2563EB] px-4 py-2.5 min-h-[44px] text-xs font-semibold text-[#101318] transition-colors"
+                  className="contact-form-channel-btn w-full min-w-0 box-border inline-flex items-center justify-center gap-2 rounded-md border border-black/15 bg-[#F8FAFC] hover:border-[#2563EB] hover:text-[#2563EB] px-4 py-2.5 min-h-[44px] text-xs font-semibold text-[#101318] transition-colors"
                 >
-                  <Mail className="size-3.5 shrink-0" />
+                  <Mail className="size-3.5 shrink-0" aria-hidden="true" />
                   <span>Email Directly</span>
                 </a>
               </div>
@@ -638,11 +642,11 @@ export const Contact: React.FC<ContactProps> = ({
                           service_category: formData.service,
                         })
                       }
-                      className="w-full flex items-center justify-center gap-2 rounded-md bg-[#16A34A] hover:bg-[#15803D] px-5 py-3 min-h-[46px] text-xs font-semibold text-white transition-colors cursor-pointer"
+                      className="contact-form-channel-btn w-full min-w-0 box-border flex items-center justify-center gap-2 rounded-md bg-[#16A34A] hover:bg-[#15803D] px-5 py-3 min-h-[46px] text-xs font-semibold text-white transition-colors cursor-pointer"
                     >
-                      <MessageSquare className="size-4" />
+                      <MessageSquare className="size-4 shrink-0" aria-hidden="true" />
                       <span>Open WhatsApp Chat ({WHATSAPP_DISPLAY})</span>
-                      <ExternalLink className="size-3.5 opacity-80" />
+                      <ExternalLink className="size-3.5 shrink-0 opacity-80" aria-hidden="true" />
                     </a>
 
                     <a
@@ -653,18 +657,18 @@ export const Contact: React.FC<ContactProps> = ({
                           service_category: formData.service,
                         })
                       }
-                      className="w-full flex items-center justify-center gap-2 rounded-md bg-white hover:bg-slate-50 border border-black/15 px-5 py-3 min-h-[46px] text-xs font-semibold text-[#101318] transition-colors cursor-pointer"
+                      className="contact-form-channel-btn w-full min-w-0 box-border flex items-center justify-center gap-2 rounded-md bg-white hover:bg-slate-50 border border-black/15 px-5 py-3 min-h-[46px] text-xs font-semibold text-[#101318] transition-colors cursor-pointer"
                     >
-                      <Mail className="size-4 text-[#2563EB]" />
-                      <span>Send Direct Email ({TARGET_EMAIL})</span>
+                      <Mail className="size-4 shrink-0 text-[#2563EB]" aria-hidden="true" />
+                      <span className="break-all">Send Direct Email ({TARGET_EMAIL})</span>
                     </a>
 
                     <button
                       type="button"
                       onClick={handleCopyBrief}
-                      className="w-full flex items-center justify-center gap-2 rounded-md bg-black/5 hover:bg-black/10 px-4 py-2.5 min-h-[44px] text-xs font-medium text-[#101318] transition-colors cursor-pointer"
+                      className="w-full min-w-0 box-border flex items-center justify-center gap-2 rounded-md bg-black/5 hover:bg-black/10 px-4 py-2.5 min-h-[44px] text-xs font-medium text-[#101318] transition-colors cursor-pointer"
                     >
-                      {copied ? <Check className="size-3.5 text-emerald-700" /> : <Copy className="size-3.5" />}
+                      {copied ? <Check className="size-3.5 shrink-0 text-emerald-700" aria-hidden="true" /> : <Copy className="size-3.5 shrink-0" aria-hidden="true" />}
                       <span>{copied ? 'Brief Copied to Clipboard' : 'Copy Formatted Brief Text'}</span>
                     </button>
                   </div>
@@ -678,14 +682,14 @@ export const Contact: React.FC<ContactProps> = ({
                     <button
                       type="button"
                       onClick={resetSubmission}
-                      className="font-bold underline hover:opacity-80 cursor-pointer"
+                      className="min-h-[44px] inline-flex items-center font-bold underline hover:opacity-80 cursor-pointer"
                     >
                       Edit or send another enquiry
                     </button>
                   </div>
                 </div>
               ) : (
-                <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4">
+                <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4 w-full min-w-0">
                   {/* Honeypot field hidden from human users */}
                   <div className="sr-only" aria-hidden="true">
                     <label htmlFor="companyWebsite">Company Website</label>
@@ -706,7 +710,7 @@ export const Contact: React.FC<ContactProps> = ({
                     </div>
                   )}
 
-                  <div>
+                  <div className="min-w-0 w-full">
                     <label htmlFor="name" className="block text-xs font-semibold text-[#101318]">
                       Your Name *
                     </label>
@@ -723,7 +727,7 @@ export const Contact: React.FC<ContactProps> = ({
                         }
                       }}
                       placeholder="Your name or company"
-                      className={`mt-1.5 w-full rounded-md border px-4 py-3 min-h-[46px] text-base sm:text-sm text-[#101318] placeholder-[#94A3B8] focus:bg-white focus:outline-none focus:ring-1 ${
+                      className={`mt-1.5 w-full min-w-0 max-w-full box-border rounded-md border px-4 py-3 min-h-[46px] text-base sm:text-sm text-[#101318] placeholder-[#94A3B8] focus:bg-white focus:outline-none focus:ring-1 ${
                         fieldErrors.name
                           ? 'border-red-500 bg-red-50/30 focus:border-red-500 focus:ring-red-500'
                           : 'border-black/[0.12] bg-[#F8FAFC] focus:border-[#2563EB] focus:ring-[#2563EB]'
@@ -736,8 +740,12 @@ export const Contact: React.FC<ContactProps> = ({
                     )}
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                    <div>
+                  <div
+                    className={`contact-form-grid grid ${
+                      device === 'mobile' ? 'grid-cols-1' : 'grid-cols-1 min-[641px]:grid-cols-2'
+                    } gap-3.5 min-w-0`}
+                  >
+                    <div className="min-w-0 w-full">
                       <label htmlFor="email" className="block text-xs font-semibold text-[#101318]">
                         Work Email *
                       </label>
@@ -754,7 +762,7 @@ export const Contact: React.FC<ContactProps> = ({
                           }
                         }}
                         placeholder="name@company.com"
-                        className={`mt-1.5 w-full rounded-md border px-4 py-3 min-h-[46px] text-base sm:text-sm text-[#101318] placeholder-[#94A3B8] focus:bg-white focus:outline-none focus:ring-1 ${
+                        className={`mt-1.5 w-full min-w-0 max-w-full box-border rounded-md border px-4 py-3 min-h-[46px] text-base sm:text-sm text-[#101318] placeholder-[#94A3B8] focus:bg-white focus:outline-none focus:ring-1 ${
                           fieldErrors.email
                             ? 'border-red-500 bg-red-50/30 focus:border-red-500 focus:ring-red-500'
                             : 'border-black/[0.12] bg-[#F8FAFC] focus:border-[#2563EB] focus:ring-[#2563EB]'
@@ -767,7 +775,7 @@ export const Contact: React.FC<ContactProps> = ({
                       )}
                     </div>
 
-                    <div>
+                    <div className="min-w-0 w-full">
                       <label htmlFor="phoneOrWhatsapp" className="block text-xs font-semibold text-[#101318]">
                         WhatsApp / Phone <span className="text-[#94A3B8] font-normal">(Optional)</span>
                       </label>
@@ -777,13 +785,17 @@ export const Contact: React.FC<ContactProps> = ({
                         value={formData.phoneOrWhatsapp}
                         onChange={(e) => setFormData({ ...formData, phoneOrWhatsapp: e.target.value })}
                         placeholder="+60 12-345 6789"
-                        className="mt-1.5 w-full rounded-md border border-black/[0.12] bg-[#F8FAFC] px-4 py-3 min-h-[46px] text-base sm:text-sm text-[#101318] placeholder-[#94A3B8] focus:border-[#2563EB] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#2563EB]"
+                        className="mt-1.5 w-full min-w-0 max-w-full box-border rounded-md border border-black/[0.12] bg-[#F8FAFC] px-4 py-3 min-h-[46px] text-base sm:text-sm text-[#101318] placeholder-[#94A3B8] focus:border-[#2563EB] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#2563EB]"
                       />
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                    <div>
+                  <div
+                    className={`contact-form-grid grid ${
+                      device === 'mobile' ? 'grid-cols-1' : 'grid-cols-1 min-[641px]:grid-cols-2'
+                    } gap-3.5 min-w-0`}
+                  >
+                    <div className="min-w-0 w-full">
                       <label htmlFor="service" className="block text-xs font-semibold text-[#101318]">
                         How Can We Help?
                       </label>
@@ -791,7 +803,7 @@ export const Contact: React.FC<ContactProps> = ({
                         id="service"
                         value={formData.service}
                         onChange={(e) => setFormData({ ...formData, service: e.target.value })}
-                        className="mt-1.5 w-full rounded-md border border-black/[0.12] bg-[#F8FAFC] px-4 py-3 min-h-[46px] text-base sm:text-sm text-[#101318] focus:border-[#2563EB] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#2563EB]"
+                        className="mt-1.5 w-full min-w-0 max-w-full box-border rounded-md border border-black/[0.12] bg-[#F8FAFC] px-4 py-3 min-h-[46px] text-base sm:text-sm text-[#101318] focus:border-[#2563EB] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#2563EB]"
                       >
                         {serviceOptions.map((option) => (
                           <option key={option} value={option}>
@@ -801,7 +813,7 @@ export const Contact: React.FC<ContactProps> = ({
                       </select>
                     </div>
 
-                    <div>
+                    <div className="min-w-0 w-full">
                       <label htmlFor="engagementPathway" className="block text-xs font-semibold text-[#101318]">
                         Engagement Scope <span className="text-[#94A3B8] font-normal">(Optional)</span>
                       </label>
@@ -809,7 +821,7 @@ export const Contact: React.FC<ContactProps> = ({
                         id="engagementPathway"
                         value={formData.engagementPathway}
                         onChange={(e) => setFormData({ ...formData, engagementPathway: e.target.value })}
-                        className="mt-1.5 w-full rounded-md border border-black/[0.12] bg-[#F8FAFC] px-4 py-3 min-h-[46px] text-base sm:text-sm text-[#101318] focus:border-[#2563EB] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#2563EB]"
+                        className="mt-1.5 w-full min-w-0 max-w-full box-border rounded-md border border-black/[0.12] bg-[#F8FAFC] px-4 py-3 min-h-[46px] text-base sm:text-sm text-[#101318] focus:border-[#2563EB] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#2563EB]"
                       >
                         <option value="">Select business stage</option>
                         {ENGAGEMENT_SCOPES.map((scope) => (
@@ -821,7 +833,7 @@ export const Contact: React.FC<ContactProps> = ({
                     </div>
                   </div>
 
-                  <div>
+                  <div className="min-w-0 w-full">
                     <label htmlFor="message" className="block text-xs font-semibold text-[#101318]">
                       Project Brief *
                     </label>
@@ -838,7 +850,7 @@ export const Contact: React.FC<ContactProps> = ({
                         }
                       }}
                       placeholder="Tell us briefly what you are building, your timeline, or challenges..."
-                      className={`mt-1.5 w-full rounded-md border px-4 py-3 text-base sm:text-sm text-[#101318] placeholder-[#94A3B8] focus:bg-white focus:outline-none focus:ring-1 leading-relaxed ${
+                      className={`mt-1.5 w-full min-w-0 max-w-full box-border rounded-md border px-4 py-3 min-h-[96px] text-base sm:text-sm text-[#101318] placeholder-[#94A3B8] focus:bg-white focus:outline-none focus:ring-1 leading-relaxed ${
                         fieldErrors.message
                           ? 'border-red-500 bg-red-50/30 focus:border-red-500 focus:ring-red-500'
                           : 'border-black/[0.12] bg-[#F8FAFC] focus:border-[#2563EB] focus:ring-[#2563EB]'
@@ -852,8 +864,8 @@ export const Contact: React.FC<ContactProps> = ({
                   </div>
 
                   {turnstileSiteKey && (
-                    <div className="pt-1">
-                      <div ref={turnstileContainerRef} className="min-h-[65px]" />
+                    <div className="pt-1 min-w-0 max-w-full overflow-x-auto">
+                      <div ref={turnstileContainerRef} className="min-h-[65px] max-w-full" />
                       {turnstileScriptError && (
                         <p role="alert" className="mt-1 text-xs text-amber-700 font-medium">
                           Verification widget failed to load. Please refresh or use WhatsApp / email above.
@@ -867,14 +879,14 @@ export const Contact: React.FC<ContactProps> = ({
                     </div>
                   )}
 
-                  <div className="pt-1 space-y-2">
+                  <div className="pt-1 space-y-2 min-w-0 w-full">
                     <button
                       type="submit"
                       disabled={loading}
-                      className="w-full flex items-center justify-center gap-2 rounded-md bg-[#2563EB] hover:bg-[#1D4ED8] px-6 py-3.5 min-h-[48px] text-sm font-semibold text-white transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] cursor-pointer disabled:opacity-60"
+                      className="w-full min-w-0 box-border flex items-center justify-center gap-2 rounded-md bg-[#2563EB] hover:bg-[#1D4ED8] px-6 py-3.5 min-h-[48px] text-sm font-semibold text-white transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] cursor-pointer disabled:opacity-60"
                     >
                       <span>{loading ? 'Submitting Enquiry...' : 'Submit Project Enquiry'}</span>
-                      <ArrowRight className="size-4" />
+                      <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
                     </button>
                     <p className="text-center text-[11px] text-[#64748B]">
                       Submits directly to our team or prepares your brief for instant WhatsApp &amp; email follow-up.
