@@ -336,7 +336,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
   const viewportWidthLimit = isLandscapeAspect
     ? 'w-full max-w-[540px]'
     : device === 'mobile'
-    ? 'w-full max-w-[270px] max-h-[50dvh]'
+    ? 'w-full max-w-[300px] max-h-[48dvh]'
     : 'w-full max-w-[340px] sm:max-w-[360px] max-h-[70vh]';
 
   const handleTimeUpdate = () => {
@@ -412,7 +412,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
               onClick={() => setIsFullscreen(!isFullscreen)}
               title={isFullscreen ? 'Exit Fullscreen (F)' : 'Fullscreen View (F)'}
               aria-label={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen View'}
-              className="flex size-10 sm:size-8 items-center justify-center rounded-md text-[#94A3B8] hover:bg-white/10 hover:text-white transition cursor-pointer"
+              className="flex size-11 sm:size-8 items-center justify-center rounded-md text-[#94A3B8] hover:bg-white/10 hover:text-white transition cursor-pointer"
             >
               {isFullscreen ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
             </button>
@@ -420,7 +420,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
               type="button"
               onClick={onClose}
               aria-label="Close project modal (Esc)"
-              className="flex size-10 sm:size-8 items-center justify-center rounded-md text-[#94A3B8] hover:bg-white/10 hover:text-white transition cursor-pointer"
+              className="flex size-11 sm:size-8 items-center justify-center rounded-md text-[#94A3B8] hover:bg-white/10 hover:text-white transition cursor-pointer"
             >
               <X className="size-5" />
             </button>
@@ -581,7 +581,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                       type="button"
                       onClick={handlePrevMedia}
                       aria-label="Previous gallery asset (Left Arrow)"
-                      className="absolute left-2.5 top-1/2 -translate-y-1/2 flex size-10 sm:size-9 items-center justify-center rounded-full bg-black/70 text-white hover:bg-[#2563EB] transition-colors border border-white/20 cursor-pointer z-10"
+                      className="absolute left-2.5 top-1/2 -translate-y-1/2 flex size-11 sm:size-9 items-center justify-center rounded-full bg-black/70 text-white hover:bg-[#2563EB] transition-colors border border-white/20 cursor-pointer z-10"
                     >
                       <ChevronLeft className="size-4" />
                     </button>
@@ -589,7 +589,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                       type="button"
                       onClick={handleNextMedia}
                       aria-label="Next gallery asset (Right Arrow)"
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 flex size-10 sm:size-9 items-center justify-center rounded-full bg-black/70 text-white hover:bg-[#2563EB] transition-colors border border-white/20 cursor-pointer z-10"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 flex size-11 sm:size-9 items-center justify-center rounded-full bg-black/70 text-white hover:bg-[#2563EB] transition-colors border border-white/20 cursor-pointer z-10"
                     >
                       <ChevronRight className="size-4" />
                     </button>
@@ -743,22 +743,22 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                 ))}
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2">
+              <div className={`flex ${device === 'mobile' ? 'flex-col items-stretch' : 'flex-wrap items-center justify-between'} gap-2.5 pt-2`}>
                 <button
                   type="button"
                   onClick={handlePrevProject}
-                  className="flex items-center gap-1.5 px-3 py-2 min-h-[42px] text-xs text-[#94A3B8] hover:text-white transition cursor-pointer"
+                  className="flex items-center justify-center sm:justify-start gap-1.5 px-3 py-2 min-h-[44px] text-xs text-[#94A3B8] hover:text-white transition cursor-pointer"
                 >
                   <ArrowLeft className="size-3.5" />
                   <span>Previous</span>
                 </button>
 
-                <div className="flex flex-wrap items-center gap-2 ml-auto">
+                <div className={`flex ${device === 'mobile' ? 'flex-col items-stretch w-full' : 'flex-wrap items-center ml-auto'} gap-2`}>
                   {onDiscussSimilar && (
                     <button
                       type="button"
                       onClick={() => onDiscussSimilar(project)}
-                      className="flex items-center gap-2 rounded-md bg-[#2563EB] hover:bg-[#1D4ED8] px-4 py-2.5 min-h-[42px] text-xs font-bold text-white transition-colors cursor-pointer"
+                      className="flex items-center justify-center gap-2 rounded-md bg-[#2563EB] hover:bg-[#1D4ED8] px-4 py-2.5 min-h-[44px] text-xs font-bold text-white transition-colors cursor-pointer"
                     >
                       <span>Discuss a Similar Project</span>
                       <ArrowRight className="size-3.5" />
@@ -768,7 +768,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                   <button
                     type="button"
                     onClick={handleNextProject}
-                    className="flex items-center gap-2 rounded-md bg-white hover:bg-slate-200 px-4 sm:px-5 py-2.5 min-h-[42px] text-xs font-bold text-[#0F1218] transition-colors cursor-pointer"
+                    className="flex items-center justify-center gap-2 rounded-md bg-white hover:bg-slate-200 px-4 sm:px-5 py-2.5 min-h-[44px] text-xs font-bold text-[#0F1218] transition-colors cursor-pointer"
                   >
                     <span>Next Project</span>
                     <ArrowRight className="size-3.5" />

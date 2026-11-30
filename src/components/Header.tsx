@@ -181,7 +181,7 @@ export const Header: React.FC = () => {
 
       {/* Mobile Menu Overlay */}
       {device === 'mobile' && mobileMenuOpen && (
-        <div className="border-b border-white/10 bg-[#101318]/98 px-5 pt-2 pb-8 backdrop-blur-xl animate-in fade-in slide-in-from-top-2 duration-200">
+        <div className="max-h-[calc(100dvh-68px)] overflow-y-auto border-b border-white/10 bg-[#101318]/98 px-5 pt-2 pb-8 backdrop-blur-xl animate-in fade-in slide-in-from-top-2 duration-200">
           <div className="pb-4 border-b border-white/10 mb-4">
             <p className="font-display font-bold text-xs uppercase tracking-wider text-white">
               SGS AI Group · SGS AI Marketing

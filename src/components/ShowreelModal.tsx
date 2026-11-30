@@ -262,7 +262,7 @@ export const ShowreelModal: React.FC<ShowreelModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close showreel"
-            className="flex size-10 sm:size-8 shrink-0 items-center justify-center rounded-full text-[#94A3B8] hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
+            className="flex size-11 sm:size-8 shrink-0 items-center justify-center rounded-full text-[#94A3B8] hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
           >
             <X className="size-5" />
           </button>
@@ -349,11 +349,11 @@ export const ShowreelModal: React.FC<ShowreelModalProps> = ({
                 </div>
 
                 <div className="flex items-center justify-between text-xs text-[#CBD5E1]">
-                  <div className="flex items-center gap-3 sm:gap-4">
+                  <div className="flex items-center gap-2 sm:gap-4">
                     <button
                       type="button"
                       onClick={togglePlayback}
-                      className="flex items-center gap-1.5 hover:text-white transition-colors cursor-pointer py-1 px-1 font-medium"
+                      className="flex items-center gap-1.5 hover:text-white transition-colors cursor-pointer min-h-[44px] sm:min-h-0 px-2 sm:px-1 font-medium"
                     >
                       {isPlaying ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}
                       <span>{isPlaying ? 'Pause' : 'Play'}</span>
@@ -363,11 +363,11 @@ export const ShowreelModal: React.FC<ShowreelModalProps> = ({
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-3 sm:gap-4">
+                  <div className="flex items-center gap-2 sm:gap-4">
                     <button
                       type="button"
                       onClick={toggleMute}
-                      className="flex items-center gap-1.5 hover:text-white transition-colors cursor-pointer py-1 px-1"
+                      className="flex items-center gap-1.5 hover:text-white transition-colors cursor-pointer min-h-[44px] sm:min-h-0 px-2 sm:px-1"
                     >
                       {isMuted ? <VolumeX className="size-4 text-amber-400" /> : <Volume2 className="size-4 text-emerald-400" />}
                       <span>{isMuted ? 'Tap for Sound' : 'Sound On'}</span>
@@ -394,7 +394,7 @@ export const ShowreelModal: React.FC<ShowreelModalProps> = ({
                   key={track.id}
                   type="button"
                   onClick={() => setActiveTrackIndex(idx)}
-                  className={`px-3 py-1.5 min-h-[34px] rounded-md text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                  className={`px-3 py-1.5 min-h-[44px] sm:min-h-[34px] rounded-md text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
                     active
                       ? 'bg-[#2563EB] text-white'
                       : 'bg-white/5 text-[#94A3B8] hover:bg-white/10 hover:text-white'
@@ -407,7 +407,7 @@ export const ShowreelModal: React.FC<ShowreelModalProps> = ({
           </div>
 
           {/* Direct Next Step CTAs */}
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto shrink-0">
             {onExploreWork && (
               <button
                 type="button"
@@ -415,7 +415,7 @@ export const ShowreelModal: React.FC<ShowreelModalProps> = ({
                   onClose();
                   onExploreWork();
                 }}
-                className="px-4 py-2 min-h-[38px] rounded-md border border-white/15 text-xs font-semibold text-white hover:border-white/40 hover:bg-white/5 transition-colors cursor-pointer"
+                className="w-full sm:w-auto justify-center px-4 py-2 min-h-[44px] sm:min-h-[38px] rounded-md border border-white/15 text-xs font-semibold text-white hover:border-white/40 hover:bg-white/5 transition-colors cursor-pointer"
               >
                 Explore Selected Work
               </button>
@@ -427,7 +427,7 @@ export const ShowreelModal: React.FC<ShowreelModalProps> = ({
                   onClose();
                   onStartProject();
                 }}
-                className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[38px] rounded-md bg-[#2563EB] hover:bg-[#1D4ED8] text-xs font-semibold text-white transition-colors cursor-pointer"
+                className="w-full sm:w-auto justify-center inline-flex items-center gap-1.5 px-4 py-2 min-h-[44px] sm:min-h-[38px] rounded-md bg-[#2563EB] hover:bg-[#1D4ED8] text-xs font-semibold text-white transition-colors cursor-pointer"
               >
                 <span>Start a Project</span>
                 <ArrowRight className="size-3.5" />

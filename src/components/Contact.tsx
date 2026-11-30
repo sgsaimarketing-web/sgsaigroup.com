@@ -512,8 +512,8 @@ export const Contact: React.FC<ContactProps> = ({
                           }
                         }}
                         className={`font-display ${
-                          device === 'mobile' ? 'text-lg' : 'text-xl'
-                        } font-bold text-[#101318] hover:text-[#2563EB] transition-colors inline-block py-1 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#2563EB] rounded-sm break-all`}
+                          device === 'mobile' ? 'text-lg min-h-[44px] inline-flex items-center' : 'text-xl inline-block py-1'
+                        } font-bold text-[#101318] hover:text-[#2563EB] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#2563EB] rounded-sm break-all`}
                       >
                         {item.value}
                       </a>

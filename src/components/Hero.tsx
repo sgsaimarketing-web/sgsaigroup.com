@@ -193,11 +193,13 @@ export const Hero: React.FC<HeroProps> = ({
     laptop: { paddingY: 'standard' },
   });
 
-  const fitClass = resolvedMedia.fit === 'contain' ? 'object-contain bg-black' : 'object-cover';
+  const isMobile = device === 'mobile';
+  const fitClass =
+    !isMobile && resolvedMedia.fit === 'contain' ? 'object-contain bg-black' : 'object-cover';
   const focalClass = getFocalClass(resolvedMedia.focalPoint);
 
   const sectionMinHeight =
-    device === 'mobile'
+    isMobile
       ? 'min-h-[auto]'
       : device === 'tablet'
       ? resolvedMedia.heightScale === 'compact'
@@ -211,16 +213,18 @@ export const Hero: React.FC<HeroProps> = ({
       ? 'min-h-screen'
       : 'min-h-[88svh]';
 
+  // Mobile teaser stage stays compact widescreen (16:9, or 4:3 max) so headline & CTAs remain above the fold
   const mobileAspectClass =
-    resolvedMedia.heightScale === 'tall'
+    resolvedMedia.heightScale === 'tall' ||
+    resolvedMedia.aspectRatio === '4:3' ||
+    resolvedMedia.aspectRatio === '4:5' ||
+    resolvedMedia.aspectRatio === '3:4'
       ? 'aspect-[4/3]'
-      : resolvedMedia.aspectRatio && resolvedMedia.aspectRatio !== 'auto'
-      ? getAspectRatioClass(resolvedMedia.aspectRatio)
       : 'aspect-video';
 
   const contentPaddingTop =
-    device === 'mobile'
-      ? 'pt-3'
+    isMobile
+      ? 'pt-4'
       : device === 'tablet'
       ? resolvedLayout.paddingY === 'compact'
         ? 'pt-10'
@@ -234,15 +238,15 @@ export const Hero: React.FC<HeroProps> = ({
       : 'pt-16';
 
   const contentPaddingBottom =
-    device === 'mobile'
+    isMobile
       ? resolvedLayout.paddingY === 'spacious'
-        ? 'pb-12'
-        : 'pb-8'
+        ? 'pb-10'
+        : 'pb-7'
       : 'pb-8';
 
   const titleClass =
-    device === 'mobile'
-      ? 'text-[2.25rem] leading-[0.95] tracking-[-0.03em]'
+    isMobile
+      ? 'text-[clamp(1.95rem,8.5vw,2.35rem)] leading-[0.98] tracking-[-0.03em]'
       : device === 'tablet'
       ? 'text-[3.25rem] leading-[0.94] tracking-[-0.035em]'
       : 'text-6xl xl:text-[5rem] leading-[0.92] tracking-[-0.035em]';
@@ -380,9 +384,9 @@ export const Hero: React.FC<HeroProps> = ({
             : 'pt-[84px]'
         } text-white ${sectionMinHeight} flex flex-col justify-between`}
       >
-        {/* Mobile: Dedicated clean 16:9 widescreen teaser stage above editorial copy */}
+        {/* Mobile: Dedicated clean edge-to-edge widescreen teaser stage above editorial copy */}
         {device === 'mobile' ? (
-          <div className={`relative w-full ${mobileAspectClass} overflow-hidden bg-black`}>
+          <div className={`relative w-full ${mobileAspectClass} max-h-[42svh] overflow-hidden bg-[#101318]`}>
             <div className="absolute inset-0 pointer-events-none select-none">
               {renderTeaserMedia()}
             </div>
@@ -405,7 +409,7 @@ export const Hero: React.FC<HeroProps> = ({
         {/* Hero Content Grid matching Section 01 */}
         <div
           className={`relative mx-auto grid w-full max-w-7xl grid-rows-[1fr_auto] ${
-            device === 'mobile' ? 'px-5 -mt-3' : 'px-6 lg:px-8'
+            device === 'mobile' ? 'px-5' : 'px-6 lg:px-8'
           } z-10 flex-1`}
         >
           <div
@@ -518,7 +522,7 @@ export const Hero: React.FC<HeroProps> = ({
                     trackConversionEvent('showreel_play', { placement: 'hero_signature_bar' });
                     onOpenShowreel();
                   }}
-                  className="inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.12em] uppercase text-white hover:text-[#38BDF8] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#38BDF8] rounded-sm"
+                  className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-0 py-1 sm:py-0 text-[11px] font-semibold tracking-[0.12em] uppercase text-white hover:text-[#38BDF8] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#38BDF8] rounded-sm"
                 >
                   <Play className="size-3 fill-current" />
                   <span>Watch Showreel</span>

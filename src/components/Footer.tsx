@@ -148,7 +148,7 @@ export const Footer: React.FC = () => {
             <a
               key={item.href}
               href={item.href}
-              className="text-[#94A3B8] hover:text-white transition-colors py-2 min-h-[40px] flex items-center"
+              className="text-[#94A3B8] hover:text-white transition-colors py-2 min-h-[44px] sm:min-h-[40px] flex items-center"
             >
               {item.label}
             </a>
@@ -167,20 +167,20 @@ export const Footer: React.FC = () => {
           <a
             href={`mailto:${config.email}`}
             onClick={() => trackConversionEvent('email_enquiry_click', { placement: 'footer' })}
-            className="text-white hover:text-[#2563EB] transition-colors block font-semibold break-all"
+            className="text-white hover:text-[#2563EB] transition-colors min-h-[44px] sm:min-h-0 inline-flex items-center font-semibold break-all"
           >
             {config.email}
           </a>
           <p className="text-xs text-[#94A3B8]">
             {config.regions}
           </p>
-          <div className="pt-2 space-y-1 text-xs text-[#94A3B8]">
+          <div className="pt-1 space-y-1 text-xs text-[#94A3B8]">
             <a
               href={`https://wa.me/${(config.phoneTK || '+601139440907').replace(/\D/g, '')}`}
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => trackConversionEvent('whatsapp_enquiry_click', { placement: 'footer' })}
-              className="block hover:text-white transition-colors"
+              className="min-h-[44px] sm:min-h-0 py-1 sm:py-0 inline-flex items-center hover:text-white transition-colors"
             >
               WhatsApp / TK: {config.phoneTK}
             </a>
@@ -188,21 +188,21 @@ export const Footer: React.FC = () => {
               <a
                 href={`tel:${config.phoneAppointments.replace(/[^+\d]/g, '')}`}
                 onClick={() => trackConversionEvent('consultation_cta_click', { placement: 'footer_appointments' })}
-                className="block hover:text-white transition-colors"
+                className="min-h-[44px] sm:min-h-0 py-1 sm:py-0 inline-flex items-center hover:text-white transition-colors"
               >
                 Appointments: {config.phoneAppointments}
               </a>
             )}
           </div>
           {verifiedSocialLinks.length > 0 && (
-            <div className="pt-3 flex flex-wrap gap-x-4 gap-y-1.5" aria-label="Official Social Channels">
+            <div className="pt-2 flex flex-wrap gap-x-4 gap-y-1.5" aria-label="Official Social Channels">
               {verifiedSocialLinks.map((item) => (
                 <a
                   key={item.label}
                   href={item.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-xs font-medium text-[#94A3B8] hover:text-white transition-colors"
+                  className="text-xs font-medium text-[#94A3B8] hover:text-white transition-colors min-h-[44px] sm:min-h-0 inline-flex items-center"
                 >
                   {item.label}
                 </a>
@@ -242,7 +242,7 @@ export const Footer: React.FC = () => {
               onClick={handleAdminClick}
               title="Private Website Content & Design Editor (Ctrl+Shift+E)"
               aria-label="Private Website Content & Design Editor"
-              className="p-2 rounded text-[#475569] hover:text-[#94A3B8] transition cursor-pointer min-h-[36px] min-w-[36px] flex items-center justify-center"
+              className="p-2 rounded text-[#475569] hover:text-[#94A3B8] transition cursor-pointer min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] flex items-center justify-center"
             >
               {isAuthorized ? (
                 <Sliders className="size-3.5 text-[#2563EB]" />

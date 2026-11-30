@@ -121,7 +121,7 @@ export const WhoWeAre: React.FC<WhoWeAreProps> = ({ onSelectPathway }) => {
 
                 const mobileCardWidthClass =
                   device === 'mobile' && layout.mobileLayout === 'carousel'
-                    ? 'flex-none w-[78vw] max-w-[300px] snap-start'
+                    ? 'flex-none w-[80vw] max-w-[300px] snap-start'
                     : isTabletThirdFull
                     ? 'col-span-2'
                     : '';
@@ -200,7 +200,7 @@ export const WhoWeAre: React.FC<WhoWeAreProps> = ({ onSelectPathway }) => {
                         <button
                           type="button"
                           onClick={() => onSelectPathway(pathway.title)}
-                          className="inline-flex items-center gap-1.5 text-xs font-bold text-[#101318] hover:text-[#2563EB] transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1.5 min-h-[44px] text-xs font-bold text-[#101318] hover:text-[#2563EB] transition-colors cursor-pointer"
                         >
                           <span>Scope this stage</span>
                           <ArrowRight className="size-3.5" />

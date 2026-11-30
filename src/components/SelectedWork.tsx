@@ -162,7 +162,7 @@ export const SelectedWork: React.FC<SelectedWorkProps> = ({
   const cardWidthClass =
     device === 'mobile'
       ? isMobileCarousel
-        ? 'flex-none w-[78vw] max-w-[300px] snap-start'
+        ? 'flex-none w-[80vw] max-w-[300px] snap-start'
         : 'w-full'
       : device === 'tablet'
       ? layout.columnsTablet === 3
@@ -221,7 +221,7 @@ export const SelectedWork: React.FC<SelectedWorkProps> = ({
                       setCategory(cat.id);
                       setCarouselIndex(0);
                     }}
-                    className={`px-4 py-2.5 min-h-[40px] text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 snap-start ${
+                    className={`px-4 py-2.5 min-h-[44px] text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 snap-start ${
                       isActive
                         ? 'bg-[#101318] text-white'
                         : 'bg-[#F1F5F9] text-[#64748B] hover:bg-[#E2E8F0] hover:text-[#101318]'

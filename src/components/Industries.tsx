@@ -88,7 +88,7 @@ export const Industries: React.FC<IndustriesProps> = ({ onSelectCategory }) => {
 
   const cardWidthClass =
     device === 'mobile'
-      ? 'w-[80vw] max-w-[310px]'
+      ? 'w-[80vw] max-w-[300px]'
       : device === 'tablet'
       ? 'w-[46%] min-w-[280px]'
       : 'w-[31%] min-w-[300px] max-w-[360px]';

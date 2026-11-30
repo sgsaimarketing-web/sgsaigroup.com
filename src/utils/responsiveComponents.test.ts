@@ -74,4 +74,82 @@ test('Contact form enforces single-column <= 640px layout, full-width min-w-0/bo
   assert.ok(css.includes('grid-template-columns: minmax(0, 1fr) !important;'));
   assert.ok(css.includes('min-width: 0;'));
   assert.ok(css.includes('box-sizing: border-box;'));
+  assert.ok(css.includes('overflow-x: clip;'));
 });
+
+test('Hero standardizes mobile stage framing so widescreen media never renders black letterbox voids above the fold', async () => {
+  const { Hero } = await import('../components/Hero.tsx');
+  const originalWindow = (globalThis as { window?: unknown }).window;
+
+  (globalThis as { window?: unknown }).window = {
+    innerWidth: 390,
+    location: { pathname: '/', search: '', hash: '' },
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    matchMedia: () => ({
+      matches: false,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }),
+  };
+
+  try {
+    const mobileHtml = renderToStaticMarkup(
+      React.createElement(
+        ContentProvider,
+        null,
+        React.createElement(Hero, { onOpenShowreel: () => {} })
+      )
+    );
+
+    // Compact mobile teaser stage with cover framing and dark slate fallback (no black letterbox)
+    assert.ok(mobileHtml.includes('aspect-video'));
+    assert.ok(mobileHtml.includes('max-h-[42svh]'));
+    assert.ok(mobileHtml.includes('object-cover'));
+    assert.equal(mobileHtml.includes('object-contain bg-black'), false);
+
+    // Headline and primary CTAs render cleanly in the mobile layout
+    assert.ok(mobileHtml.includes('WE BUILD WHAT'));
+    assert.ok(mobileHtml.includes('Discuss Your Project'));
+    assert.ok(mobileHtml.includes('Explore Our Work'));
+    assert.ok(mobileHtml.includes('min-h-[44px]'));
+  } finally {
+    if (originalWindow === undefined) {
+      delete (globalThis as { window?: unknown }).window;
+    } else {
+      (globalThis as { window?: unknown }).window = originalWindow;
+    }
+  }
+});
+
+test('Mobile carousels, header menu, consent banner, footer, and modals standardize card widths, overflow guards, and 44px touch targets', () => {
+  const headerSrc = readFileSync(resolve(process.cwd(), 'src/components/Header.tsx'), 'utf8');
+  const whoWeAreSrc = readFileSync(resolve(process.cwd(), 'src/components/WhoWeAre.tsx'), 'utf8');
+  const industriesSrc = readFileSync(resolve(process.cwd(), 'src/components/Industries.tsx'), 'utf8');
+  const workSrc = readFileSync(resolve(process.cwd(), 'src/components/SelectedWork.tsx'), 'utf8');
+  const consentSrc = readFileSync(resolve(process.cwd(), 'src/components/ConsentBanner.tsx'), 'utf8');
+  const footerSrc = readFileSync(resolve(process.cwd(), 'src/components/Footer.tsx'), 'utf8');
+  const projectModalSrc = readFileSync(resolve(process.cwd(), 'src/components/ProjectModal.tsx'), 'utf8');
+  const showreelModalSrc = readFileSync(resolve(process.cwd(), 'src/components/ShowreelModal.tsx'), 'utf8');
+
+  // Scrollable mobile drawer on short viewports
+  assert.ok(headerSrc.includes('max-h-[calc(100dvh-68px)] overflow-y-auto'));
+
+  // Unified mobile carousel card width across sections
+  assert.ok(whoWeAreSrc.includes('w-[80vw] max-w-[300px]'));
+  assert.ok(industriesSrc.includes('w-[80vw] max-w-[300px]'));
+  assert.ok(workSrc.includes('w-[80vw] max-w-[300px]'));
+
+  // 44px touch targets across mobile triggers, filters, banner, footer, and modals
+  assert.ok(whoWeAreSrc.includes('min-h-[44px]'));
+  assert.ok(workSrc.includes('min-h-[44px]'));
+  assert.ok(consentSrc.includes('left-3 right-3 sm:bottom-4 sm:left-4 sm:right-auto'));
+  assert.ok(consentSrc.includes('min-h-[44px]'));
+  assert.ok(footerSrc.includes('min-h-[44px]'));
+  assert.ok(projectModalSrc.includes('size-11 sm:size-8'));
+  assert.ok(projectModalSrc.includes('min-h-[44px]'));
+  assert.ok(showreelModalSrc.includes('size-11 sm:size-8'));
+  assert.ok(showreelModalSrc.includes('flex-col sm:flex-row'));
+  assert.ok(showreelModalSrc.includes('min-h-[44px]'));
+});
+
