@@ -345,6 +345,17 @@ export const SelectedWork: React.FC<SelectedWorkProps> = ({
                     )}
                   </div>
 
+                  {/* Verified project classification remains visible on every device. */}
+                  <div
+                    className={`absolute ${compactMobileCard ? 'top-2.5 left-2.5' : 'top-4 left-4'} z-20 rounded-full border px-2.5 py-1 type-meta-medium uppercase tracking-wider backdrop-blur-sm ${
+                      project.projectType === 'client'
+                        ? 'border-sky-300/40 bg-sky-950/75 text-sky-100'
+                        : 'border-amber-300/40 bg-amber-950/75 text-amber-100'
+                    }`}
+                  >
+                    {project.projectType === 'client' ? 'Client Project' : 'Capability Showcase'}
+                  </div>
+
                   {/* Top Overlay Meta: Clean Video Control & Indicator Only */}
                   {hasPlayableVideo && (
                     <div className={`absolute ${compactMobileCard ? 'top-2.5 right-2.5' : 'top-4 right-4'} flex items-center gap-1.5 z-20`}>
@@ -420,12 +431,6 @@ export const SelectedWork: React.FC<SelectedWorkProps> = ({
                       <span className="truncate">{project.categoryLabel}</span>
                       <span className="text-white/40">·</span>
                       <span className="text-white/75 shrink-0">{project.sector}</span>
-                      {project.projectType === 'capability' && !compactMobileCard && (
-                        <>
-                          <span className="text-white/40">·</span>
-                          <span className="text-amber-300 shrink-0">Capability Showcase</span>
-                        </>
-                      )}
                     </div>
 
                     <h3

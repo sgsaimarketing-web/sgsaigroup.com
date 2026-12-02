@@ -568,6 +568,7 @@ export function renderCrawlerSemanticHtml(data: SiteData): string {
     .map((cs) => {
       const coverUrl = sanitizePublicUrl(cs.coverImage || cs.posterUrl);
       const safeVideoUrl = cs.hasVideo ? sanitizePublicUrl(cs.videoUrl) : '';
+      const usesDeliverableDossier = ['company-assets', 'websites-commerce'].includes(cs.categoryId);
       const tagsHtml = cs.tags
         .map(
           (tag) =>
@@ -578,16 +579,16 @@ export function renderCrawlerSemanticHtml(data: SiteData): string {
             <div class="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wider text-blue-600 mb-2">
               <span>${escapeHtml(cs.categoryLabel)}</span>
               ${cs.sector ? `<span>·</span><span>${escapeHtml(cs.sector)}</span>` : ''}
-              ${cs.projectType === 'capability' ? `<span>·</span><span class="text-amber-700">Capability Showcase</span>` : ''}
+              <span>·</span><span class="${cs.projectType === 'client' ? 'text-blue-700' : 'text-amber-700'}">${cs.projectType === 'client' ? 'Client Project' : 'Capability Showcase'}</span>
             </div>
             <h3 class="text-2xl font-bold text-slate-900 mb-2">${escapeHtml(cs.title)}</h3>
             <p class="text-slate-600 mb-5 leading-relaxed">${escapeHtml(cs.subtitle)}</p>
             ${coverUrl ? `<img src="${escapeHtml(coverUrl)}" alt="${escapeHtml(cs.title)} — ${escapeHtml(cs.categoryLabel)} (${escapeHtml(cs.sector)}) by ${escapeHtml(data.config.marketingBrandName)}" class="w-full max-h-96 object-cover rounded-xl mb-5" loading="lazy" />` : ''}
             <dl class="grid md:grid-cols-2 gap-4 text-sm">
-              <div><dt class="font-semibold text-slate-900">Challenge</dt><dd class="text-slate-600 mt-1">${escapeHtml(cs.challenge)}</dd></div>
-              <div><dt class="font-semibold text-slate-900">Approach</dt><dd class="text-slate-600 mt-1">${escapeHtml(cs.approach)}</dd></div>
-              <div><dt class="font-semibold text-slate-900">Execution</dt><dd class="text-slate-600 mt-1">${escapeHtml(cs.execution)}</dd></div>
-              <div><dt class="font-semibold text-slate-900">Outcome</dt><dd class="text-slate-600 mt-1">${escapeHtml(cs.outcome)}</dd></div>
+              <div><dt class="font-semibold text-slate-900">${usesDeliverableDossier ? 'Overview / Challenge' : 'Challenge'}</dt><dd class="text-slate-600 mt-1">${escapeHtml(cs.challenge)}</dd></div>
+              <div><dt class="font-semibold text-slate-900">${usesDeliverableDossier ? 'Our Direction' : 'Approach'}</dt><dd class="text-slate-600 mt-1">${escapeHtml(cs.approach)}</dd></div>
+              <div><dt class="font-semibold text-slate-900">${usesDeliverableDossier ? 'Delivered' : 'Execution'}</dt><dd class="text-slate-600 mt-1">${escapeHtml(cs.execution)}</dd></div>
+              <div><dt class="font-semibold text-slate-900">${usesDeliverableDossier ? 'Business Value' : 'Outcome'}</dt><dd class="text-slate-600 mt-1">${escapeHtml(cs.outcome)}</dd></div>
             </dl>
             ${tagsHtml ? `<div class="mt-4 flex flex-wrap gap-2">${tagsHtml}</div>` : ''}
             ${safeVideoUrl ? `<p class="mt-4 text-xs text-slate-500">Showreel video: <a href="${escapeHtml(safeVideoUrl)}" class="text-blue-600 underline">${escapeHtml(toAbsolutePublicUrl(safeVideoUrl))}</a></p>` : ''}
@@ -1054,13 +1055,14 @@ export function renderLlmsMarkdown(data: SiteData): string {
   lines.push('');
 
   for (const cs of data.caseStudies) {
-    const typeLabel = cs.projectType === 'capability' ? ' · Capability Showcase' : '';
+    const typeLabel = cs.projectType === 'client' ? ' · Client Project' : ' · Capability Showcase';
+    const usesDeliverableDossier = ['company-assets', 'websites-commerce'].includes(cs.categoryId);
     lines.push(`### ${cs.title} (${cs.categoryLabel} · ${cs.sector}${typeLabel})`);
     lines.push(cs.subtitle);
-    lines.push(`- **Challenge**: ${cs.challenge}`);
-    lines.push(`- **Approach**: ${cs.approach}`);
-    lines.push(`- **Execution**: ${cs.execution}`);
-    lines.push(`- **Outcome**: ${cs.outcome}`);
+    lines.push(`- **${usesDeliverableDossier ? 'Overview / Challenge' : 'Challenge'}**: ${cs.challenge}`);
+    lines.push(`- **${usesDeliverableDossier ? 'Our Direction' : 'Approach'}**: ${cs.approach}`);
+    lines.push(`- **${usesDeliverableDossier ? 'Delivered' : 'Execution'}**: ${cs.execution}`);
+    lines.push(`- **${usesDeliverableDossier ? 'Business Value' : 'Outcome'}**: ${cs.outcome}`);
     if (cs.tags.length > 0) {
       lines.push(`- **Tags**: ${cs.tags.join(', ')}`);
     }

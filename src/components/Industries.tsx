@@ -17,10 +17,10 @@ interface IndustriesProps {
 
 const INDUSTRY_TO_WORK_CATEGORY: Record<string, string> = {
   fmcg: 'brand-campaigns',
-  industrial: 'corporate-solutions',
+  industrial: 'company-assets',
   retail: 'packaging-experience',
   sme: 'ai-systems',
-  distribution: 'corporate-solutions',
+  distribution: 'ai-systems',
 };
 
 export const Industries: React.FC<IndustriesProps> = ({ onSelectCategory }) => {

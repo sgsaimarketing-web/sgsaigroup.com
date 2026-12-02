@@ -55,12 +55,13 @@ test('renderCrawlerSemanticHtml includes all core sections, 5 industries, 6 capa
     assert.ok(html.includes(escapeHtml(capability.title)), `Missing capability ${capability.title}`);
   }
 
-  assert.equal(DEFAULT_CRAWLER_SITE_DATA.caseStudies.length, 12);
+  assert.equal(DEFAULT_CRAWLER_SITE_DATA.caseStudies.length, 14);
   for (const cs of DEFAULT_CRAWLER_SITE_DATA.caseStudies) {
     assert.ok(html.includes(escapeHtml(cs.title)), `Missing case study ${cs.title}`);
     assert.ok(html.includes(escapeHtml(cs.outcome)), `Missing outcome for ${cs.title}`);
   }
-  assert.ok(html.includes('Mallora Wellness Packaging System'));
+  assert.ok(html.includes('Mallora Wellness — E-commerce Setup &amp; Visual Launch'));
+  assert.ok(html.includes('Kantha Inflow Services — Corporate Profile &amp; Digital Presence'));
   assert.ok(html.includes('Rasa Dunia Signature Packaging'));
   assert.ok(html.includes('START &amp; BUILD'));
   assert.ok(html.includes('GROW &amp; SCALE'));
