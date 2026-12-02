@@ -76,8 +76,9 @@ function WebsiteContent() {
   const handleDiscussSimilarProject = (project: CaseStudy) => {
     const categoryObjectiveMap: Record<string, string> = {
       'brand-campaigns': 'Brand Strategy & Creative',
-      'ai-video': 'AI Video & Commercial Production',
-      'packaging': 'Packaging & Visual Systems',
+      'packaging-experience': 'Packaging & Visual Systems',
+      'company-assets': 'Company Assets & Digital Presence',
+      'websites-commerce': 'Websites & Digital Experiences',
       'ai-systems': 'AI Business Systems & Automation',
     };
     const objective = categoryObjectiveMap[project.categoryId] || 'Brand Strategy & Creative';
