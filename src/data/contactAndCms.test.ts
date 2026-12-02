@@ -381,4 +381,25 @@ describe('Contact Form Direct Routing & Media CMS Verification', () => {
     assert.ok(hydrated.caseStudies.some((project) => project.id === 'kantha-inflow-corporate-presence'));
     assert.ok(hydrated.caseStudies.some((project) => project.id === 'kld-corporate-identity'));
   });
+
+  it('repairs the Mallora category after portfolio filters were already upgraded', () => {
+    const staleMalloraProject = {
+      ...CASE_STUDIES.find((project) => project.id === 'mallora-wellness-packaging')!,
+      categoryId: 'packaging-experience',
+      categoryLabel: 'Packaging & Product Experience',
+      title: 'Mallora Wellness — Packaging & E-Commerce Foundation',
+    };
+
+    const hydrated = hydrateSiteData({
+      workCategories: WORK_CATEGORIES,
+      caseStudies: [staleMalloraProject],
+    });
+    const mallora = hydrated.caseStudies.find(
+      (project) => project.id === 'mallora-wellness-packaging'
+    );
+
+    assert.strictEqual(mallora?.categoryId, 'websites-commerce');
+    assert.strictEqual(mallora?.categoryLabel, 'Websites & Digital Commerce');
+    assert.strictEqual(mallora?.title, 'Mallora Wellness — E-commerce Setup & Visual Launch');
+  });
 });
