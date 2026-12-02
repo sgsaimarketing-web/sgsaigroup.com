@@ -14,6 +14,7 @@ import {
   ANALYTICS_CONFIG,
   SiteConfig,
   HeroContent,
+  ShowreelVideoItem,
   WhoWeAreContent,
   IndustriesContent,
   ExpertiseContent,
@@ -186,6 +187,31 @@ export function hydrateSiteData(
   if (isEphemeralBlobUrl(rawHero.showreelVideo) && !activeBlobUrls?.has(rawHero.showreelVideo || '')) {
     rawHero.showreelVideo = DEFAULT_SITE_DATA.hero.showreelVideo;
   }
+
+  rawHero.showreelVideos = Array.isArray(rawHero.showreelVideos)
+    ? rawHero.showreelVideos
+        .filter((item): item is ShowreelVideoItem => Boolean(item && typeof item === 'object'))
+        .map((item, idx) => {
+          const videoUrl = typeof item.videoUrl === 'string' ? item.videoUrl.trim() : '';
+          const posterUrl = typeof item.posterUrl === 'string' ? item.posterUrl.trim() : '';
+          const title = typeof item.title === 'string' && item.title.trim() ? item.title.trim() : `Showreel Video ${idx + 1}`;
+          const label = typeof item.label === 'string' && item.label.trim() ? item.label.trim() : title.split(' ')[0] || `Reel ${idx + 1}`;
+          const subtitle = typeof item.subtitle === 'string' ? item.subtitle.trim() : '';
+          return {
+            id: typeof item.id === 'string' && item.id.trim() ? item.id.trim() : `showreel-custom-${idx + 1}`,
+            label,
+            title,
+            ...(subtitle ? { subtitle } : {}),
+            videoUrl,
+            ...(posterUrl && isImageAssetUrl(posterUrl) ? { posterUrl } : {}),
+          };
+        })
+        .filter(
+          (item) =>
+            isVideoAssetUrl(item.videoUrl) &&
+            (!isEphemeralBlobUrl(item.videoUrl) || activeBlobUrls?.has(item.videoUrl))
+        )
+    : [];
 
   // Upgrade only exact untouched pre-Phase-2 Hero copy/CTAs; custom admin values remain untouched
   if (

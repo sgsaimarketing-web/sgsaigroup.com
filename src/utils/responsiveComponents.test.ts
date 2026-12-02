@@ -280,4 +280,56 @@ test('Footer renders Official Social Channels SVG icon row ordered LinkedIn, Fac
   );
 });
 
+test('ShowreelModal supports manual hero.showreelVideos playlist and gates authoring controls behind CMS authorization', async () => {
+  const { ShowreelModal } = await import('../components/ShowreelModal.tsx');
+  const { DEFAULT_SITE_DATA, hydrateSiteData } = await import('../context/ContentContext.tsx');
+
+  const publicHtml = renderToStaticMarkup(
+    React.createElement(
+      ContentProvider,
+      null,
+      React.createElement(ShowreelModal, { isOpen: true, onClose: () => {} })
+    )
+  );
+
+  // Public visitors see showreel player & switcher but never admin Add Video controls
+  assert.ok(publicHtml.includes('NIRA'));
+  assert.equal(publicHtml.includes('Add Videos to Showreel'), false);
+  assert.equal(publicHtml.includes('>Add Video<'), false);
+
+  // hydrateSiteData keeps valid manual videos and strips dead blobs or invalid URLs
+  const hydrated = hydrateSiteData({
+    hero: {
+      ...DEFAULT_SITE_DATA.hero,
+      showreelVideos: [
+        {
+          id: 'custom-reel-1',
+          label: 'B2B AI',
+          title: 'Enterprise AI Workflow Demo',
+          subtitle: 'Custom B2B showcase',
+          videoUrl: '/assets/work/alzara-curry-reel.mp4',
+          posterUrl: '/assets/nira-official.webp',
+        },
+        {
+          id: 'stale-blob',
+          label: 'Stale',
+          title: 'Stale Blob',
+          videoUrl: 'blob:https://sgsaigroup.com/1234',
+        },
+        {
+          id: 'bad-ext',
+          label: 'NotVideo',
+          title: 'Not Video',
+          videoUrl: '/assets/nira-official.webp',
+        },
+      ],
+    },
+  });
+
+  assert.equal(hydrated.hero.showreelVideos?.length, 1);
+  assert.equal(hydrated.hero.showreelVideos?.[0].id, 'custom-reel-1');
+  assert.equal(hydrated.hero.showreelVideos?.[0].label, 'B2B AI');
+});
+
+
 

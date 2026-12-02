@@ -324,4 +324,28 @@ test('hydrateCrawlerSiteData upgrades untouched pre-Phase-2 defaults and strips 
   assert.equal(legacyEmailData.config.email, 'marketing@sgsaigroup.com');
   assert.equal(legacyEmailData.contact.details[0].value, 'marketing@sgsaigroup.com');
   assert.equal(legacyEmailData.contact.details[0].href, 'mailto:marketing@sgsaigroup.com');
+
+  const showreelPlaylist = hydrateCrawlerSiteData({
+    hero: {
+      showreelVideos: [
+        {
+          id: 'manual-1',
+          label: 'AI Reel',
+          title: 'SGS AI Demo Film',
+          subtitle: 'B2B AI Systems Preview',
+          videoUrl: '/assets/work/alzara-curry-reel.mp4',
+          posterUrl: '/assets/work/alzara-curry-poster.webp',
+        },
+        {
+          id: 'manual-evil',
+          label: 'Evil',
+          title: 'Blocked',
+          videoUrl: 'javascript:alert(1)',
+        },
+      ],
+    },
+  });
+  assert.equal(showreelPlaylist.hero.showreelVideos?.length, 1);
+  assert.equal(showreelPlaylist.hero.showreelVideos?.[0].label, 'AI Reel');
+  assert.equal(showreelPlaylist.hero.showreelVideos?.[0].videoUrl, '/assets/work/alzara-curry-reel.mp4');
 });

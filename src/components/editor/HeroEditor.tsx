@@ -2,11 +2,49 @@ import React from 'react';
 import { useSiteContent } from '../../context/ContentContext.tsx';
 import { MediaControl } from './MediaControl.tsx';
 import { DeviceLayoutControl } from './DeviceLayoutControl.tsx';
-import { Sparkles, Type } from 'lucide-react';
+import { Sparkles, Type, Film, Plus, Trash2, ArrowUp, ArrowDown } from 'lucide-react';
+import type { ShowreelVideoItem } from '../../data/siteContent.ts';
 
 export const HeroEditor: React.FC = () => {
   const { siteData, updateHero } = useSiteContent();
   const hero = siteData.hero;
+  const showreelVideos = Array.isArray(hero.showreelVideos) ? hero.showreelVideos : [];
+
+  const handleAddShowreelVideo = () => {
+    const nextIndex = showreelVideos.length + 1;
+    const nextItem: ShowreelVideoItem = {
+      id: `showreel-${Date.now()}`,
+      label: `Reel ${nextIndex}`,
+      title: `${siteData.config.brandName} · Showreel ${nextIndex}`,
+      subtitle: siteData.config.philosophy,
+      videoUrl: '/assets/work/alzara-curry-reel.mp4',
+      posterUrl: hero.backgroundImage || siteData.config.heroImage,
+    };
+    updateHero({ showreelVideos: [...showreelVideos, nextItem] });
+  };
+
+  const handleUpdateShowreelVideo = (id: string, patch: Partial<ShowreelVideoItem>) => {
+    updateHero({
+      showreelVideos: showreelVideos.map((item) =>
+        item.id === id ? { ...item, ...patch } : item
+      ),
+    });
+  };
+
+  const handleMoveShowreelVideo = (idx: number, direction: 'up' | 'down') => {
+    const targetIdx = direction === 'up' ? idx - 1 : idx + 1;
+    if (targetIdx < 0 || targetIdx >= showreelVideos.length) return;
+    const next = [...showreelVideos];
+    const [moved] = next.splice(idx, 1);
+    next.splice(targetIdx, 0, moved);
+    updateHero({ showreelVideos: next });
+  };
+
+  const handleRemoveShowreelVideo = (id: string) => {
+    updateHero({
+      showreelVideos: showreelVideos.filter((item) => item.id !== id),
+    });
+  };
 
   return (
     <div className="space-y-6 text-sm">
@@ -180,6 +218,141 @@ export const HeroEditor: React.FC = () => {
           }
         }}
       />
+
+      {/* Additional Showreel Playlist Videos */}
+      <div className="rounded-xl border border-white/10 bg-[#161B22] p-4 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <h4 className="font-semibold text-white flex items-center gap-2 text-xs">
+              <Film className="size-4 text-[#2563EB]" />
+              <span>Additional Showreel Videos ({showreelVideos.length})</span>
+            </h4>
+            <p className="text-[11px] text-[#94A3B8] mt-0.5">
+              Manually add extra videos to the Showreel popup switcher.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleAddShowreelVideo}
+            className="inline-flex items-center gap-1 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] px-3 py-1.5 text-xs font-semibold text-white transition cursor-pointer shrink-0"
+          >
+            <Plus className="size-3.5" />
+            <span>Add Video</span>
+          </button>
+        </div>
+
+        {showreelVideos.length === 0 ? (
+          <div className="rounded-lg border border-dashed border-white/15 bg-black/30 p-3 text-[11px] text-[#94A3B8]">
+            No extra showreel videos added yet. Click &ldquo;Add Video&rdquo; to add reels manually alongside the master NIRA showreel.
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {showreelVideos.map((item, idx) => (
+              <div
+                key={item.id}
+                className="rounded-lg border border-white/10 bg-black/40 p-3 space-y-2.5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-semibold text-[#38BDF8]">
+                    Video #{idx + 1} · {item.label}
+                  </span>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => handleMoveShowreelVideo(idx, 'up')}
+                      disabled={idx === 0}
+                      title="Move up"
+                      className="p-1 rounded bg-white/5 hover:bg-white/10 text-white/70 disabled:opacity-30 cursor-pointer"
+                    >
+                      <ArrowUp className="size-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleMoveShowreelVideo(idx, 'down')}
+                      disabled={idx === showreelVideos.length - 1}
+                      title="Move down"
+                      className="p-1 rounded bg-white/5 hover:bg-white/10 text-white/70 disabled:opacity-30 cursor-pointer"
+                    >
+                      <ArrowDown className="size-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveShowreelVideo(item.id)}
+                      title="Remove video"
+                      className="p-1 rounded bg-red-500/15 hover:bg-red-500/30 text-red-300 cursor-pointer"
+                    >
+                      <Trash2 className="size-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-[11px] text-[#94A3B8] mb-1">
+                      Switcher Button Label
+                    </label>
+                    <input
+                      type="text"
+                      value={item.label}
+                      onChange={(e) =>
+                        handleUpdateShowreelVideo(item.id, { label: e.target.value })
+                      }
+                      placeholder="e.g. Brand Reel"
+                      className="w-full rounded border border-white/10 bg-black/60 px-2.5 py-1.5 text-xs text-white focus:border-[#2563EB] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-[#94A3B8] mb-1">
+                      Video Title
+                    </label>
+                    <input
+                      type="text"
+                      value={item.title}
+                      onChange={(e) =>
+                        handleUpdateShowreelVideo(item.id, { title: e.target.value })
+                      }
+                      placeholder="Showreel Video Title"
+                      className="w-full rounded border border-white/10 bg-black/60 px-2.5 py-1.5 text-xs text-white focus:border-[#2563EB] focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] text-[#94A3B8] mb-1">
+                    Subtitle (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={item.subtitle || ''}
+                    onChange={(e) =>
+                      handleUpdateShowreelVideo(item.id, { subtitle: e.target.value })
+                    }
+                    placeholder="Short campaign or solution description"
+                    className="w-full rounded border border-white/10 bg-black/60 px-2.5 py-1.5 text-xs text-white focus:border-[#2563EB] focus:outline-none"
+                  />
+                </div>
+
+                <MediaControl
+                  label={`Showreel Clip #${idx + 1}`}
+                  url={item.videoUrl}
+                  mediaType="video"
+                  aspectRatio="16:9"
+                  posterUrl={item.posterUrl}
+                  allowVideo={true}
+                  onPosterChange={(posterUrl) =>
+                    handleUpdateShowreelVideo(item.id, { posterUrl })
+                  }
+                  onChange={(patch) => {
+                    if (patch.url !== undefined) {
+                      handleUpdateShowreelVideo(item.id, { videoUrl: patch.url });
+                    }
+                  }}
+                />
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
 
       {/* Device Layout & Spacing Controls */}
       <DeviceLayoutControl

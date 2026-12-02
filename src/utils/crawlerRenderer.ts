@@ -208,6 +208,27 @@ export function hydrateCrawlerSiteData(raw: unknown): SiteData {
         ? ''
         : sanitizePublicUrl(rawHero.backgroundVideo) || HERO_CONTENT.backgroundVideo,
     showreelVideo: sanitizePublicUrl(rawHero.showreelVideo) || HERO_CONTENT.showreelVideo || '',
+    showreelVideos: Array.isArray(rawHero.showreelVideos)
+      ? rawHero.showreelVideos
+          .filter(isPlainObject)
+          .map((item, idx) => {
+            const videoUrl = sanitizePublicUrl(item.videoUrl);
+            if (!videoUrl) return null;
+            const posterUrl = sanitizePublicUrl(item.posterUrl);
+            const title = asNonEmptyString(item.title, `Showreel Video ${idx + 1}`);
+            const label = asNonEmptyString(item.label, title.split(' ')[0] || `Reel ${idx + 1}`);
+            const subtitle = typeof item.subtitle === 'string' ? item.subtitle.trim() : '';
+            return {
+              id: asNonEmptyString(item.id, `showreel-custom-${idx + 1}`),
+              label,
+              title,
+              ...(subtitle ? { subtitle } : {}),
+              videoUrl,
+              ...(posterUrl ? { posterUrl } : {}),
+            };
+          })
+          .filter((item): item is NonNullable<typeof item> => item !== null)
+      : [],
   };
 
   const whoCards =

@@ -176,6 +176,15 @@ export interface SiteConfig {
   selectedWorkLayout?: ResponsiveSectionOverrides;
 }
 
+export interface ShowreelVideoItem {
+  id: string;
+  label: string;
+  title: string;
+  subtitle?: string;
+  videoUrl: string;
+  posterUrl?: string;
+}
+
 export interface HeroContent {
   eyebrow: string;
   headlineLines: string[];
@@ -189,6 +198,7 @@ export interface HeroContent {
   backgroundImage?: string;
   backgroundVideo?: string;
   showreelVideo?: string;
+  showreelVideos?: ShowreelVideoItem[];
   backgroundFit?: MediaFitMode;
   backgroundFocalPoint?: MediaFocalPoint;
   animationSpeed?: 'subtle' | 'standard' | 'dynamic';

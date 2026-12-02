@@ -58,6 +58,7 @@
     },
     "backgroundVideo": "/assets/nira-loop.mp4",
     "showreelVideo": "/assets/nira-loop.mp4",
+    "showreelVideos": [],
     "backgroundImage": "/assets/nira-official.webp",
     "backgroundFit": "cover",
     "backgroundFocalPoint": "center",
