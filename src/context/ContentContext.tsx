@@ -83,6 +83,10 @@ const LEGACY_HERO_SUPPORT_PARAGRAPHS = new Set([
 
 const LEGACY_PORTFOLIO_CATEGORY_ID = 'corporate-solutions';
 const NEW_PORTFOLIO_CATEGORY_IDS = new Set(['company-assets', 'websites-commerce']);
+const LEGACY_MALLORA_TITLES = new Set([
+  'Mallora Wellness Packaging System',
+  'Mallora Wellness — Packaging & E-Commerce Foundation',
+]);
 
 function upgradeLegacyWorkCategories(categories?: WorkCategory[]): WorkCategory[] {
   if (!Array.isArray(categories) || categories.length === 0) {
@@ -108,9 +112,6 @@ function upgradeLegacyCaseStudies(
   if (!Array.isArray(studies) || studies.length === 0) {
     return DEFAULT_SITE_DATA.caseStudies;
   }
-  if (!shouldUpgradePortfolio) {
-    return studies;
-  }
 
   const upgraded = studies.map((project) => {
     if (project.id === 'mallora-wellness-packaging') {
@@ -118,12 +119,12 @@ function upgradeLegacyCaseStudies(
         ...project,
         categoryId: 'websites-commerce',
         categoryLabel: 'Websites & Digital Commerce',
-        title:
-          project.title === 'Mallora Wellness Packaging System'
-            ? 'Mallora Wellness — E-commerce Setup & Visual Launch'
-            : project.title,
+        title: LEGACY_MALLORA_TITLES.has(project.title)
+          ? 'Mallora Wellness — E-commerce Setup & Visual Launch'
+          : project.title,
       };
     }
+    if (!shouldUpgradePortfolio) return project;
     if (project.id === 'infrastructure-digital-portal') {
       return {
         ...project,
@@ -141,10 +142,12 @@ function upgradeLegacyCaseStudies(
     return project;
   });
 
-  for (const requiredId of ['kantha-inflow-corporate-presence', 'kld-corporate-identity']) {
-    if (!upgraded.some((project) => project.id === requiredId)) {
-      const fallback = DEFAULT_SITE_DATA.caseStudies.find((project) => project.id === requiredId);
-      if (fallback) upgraded.push(fallback);
+  if (shouldUpgradePortfolio) {
+    for (const requiredId of ['kantha-inflow-corporate-presence', 'kld-corporate-identity']) {
+      if (!upgraded.some((project) => project.id === requiredId)) {
+        const fallback = DEFAULT_SITE_DATA.caseStudies.find((project) => project.id === requiredId);
+        if (fallback) upgraded.push(fallback);
+      }
     }
   }
 
