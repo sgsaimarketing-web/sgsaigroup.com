@@ -42,7 +42,7 @@ import {
   SUPABASE_SITE_ROW_ID,
 } from '../lib/supabase.ts';
 
-export const CODEBASE_CONTENT_VERSION = '2026-11-26-v7-supabase';
+export const CODEBASE_CONTENT_VERSION = '2026-12-02-v8-portfolio-credibility';
 const DRAFT_STORAGE_KEY = 'sgs_site_content_draft_v5';
 const DRAFT_DIRTY_FLAG_KEY = 'sgs_site_content_dirty_v1';
 const PUBLIC_LIVE_CACHE_KEY = 'sgs_public_live_cache_v1';
@@ -79,6 +79,89 @@ const LEGACY_HERO_SUPPORT_PARAGRAPHS = new Set([
   'Combining human creativity, brand strategy and AI engineering to build stronger brands and smarter businesses.',
   'From emerging businesses to established enterprises, SGS AI Marketing delivers creative marketing, AI-powered media and intelligent business solutions across Malaysia and Singapore.',
 ]);
+
+const LEGACY_PORTFOLIO_CATEGORY_ID = 'corporate-solutions';
+const NEW_PORTFOLIO_CATEGORY_IDS = new Set(['company-assets', 'websites-commerce']);
+
+function upgradeLegacyWorkCategories(categories?: WorkCategory[]): WorkCategory[] {
+  if (!Array.isArray(categories) || categories.length === 0) {
+    return DEFAULT_SITE_DATA.workCategories;
+  }
+
+  const ids = new Set(categories.map((category) => category.id));
+  const alreadyUpgraded = Array.from(NEW_PORTFOLIO_CATEGORY_IDS).every((id) => ids.has(id));
+  if (alreadyUpgraded || !ids.has(LEGACY_PORTFOLIO_CATEGORY_ID)) {
+    return categories;
+  }
+
+  const existingById = new Map(categories.map((category) => [category.id, category]));
+  return DEFAULT_SITE_DATA.workCategories.map(
+    (category) => existingById.get(category.id) || category
+  );
+}
+
+function upgradeLegacyCaseStudies(
+  studies: CaseStudy[] | undefined,
+  shouldUpgradePortfolio: boolean
+): CaseStudy[] {
+  if (!Array.isArray(studies) || studies.length === 0) {
+    return DEFAULT_SITE_DATA.caseStudies;
+  }
+  if (!shouldUpgradePortfolio) {
+    return studies;
+  }
+
+  const upgraded = studies.map((project) => {
+    if (project.id === 'mallora-wellness-packaging') {
+      return {
+        ...project,
+        categoryId: 'websites-commerce',
+        categoryLabel: 'Websites & Digital Commerce',
+        title:
+          project.title === 'Mallora Wellness Packaging System'
+            ? 'Mallora Wellness — E-commerce Setup & Visual Launch'
+            : project.title,
+      };
+    }
+    if (project.id === 'infrastructure-digital-portal') {
+      return {
+        ...project,
+        categoryId: 'websites-commerce',
+        categoryLabel: 'Websites & Digital Commerce',
+      };
+    }
+    if (project.id === 'supply-chain-network-suite') {
+      return {
+        ...project,
+        categoryId: 'ai-systems',
+        categoryLabel: 'AI Systems & Business Automation',
+      };
+    }
+    return project;
+  });
+
+  for (const requiredId of ['kantha-inflow-corporate-presence', 'kld-corporate-identity']) {
+    if (!upgraded.some((project) => project.id === requiredId)) {
+      const fallback = DEFAULT_SITE_DATA.caseStudies.find((project) => project.id === requiredId);
+      if (fallback) upgraded.push(fallback);
+    }
+  }
+
+  const totals = upgraded.reduce<Record<string, number>>((counts, project) => {
+    counts[project.categoryId] = (counts[project.categoryId] || 0) + 1;
+    return counts;
+  }, {});
+  const positions: Record<string, number> = {};
+
+  return upgraded.map((project) => {
+    positions[project.categoryId] = (positions[project.categoryId] || 0) + 1;
+    return {
+      ...project,
+      index: String(positions[project.categoryId]).padStart(2, '0'),
+      total: String(totals[project.categoryId]).padStart(2, '0'),
+    };
+  });
+}
 
 export function sanitizeCaseStudies(
   studies: CaseStudy[],
@@ -164,6 +247,13 @@ export function hydrateSiteData(
   activeBlobUrls?: Set<string>
 ): SiteData {
   const incoming = raw || {};
+  const incomingWorkCategories = Array.isArray(incoming.workCategories)
+    ? incoming.workCategories
+    : undefined;
+  const shouldUpgradeLegacyPortfolio = Boolean(
+    incomingWorkCategories?.some((category) => category.id === LEGACY_PORTFOLIO_CATEGORY_ID) &&
+      !incomingWorkCategories.some((category) => NEW_PORTFOLIO_CATEGORY_IDS.has(category.id))
+  );
   const incomingHero = incoming.hero as (Partial<HeroContent> & { backgroundVideo?: string | null }) | undefined;
   const rawHero: HeroContent = { ...DEFAULT_SITE_DATA.hero, ...(incomingHero || {}) };
   const hasCustomHeroImage =
@@ -274,9 +364,9 @@ export function hydrateSiteData(
       youtube: sanitizeOfficialSocialUrl(incoming.social?.youtube),
     },
     analytics: { ...ANALYTICS_CONFIG, ...(incoming.analytics || {}) },
-    workCategories: incoming.workCategories || DEFAULT_SITE_DATA.workCategories,
+    workCategories: upgradeLegacyWorkCategories(incomingWorkCategories),
     caseStudies: sanitizeCaseStudies(
-      incoming.caseStudies || DEFAULT_SITE_DATA.caseStudies,
+      upgradeLegacyCaseStudies(incoming.caseStudies, shouldUpgradeLegacyPortfolio),
       activeBlobUrls
     ),
   };
