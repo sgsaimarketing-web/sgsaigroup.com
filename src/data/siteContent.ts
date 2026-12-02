@@ -508,8 +508,12 @@ export const WORK_CATEGORIES: WorkCategory[] = [
     "label": "Packaging & Product Experience"
   },
   {
-    "id": "corporate-solutions",
-    "label": "Corporate & Industrial Solutions"
+    "id": "company-assets",
+    "label": "Company Assets & Digital Presence"
+  },
+  {
+    "id": "websites-commerce",
+    "label": "Websites & Digital Commerce"
   },
   {
     "id": "ai-systems",
@@ -782,7 +786,7 @@ export const CASE_STUDIES: CaseStudy[] = [
       "sector": "FMCG & Retail",
       "projectType": "capability",
       "index": "01",
-      "total": "04",
+      "total": "03",
       "title": "Artisanal Reserve Packaging Architecture",
       "subtitle": "Structural packaging engineering, embossed labelling, and tactile sustainable substrates for consumer goods.",
       "coverImage": "/assets/industry-fmcg.webp",
@@ -831,7 +835,7 @@ export const CASE_STUDIES: CaseStudy[] = [
       "sector": "Retail & Commerce",
       "projectType": "capability",
       "index": "02",
-      "total": "04",
+      "total": "03",
       "title": "Flagship Merchandising & POS Displays",
       "subtitle": "Modular floor displays and illuminated vitrines built for contemporary retail environments.",
       "coverImage": "/assets/industry-retail.webp",
@@ -875,14 +879,14 @@ export const CASE_STUDIES: CaseStudy[] = [
     },
     {
       "id": "mallora-wellness-packaging",
-      "categoryId": "packaging-experience",
-      "categoryLabel": "Packaging & Product Experience",
+      "categoryId": "websites-commerce",
+      "categoryLabel": "Websites & Digital Commerce",
       "sector": "Wellness & Botanical Care",
       "projectType": "client",
-      "index": "03",
-      "total": "04",
-      "title": "Mallora Wellness Packaging System",
-      "subtitle": "Botanical care packaging architecture uniting matte cartons, apothecary vessels, and disciplined retail hierarchy.",
+      "index": "01",
+      "total": "02",
+      "title": "Mallora Wellness — E-commerce Setup & Visual Launch",
+      "subtitle": "Initial packaging design, e-commerce setup, and coordinated launch visuals for an emerging wellness brand.",
       "coverImage": "/assets/work/beauty-range.webp",
       "posterUrl": "/assets/work/beauty-range.webp",
       "thumbnails": [
@@ -911,15 +915,16 @@ export const CASE_STUDIES: CaseStudy[] = [
           "poster": "/assets/work/luxury-fragrance.webp"
         }
       ],
-      "challenge": "Unify an emerging personal care label into a cohesive, shelf-ready range for boutiques and pharmacies.",
-      "approach": "Structured consistent bottle silhouettes, calm botanical colour coding, embossed cartons, and clear typography.",
-      "execution": "Multi-SKU packaging architecture, regulatory label hierarchy, foil specifications, and product photography.",
-      "outcome": "Cohesive bottle and carton packaging system prepared for specialty retail and pharmacy placement.",
+      "challenge": "Create a credible first-stage digital retail presence while establishing a coherent packaging direction for an emerging wellness offer.",
+      "approach": "Connected the initial packaging language with a simple e-commerce structure and consistent visual assets for online discovery.",
+      "execution": "Initial packaging design, e-commerce setup, product presentation, and coordinated launch-ready visual assets.",
+      "outcome": "A unified launch foundation that allows Mallora Wellness to present products consistently across packaging and digital commerce.",
       "tags": [
         "Mallora Wellness",
         "Wellness Packaging",
         "Brand Identity",
-        "Retail Presence"
+        "E-commerce Setup",
+        "Visual Launch"
       ],
       "hasVideo": false
     },
@@ -929,8 +934,8 @@ export const CASE_STUDIES: CaseStudy[] = [
       "categoryLabel": "Packaging & Product Experience",
       "sector": "FMCG · Culinary & Artisanal Food",
       "projectType": "client",
-      "index": "04",
-      "total": "04",
+      "index": "03",
+      "total": "03",
       "title": "Rasa Dunia Signature Packaging",
       "subtitle": "Heritage culinary pouch and jar packaging system designed for shelf clarity and effortless SKU recognition.",
       "coverImage": "/assets/industry-fmcg.webp",
@@ -974,12 +979,117 @@ export const CASE_STUDIES: CaseStudy[] = [
       "hasVideo": false
     },
     {
+      "id": "kantha-inflow-corporate-presence",
+      "categoryId": "company-assets",
+      "categoryLabel": "Company Assets & Digital Presence",
+      "sector": "Environmental Engineering · Sewerage & STP Services",
+      "projectType": "client",
+      "index": "01",
+      "total": "02",
+      "title": "Kantha Inflow Services — Corporate Profile & Digital Presence",
+      "subtitle": "A structured company profile and Google Business presence that presents specialist services with greater clarity and corporate credibility.",
+      "coverImage": "/assets/work/kantha-corporate-profile-cover.webp",
+      "posterUrl": "/assets/work/kantha-corporate-profile-cover.webp",
+      "coverFit": "cover",
+      "coverFocalPoint": "center",
+      "thumbnails": [
+        "/assets/work/kantha-corporate-profile-cover.webp",
+        "/assets/work/kantha-brand-philosophy-trust.webp",
+        "/assets/work/kantha-google-business-presence.webp"
+      ],
+      "gallery": [
+        {
+          "id": "kantha-profile-cover",
+          "url": "/assets/work/kantha-corporate-profile-cover.webp",
+          "type": "image",
+          "aspectRatio": "16:9",
+          "fit": "contain",
+          "focalPoint": "center",
+          "caption": "Corporate profile cover, vision and mission presentation",
+          "poster": "/assets/work/kantha-corporate-profile-cover.webp"
+        },
+        {
+          "id": "kantha-philosophy-trust",
+          "url": "/assets/work/kantha-brand-philosophy-trust.webp",
+          "type": "image",
+          "aspectRatio": "16:9",
+          "fit": "contain",
+          "focalPoint": "center",
+          "caption": "Brand philosophy and industry trust presentation",
+          "poster": "/assets/work/kantha-brand-philosophy-trust.webp"
+        },
+        {
+          "id": "kantha-google-presence",
+          "url": "/assets/work/kantha-google-business-presence.webp",
+          "type": "image",
+          "aspectRatio": "3:2",
+          "fit": "contain",
+          "focalPoint": "center",
+          "caption": "Google Business presence presentation",
+          "poster": "/assets/work/kantha-google-business-presence.webp"
+        }
+      ],
+      "challenge": "Kantha Inflow Services required a clearer and more professional way to present its sewerage, grease-trap and STP maintenance capabilities to commercial and industrial decision-makers.",
+      "approach": "SGS AI Marketing developed a coordinated company-profile and digital-presence system that communicates the company’s expertise, service philosophy and operational value across client presentations and online discovery.",
+      "execution": "Company-profile structure and content direction; corporate editorial layout; service, capability and trust messaging; Google Business Profile presentation; and consistent physical and digital assets.",
+      "outcome": "The completed assets give Kantha a more unified and credible presence for procurement discussions, customer presentations and local online discovery, making its specialist capabilities easier to understand.",
+      "tags": [
+        "Corporate Profile",
+        "Content Structuring",
+        "Corporate Design",
+        "Google Business Presence",
+        "Digital Brand Assets"
+      ],
+      "hasVideo": false
+    },
+    {
+      "id": "kld-corporate-identity",
+      "categoryId": "company-assets",
+      "categoryLabel": "Company Assets & Digital Presence",
+      "sector": "Construction & Sewerage Services",
+      "projectType": "client",
+      "index": "02",
+      "total": "02",
+      "title": "KLD Construction & Sewerage Company — Corporate Identity System",
+      "subtitle": "A practical corporate toolkit covering the company profile, business cards and essential presentation assets.",
+      "coverImage": "/assets/work/kld-corporate-identity.webp",
+      "posterUrl": "/assets/work/kld-corporate-identity.webp",
+      "coverFit": "cover",
+      "coverFocalPoint": "center",
+      "thumbnails": [
+        "/assets/work/kld-corporate-identity.webp"
+      ],
+      "gallery": [
+        {
+          "id": "kld-corporate-system",
+          "url": "/assets/work/kld-corporate-identity.webp",
+          "type": "image",
+          "aspectRatio": "16:9",
+          "fit": "contain",
+          "focalPoint": "center",
+          "caption": "Corporate profile and identity system presentation",
+          "poster": "/assets/work/kld-corporate-identity.webp"
+        }
+      ],
+      "challenge": "Bring KLD’s construction and sewerage capabilities into a clearer, more consistent format for business introductions and client discussions.",
+      "approach": "Structured the company story and key service information into a professional identity system suited to day-to-day commercial use.",
+      "execution": "Company profile, business-card design and coordinated corporate assets for client-facing communication.",
+      "outcome": "A consistent set of practical materials that helps KLD present its services with greater clarity and professionalism.",
+      "tags": [
+        "Company Profile",
+        "Business Cards",
+        "Corporate Identity",
+        "Client Presentation Assets"
+      ],
+      "hasVideo": false
+    },
+    {
       "id": "infrastructure-digital-portal",
-      "categoryId": "corporate-solutions",
-      "categoryLabel": "Corporate & Industrial Solutions",
+      "categoryId": "websites-commerce",
+      "categoryLabel": "Websites & Digital Commerce",
       "sector": "Industrial & Engineering",
       "projectType": "capability",
-      "index": "01",
+      "index": "02",
       "total": "02",
       "title": "Essential Services Digital Hub & Stakeholder Platform",
       "subtitle": "Enterprise portal architecture uniting environmental governance, operational visibility, and investor reporting.",
@@ -1025,12 +1135,12 @@ export const CASE_STUDIES: CaseStudy[] = [
     },
     {
       "id": "supply-chain-network-suite",
-      "categoryId": "corporate-solutions",
-      "categoryLabel": "Corporate & Industrial Solutions",
+      "categoryId": "ai-systems",
+      "categoryLabel": "AI Systems & Business Automation",
       "sector": "Trading & Distribution",
       "projectType": "capability",
-      "index": "02",
-      "total": "02",
+      "index": "03",
+      "total": "03",
       "title": "Fleet & Distributor Communications Network",
       "subtitle": "Trade communications and dispatch coordination connecting warehouse hubs with regional retail partners.",
       "coverImage": "/assets/industry-logistics.webp",
@@ -1079,7 +1189,7 @@ export const CASE_STUDIES: CaseStudy[] = [
       "sector": "Enterprise AI",
       "projectType": "capability",
       "index": "01",
-      "total": "02",
+      "total": "03",
       "title": "Automated Multi-Channel Content & Reporting Engine",
       "subtitle": "Intelligent production pipeline turning business data into brand-consistent executive reports and campaign assets.",
       "coverImage": "/assets/who-we-are/engineer.webp",
@@ -1130,7 +1240,7 @@ export const CASE_STUDIES: CaseStudy[] = [
       "sector": "Regional Intelligence",
       "projectType": "capability",
       "index": "02",
-      "total": "02",
+      "total": "03",
       "title": "Southeast Asia Cross-Border Intelligence Matrix",
       "subtitle": "Executive decision interface connecting regional market signals and commercial visibility across ASEAN hubs.",
       "coverImage": "/assets/nira-connected-earth.webp",

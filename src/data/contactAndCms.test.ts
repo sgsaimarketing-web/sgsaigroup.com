@@ -10,6 +10,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert';
 import { CASE_STUDIES, WORK_CATEGORIES } from './siteContent.ts';
+import { hydrateSiteData } from '../context/ContentContext.tsx';
 
 describe('Contact Form Direct Routing & Media CMS Verification', () => {
   // Test 1: WhatsApp URL Formatting
@@ -349,5 +350,35 @@ describe('Contact Form Direct Routing & Media CMS Verification', () => {
       'Thumbnail visual must strictly match the main stage visual'
     );
     assert.strictEqual(mainStageSrc, thumbImgSrc, 'Stage and thumbnail must be 100% in sync');
+  });
+
+  it('upgrades the legacy four-category CMS payload without discarding custom case-study copy', () => {
+    const customisedLegacyProject = {
+      ...CASE_STUDIES.find((project) => project.id === 'mallora-wellness-packaging')!,
+      categoryId: 'packaging-experience',
+      categoryLabel: 'Packaging & Product Experience',
+      title: 'Custom Mallora CMS Title',
+    };
+    const legacyCategories = [
+      { id: 'brand-campaigns', label: 'Brand & Campaigns' },
+      { id: 'packaging-experience', label: 'Packaging & Product Experience' },
+      { id: 'corporate-solutions', label: 'Corporate & Industrial Solutions' },
+      { id: 'ai-systems', label: 'AI Systems & Business Automation' },
+    ];
+
+    const hydrated = hydrateSiteData({
+      workCategories: legacyCategories,
+      caseStudies: [customisedLegacyProject],
+    });
+
+    assert.deepStrictEqual(
+      hydrated.workCategories.map((category) => category.id),
+      ['brand-campaigns', 'packaging-experience', 'company-assets', 'websites-commerce', 'ai-systems']
+    );
+    const mallora = hydrated.caseStudies.find((project) => project.id === 'mallora-wellness-packaging');
+    assert.strictEqual(mallora?.title, 'Custom Mallora CMS Title');
+    assert.strictEqual(mallora?.categoryId, 'websites-commerce');
+    assert.ok(hydrated.caseStudies.some((project) => project.id === 'kantha-inflow-corporate-presence'));
+    assert.ok(hydrated.caseStudies.some((project) => project.id === 'kld-corporate-identity'));
   });
 });

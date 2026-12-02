@@ -17,12 +17,13 @@ import {
 
 describe('Section 05 — Selected Work QA Verification', () => {
   // Test 1: Category Structure and Count
-  it('verifies all 4 required categories exist with exact IDs and approved labels', () => {
-    assert.strictEqual(WORK_CATEGORIES.length, 4);
+  it('verifies all 5 required categories exist with exact IDs and approved labels', () => {
+    assert.strictEqual(WORK_CATEGORIES.length, 5);
     const expectedCategories = [
       { id: 'brand-campaigns', label: 'Brand & Campaigns' },
       { id: 'packaging-experience', label: 'Packaging & Product Experience' },
-      { id: 'corporate-solutions', label: 'Corporate & Industrial Solutions' },
+      { id: 'company-assets', label: 'Company Assets & Digital Presence' },
+      { id: 'websites-commerce', label: 'Websites & Digital Commerce' },
       { id: 'ai-systems', label: 'AI Systems & Business Automation' },
     ];
 
@@ -51,6 +52,13 @@ describe('Section 05 — Selected Work QA Verification', () => {
     // Check Brand & Campaigns has at least 4 projects to populate the 4-column layout
     const brandProjects = CASE_STUDIES.filter((p) => p.categoryId === 'brand-campaigns');
     assert.strictEqual(brandProjects.length, 4, 'Brand & Campaigns must have 4 verified projects matching mockup');
+
+    const companyAssetProjects = CASE_STUDIES.filter((p) => p.categoryId === 'company-assets');
+    assert.ok(companyAssetProjects.length >= 2, 'Company Assets must include verified client work');
+    assert.ok(
+      companyAssetProjects.every((p) => p.projectType === 'client'),
+      'Company Assets entries should be clearly classified as client projects'
+    );
   });
 
   // Test 3: Approved Case Study Dossier Completeness (Challenge, Approach, Execution, Outcome)

@@ -72,13 +72,26 @@ test('expertise section contains all 6 core capabilities', () => {
   assert.equal(EXPERTISE_CONTENT.capabilities[5].title, 'Websites & Digital Experiences');
 });
 
-test('selected work has 4 interactive categories and rich case study dossiers', () => {
-  assert.equal(WORK_CATEGORIES.length, 4);
+test('selected work has 5 deliverable-led categories and rich case study dossiers', () => {
+  assert.equal(WORK_CATEGORIES.length, 5);
   const categoryIds = WORK_CATEGORIES.map((c) => c.id);
   assert.ok(categoryIds.includes('brand-campaigns'));
   assert.ok(categoryIds.includes('packaging-experience'));
-  assert.ok(categoryIds.includes('corporate-solutions'));
+  assert.ok(categoryIds.includes('company-assets'));
+  assert.ok(categoryIds.includes('websites-commerce'));
   assert.ok(categoryIds.includes('ai-systems'));
+  assert.equal(categoryIds.includes('corporate-solutions'), false);
+
+  const kantha = CASE_STUDIES.find((c) => c.id === 'kantha-inflow-corporate-presence');
+  assert.ok(kantha);
+  assert.equal(kantha.projectType, 'client');
+  assert.equal(kantha.categoryId, 'company-assets');
+  assert.equal(kantha.gallery?.length, 3);
+  assert.ok(kantha.gallery?.every((item) => item.type === 'image'));
+
+  const mallora = CASE_STUDIES.find((c) => c.id === 'mallora-wellness-packaging');
+  assert.ok(mallora);
+  assert.equal(mallora.categoryId, 'websites-commerce');
 
   const primaryProject = CASE_STUDIES.find(
     (c) => c.id === 'nelson-trading-launch' || c.id === 'luxury-fragrance-launch'
