@@ -249,10 +249,10 @@ export const ShowreelModal: React.FC<ShowreelModalProps> = ({
               <Sparkles className="size-4" />
             </span>
             <div className="min-w-0">
-              <h2 id="showreel-title" className="font-display text-xs sm:text-sm font-bold tracking-tight text-white truncate">
+              <h2 id="showreel-title" className="type-card-title text-white truncate">
                 {activeTrack.title}
               </h2>
-              <p className="text-[10px] sm:text-[11px] text-[#94A3B8] truncate">
+              <p className="type-meta text-[#94A3B8] truncate">
                 {activeTrack.subtitle}
               </p>
             </div>
@@ -277,8 +277,8 @@ export const ShowreelModal: React.FC<ShowreelModalProps> = ({
           {videoError ? (
             <div className="flex flex-col items-center justify-center p-6 text-center text-[#94A3B8] h-full w-full bg-[#0C0F14]">
               <Video className="size-10 text-white/30 mb-3" />
-              <p className="text-sm font-semibold text-white">Showreel stream interrupted</p>
-              <p className="text-xs text-[#94A3B8] mt-1 max-w-sm">
+              <p className="type-card-title text-white">Showreel stream interrupted</p>
+              <p className="type-body text-[#94A3B8] mt-1 max-w-sm">
                 Select another studio reel below or reload the master NIRA sequence.
               </p>
               <button
@@ -287,7 +287,7 @@ export const ShowreelModal: React.FC<ShowreelModalProps> = ({
                   setVideoError(false);
                   setActiveTrackIndex(0);
                 }}
-                className="mt-4 rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] px-4 py-2 text-xs font-bold text-white cursor-pointer"
+                className="mt-4 rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] px-4 py-2 type-btn text-white cursor-pointer"
               >
                 Reload Master Reel
               </button>
@@ -348,17 +348,17 @@ export const ShowreelModal: React.FC<ShowreelModalProps> = ({
                   />
                 </div>
 
-                <div className="flex items-center justify-between text-xs text-[#CBD5E1]">
+                <div className="flex items-center justify-between text-[#CBD5E1]">
                   <div className="flex items-center gap-2 sm:gap-4">
                     <button
                       type="button"
                       onClick={togglePlayback}
-                      className="flex items-center gap-1.5 hover:text-white transition-colors cursor-pointer min-h-[44px] sm:min-h-0 px-2 sm:px-1 font-medium"
+                      className="flex items-center gap-1.5 hover:text-white transition-colors cursor-pointer min-h-[44px] sm:min-h-0 px-2 sm:px-1 type-btn"
                     >
                       {isPlaying ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}
                       <span>{isPlaying ? 'Pause' : 'Play'}</span>
                     </button>
-                    <span className="tabular-nums font-mono text-[11px] text-[#94A3B8]">
+                    <span className="tabular-nums type-meta-medium text-[#94A3B8]">
                       {formatTime(currentTime)} / {formatTime(duration)}
                     </span>
                   </div>
@@ -367,7 +367,7 @@ export const ShowreelModal: React.FC<ShowreelModalProps> = ({
                     <button
                       type="button"
                       onClick={toggleMute}
-                      className="flex items-center gap-1.5 hover:text-white transition-colors cursor-pointer min-h-[44px] sm:min-h-0 px-2 sm:px-1"
+                      className="flex items-center gap-1.5 hover:text-white transition-colors cursor-pointer min-h-[44px] sm:min-h-0 px-2 sm:px-1 type-btn"
                     >
                       {isMuted ? <VolumeX className="size-4 text-amber-400" /> : <Volume2 className="size-4 text-emerald-400" />}
                       <span>{isMuted ? 'Tap for Sound' : 'Sound On'}</span>
@@ -394,7 +394,7 @@ export const ShowreelModal: React.FC<ShowreelModalProps> = ({
                   key={track.id}
                   type="button"
                   onClick={() => setActiveTrackIndex(idx)}
-                  className={`px-3 py-1.5 min-h-[44px] sm:min-h-[34px] rounded-md text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                  className={`px-3 py-1.5 min-h-[44px] sm:min-h-[34px] rounded-md type-btn whitespace-nowrap transition-colors cursor-pointer ${
                     active
                       ? 'bg-[#2563EB] text-white'
                       : 'bg-white/5 text-[#94A3B8] hover:bg-white/10 hover:text-white'
@@ -415,7 +415,7 @@ export const ShowreelModal: React.FC<ShowreelModalProps> = ({
                   onClose();
                   onExploreWork();
                 }}
-                className="w-full sm:w-auto justify-center px-4 py-2 min-h-[44px] sm:min-h-[38px] rounded-md border border-white/15 text-xs font-semibold text-white hover:border-white/40 hover:bg-white/5 transition-colors cursor-pointer"
+                className="w-full sm:w-auto justify-center px-4 py-2 min-h-[44px] sm:min-h-[38px] rounded-md border border-white/15 type-btn text-white hover:border-white/40 hover:bg-white/5 transition-colors cursor-pointer"
               >
                 Explore Selected Work
               </button>
@@ -427,7 +427,7 @@ export const ShowreelModal: React.FC<ShowreelModalProps> = ({
                   onClose();
                   onStartProject();
                 }}
-                className="w-full sm:w-auto justify-center inline-flex items-center gap-1.5 px-4 py-2 min-h-[44px] sm:min-h-[38px] rounded-md bg-[#2563EB] hover:bg-[#1D4ED8] text-xs font-semibold text-white transition-colors cursor-pointer"
+                className="w-full sm:w-auto justify-center inline-flex items-center gap-1.5 px-4 py-2 min-h-[44px] sm:min-h-[38px] rounded-md bg-[#2563EB] hover:bg-[#1D4ED8] type-btn text-white transition-colors cursor-pointer"
               >
                 <span>Start a Project</span>
                 <ArrowRight className="size-3.5" />

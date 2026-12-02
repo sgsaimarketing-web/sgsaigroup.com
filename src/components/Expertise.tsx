@@ -84,17 +84,9 @@ export const Expertise: React.FC<ExpertiseProps> = ({
           >
             {/* Left Column: Heading */}
             <div className={device === 'laptop' ? 'col-span-5 sticky top-28' : ''}>
-              <p className="eyebrow tracking-[0.2em] text-[#94A3B8]">{expertise.eyebrow}</p>
+              <p className="type-eyebrow text-[#94A3B8]">{expertise.eyebrow}</p>
 
-              <h2
-                className={`mt-5 sm:mt-6 font-display ${
-                  device === 'mobile'
-                    ? 'text-3xl leading-[1.05]'
-                    : device === 'tablet'
-                    ? 'text-4xl leading-[1.04]'
-                    : 'text-5xl lg:text-6xl leading-[1.02]'
-                } font-extrabold tracking-[-0.035em] text-white`}
-              >
+              <h2 className="mt-5 sm:mt-6 type-h2 text-white">
                 <span className="block">{expertise.headlineLines[0] || 'Good ideas'}</span>
                 <span className="block">{expertise.headlineLines[1] || 'need great'}</span>
                 <span className="block">{expertise.headlineLines[2] || 'execution.'}</span>
@@ -133,21 +125,21 @@ export const Expertise: React.FC<ExpertiseProps> = ({
                       } hover:border-white/25 hover:bg-[#151922] transition-colors duration-200 flex flex-col justify-start cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8] focus-visible:ring-offset-2 focus-visible:ring-offset-[#101318]`}
                     >
                       <div className="pb-3 sm:pb-3.5 border-b border-white/[0.06] w-full flex items-center justify-between">
-                        <span className="font-mono text-xs font-medium tracking-[0.2em] text-[#94A3B8] group-hover:text-[#60A5FA] transition-colors">
+                        <span className="type-meta-medium tabular-nums tracking-[0.14em] text-[#94A3B8] group-hover:text-[#60A5FA] transition-colors">
                           {item.num || String(idx + 1).padStart(2, '0')}
                         </span>
                       </div>
 
                       <h3
                         id={titleId}
-                        className={`mt-4 font-display ${device === 'mobile' ? 'text-lg' : 'text-lg sm:text-xl'} font-bold text-white transition-colors group-hover:text-[#93C5FD]`}
+                        className="mt-4 type-card-title text-white transition-colors group-hover:text-[#93C5FD]"
                       >
                         {item.title}
                       </h3>
 
                       <p
                         id={descId}
-                        className="mt-2 text-xs md:text-sm text-[#94A3B8] leading-relaxed [text-wrap:pretty]"
+                        className="mt-2 type-body text-[#94A3B8] [text-wrap:pretty]"
                       >
                         {item.description}
                       </p>
@@ -172,7 +164,7 @@ export const Expertise: React.FC<ExpertiseProps> = ({
                   onExploreCategory();
                 }
               }}
-              className="inline-flex items-center justify-center gap-2 rounded-md border border-white/20 bg-white/[0.03] hover:border-white/45 hover:bg-white/[0.08] px-5 py-2.5 min-h-[44px] w-full sm:w-auto text-sm font-medium text-white/90 hover:text-white transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8] focus-visible:ring-offset-2 focus-visible:ring-offset-[#101318] whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-2 rounded-md border border-white/20 bg-white/[0.03] hover:border-white/45 hover:bg-white/[0.08] px-5 py-2.5 min-h-[44px] w-full sm:w-auto type-btn text-white/90 hover:text-white transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8] focus-visible:ring-offset-2 focus-visible:ring-offset-[#101318] whitespace-nowrap"
             >
               <span>View Selected Work</span>
               <ArrowRight className="size-4 shrink-0 opacity-75" aria-hidden="true" />
@@ -186,7 +178,7 @@ export const Expertise: React.FC<ExpertiseProps> = ({
                   onScopeObjective();
                 }
               }}
-              className="inline-flex items-center justify-center gap-2 rounded-md bg-[#2563EB] hover:bg-[#1D4ED8] px-5 py-2.5 min-h-[44px] w-full sm:w-auto text-sm font-semibold text-white transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8] focus-visible:ring-offset-2 focus-visible:ring-offset-[#101318] whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-2 rounded-md bg-[#2563EB] hover:bg-[#1D4ED8] px-5 py-2.5 min-h-[44px] w-full sm:w-auto type-btn text-white transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8] focus-visible:ring-offset-2 focus-visible:ring-offset-[#101318] whitespace-nowrap"
             >
               <span>Discuss Your Project</span>
               <ArrowRight className="size-4 shrink-0" aria-hidden="true" />

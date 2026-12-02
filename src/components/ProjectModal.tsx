@@ -394,14 +394,14 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
             device === 'mobile' ? 'px-4 py-3' : 'px-6 py-4'
           } bg-[#0F1218] sticky top-0 z-30`}
         >
-          <div className="flex items-center gap-2 text-[10px] sm:text-xs uppercase tracking-widest text-[#94A3B8] min-w-0 truncate">
-            <span className="font-bold text-white shrink-0">SGS AI GROUP</span>
+          <div className="flex items-center gap-2 type-eyebrow text-[#94A3B8] min-w-0 truncate">
+            <span className="text-white shrink-0">SGS AI GROUP</span>
             <span>/</span>
             <span className="truncate">SELECTED WORK</span>
             {device !== 'mobile' && (
               <>
                 <span>/</span>
-                <span className="text-white/50 truncate">{project.categoryLabel}</span>
+                <span className="text-white/60 truncate">{project.categoryLabel}</span>
               </>
             )}
           </div>
@@ -465,7 +465,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                           onError={handleImageError}
                           className={`h-full w-full select-none ${fitClass} ${focalClass}`}
                         />
-                        <div className="absolute bottom-3 inset-x-3 rounded-lg bg-black/80 px-3 py-2 text-[11px] text-[#CBD5E1] border border-white/10 text-center">
+                        <div className="absolute bottom-3 inset-x-3 rounded-lg bg-black/80 px-3 py-2 type-meta text-[#CBD5E1] border border-white/10 text-center">
                           Showing project visual (video stream unavailable).
                         </div>
                       </div>
@@ -500,7 +500,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                                 setIsMuted(false);
                               }
                             }}
-                            className="absolute top-3 right-3 z-30 flex items-center gap-1.5 px-3 py-1.5 min-h-[32px] rounded-full bg-black/75 hover:bg-black text-white text-[10px] font-mono border border-white/20 backdrop-blur shadow cursor-pointer transition hover:scale-105"
+                            className="absolute top-3 right-3 z-30 flex items-center gap-1.5 px-3 py-1.5 min-h-[32px] rounded-full bg-black/75 hover:bg-black text-white text-xs font-semibold border border-white/20 backdrop-blur shadow cursor-pointer transition hover:scale-105"
                           >
                             <VolumeX className="size-3 text-amber-400" />
                             <span>Tap for sound</span>
@@ -598,11 +598,11 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
 
                 {/* Aspect Ratio Badge & Caption */}
                 <div className="absolute top-3 left-3 flex items-center gap-1.5 z-10">
-                  <span className="rounded bg-black/80 px-2 py-0.5 text-[10px] font-mono text-[#38BDF8] backdrop-blur border border-white/10 uppercase">
+                  <span className="rounded bg-black/80 px-2 py-0.5 text-xs font-medium text-[#38BDF8] backdrop-blur border border-white/10 uppercase">
                     {resolvedMedia.aspectRatio} · {currentMedia.type}
                   </span>
                   {device !== 'mobile' && currentMedia.caption && (
-                    <span className="rounded bg-black/70 px-2 py-0.5 text-[10px] text-white/80 backdrop-blur truncate max-w-[140px]">
+                    <span className="rounded bg-black/70 px-2 py-0.5 text-xs text-white/85 backdrop-blur truncate max-w-[160px]">
                       {currentMedia.caption}
                     </span>
                   )}
@@ -611,7 +611,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
             </div>
 
             {(currentMedia.type === 'video' || currentMedia.caption) && (
-              <p className="mt-2.5 text-center text-[11px] text-[#94A3B8] max-w-md leading-relaxed px-2">
+              <p className="mt-2.5 text-center type-meta text-[#94A3B8] max-w-md px-2">
                 {currentMedia.type === 'video'
                   ? `Video Showcase: ${currentMedia.caption || project.subtitle}`
                   : currentMedia.caption}
@@ -665,18 +665,18 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
           <div className={`${device === 'laptop' ? 'col-span-6' : ''} flex flex-col justify-between space-y-5 sm:space-y-6`}>
             <div>
               {/* Category, Classification & Pagination Counter */}
-              <div className="flex items-center justify-between gap-2 text-xs uppercase tracking-widest text-[#94A3B8]">
+              <div className="flex items-center justify-between gap-2 text-[#94A3B8]">
                 <div className="flex flex-wrap items-center gap-2 min-w-0">
-                  <span className="font-semibold text-[#93C5FD] truncate">
+                  <span className="type-eyebrow text-[#93C5FD] truncate">
                     {project.categoryLabel} / {project.sector}
                   </span>
                   {project.projectType === 'capability' && (
-                    <span className="text-[10px] font-semibold tracking-wider text-amber-300">
+                    <span className="type-meta-medium uppercase tracking-wider text-amber-300">
                       · Capability Showcase
                     </span>
                   )}
                 </div>
-                <span className="text-white/60 tabular-nums shrink-0">
+                <span className="type-meta-medium text-white/70 tabular-nums shrink-0">
                   {currentProjectIdx + 1} / {currentCategoryProjects.length}
                 </span>
               </div>
@@ -684,48 +684,46 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
               {/* Title & Subtitle */}
               <h3
                 id="modal-title"
-                className={`mt-3 font-display ${
-                  device === 'mobile' ? 'text-xl' : 'text-2xl sm:text-3xl'
-                } font-bold leading-tight text-white tracking-[-0.02em]`}
+                className="mt-3 type-h3 text-white"
               >
                 {project.title}
               </h3>
-              <p className="mt-2 text-xs sm:text-sm text-[#94A3B8] leading-relaxed">
+              <p className="mt-2 type-body text-[#CBD5E1]">
                 {project.subtitle}
               </p>
 
               {/* Dossier 4 Key Points: 2-column grid on tablet for compact reading */}
               <div
-                className={`mt-5 sm:mt-6 border-t border-white/[0.08] pt-4 text-xs ${
+                className={`mt-5 sm:mt-6 border-t border-white/[0.08] pt-4 ${
                   device === 'tablet' ? 'grid grid-cols-2 gap-5' : 'space-y-4'
                 }`}
               >
                 <div>
-                  <h4 className="font-bold text-white uppercase tracking-wider text-[11px] mb-1">
+                  <h4 className="type-eyebrow text-white mb-1">
                     The Challenge
                   </h4>
-                  <p className="text-[#94A3B8] leading-relaxed">{project.challenge}</p>
+                  <p className="type-body text-[#94A3B8]">{project.challenge}</p>
                 </div>
 
                 <div>
-                  <h4 className="font-bold text-white uppercase tracking-wider text-[11px] mb-1">
+                  <h4 className="type-eyebrow text-white mb-1">
                     Our Approach
                   </h4>
-                  <p className="text-[#94A3B8] leading-relaxed">{project.approach}</p>
+                  <p className="type-body text-[#94A3B8]">{project.approach}</p>
                 </div>
 
                 <div>
-                  <h4 className="font-bold text-white uppercase tracking-wider text-[11px] mb-1">
+                  <h4 className="type-eyebrow text-white mb-1">
                     The Execution
                   </h4>
-                  <p className="text-[#94A3B8] leading-relaxed">{project.execution}</p>
+                  <p className="type-body text-[#94A3B8]">{project.execution}</p>
                 </div>
 
                 <div>
-                  <h4 className="font-bold text-white uppercase tracking-wider text-[11px] mb-1">
+                  <h4 className="type-eyebrow text-white mb-1">
                     The Outcome
                   </h4>
-                  <p className="text-[#94A3B8] leading-relaxed">{project.outcome}</p>
+                  <p className="type-body text-[#94A3B8]">{project.outcome}</p>
                 </div>
               </div>
             </div>
@@ -736,7 +734,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                 {project.tags.map((tag) => (
                   <span
                     key={tag}
-                    className="rounded-md bg-white/5 px-2.5 py-1 text-[10px] font-medium text-white/75 border border-white/10"
+                    className="rounded-md bg-white/5 px-2.5 py-1 type-meta-medium text-white/80 border border-white/10"
                   >
                     {tag}
                   </span>
@@ -747,7 +745,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                 <button
                   type="button"
                   onClick={handlePrevProject}
-                  className="flex items-center justify-center sm:justify-start gap-1.5 px-3 py-2 min-h-[44px] text-xs text-[#94A3B8] hover:text-white transition cursor-pointer"
+                  className="flex items-center justify-center sm:justify-start gap-1.5 px-3 py-2 min-h-[44px] type-btn text-[#94A3B8] hover:text-white transition cursor-pointer"
                 >
                   <ArrowLeft className="size-3.5" />
                   <span>Previous</span>
@@ -758,7 +756,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                     <button
                       type="button"
                       onClick={() => onDiscussSimilar(project)}
-                      className="flex items-center justify-center gap-2 rounded-md bg-[#2563EB] hover:bg-[#1D4ED8] px-4 py-2.5 min-h-[44px] text-xs font-bold text-white transition-colors cursor-pointer"
+                      className="flex items-center justify-center gap-2 rounded-md bg-[#2563EB] hover:bg-[#1D4ED8] px-4 py-2.5 min-h-[44px] type-btn text-white transition-colors cursor-pointer"
                     >
                       <span>Discuss a Similar Project</span>
                       <ArrowRight className="size-3.5" />
@@ -768,7 +766,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                   <button
                     type="button"
                     onClick={handleNextProject}
-                    className="flex items-center justify-center gap-2 rounded-md bg-white hover:bg-slate-200 px-4 sm:px-5 py-2.5 min-h-[44px] text-xs font-bold text-[#0F1218] transition-colors cursor-pointer"
+                    className="flex items-center justify-center gap-2 rounded-md bg-white hover:bg-slate-200 px-4 sm:px-5 py-2.5 min-h-[44px] type-btn text-[#0F1218] transition-colors cursor-pointer"
                   >
                     <span>Next Project</span>
                     <ArrowRight className="size-3.5" />

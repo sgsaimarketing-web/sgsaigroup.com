@@ -103,17 +103,9 @@ export const Industries: React.FC<IndustriesProps> = ({ onSelectCategory }) => {
           {/* Header Block */}
           <div className={`grid gap-6 sm:gap-8 ${device === 'laptop' ? 'grid-cols-12 items-end' : 'grid-cols-1'}`}>
             <div className={device === 'laptop' ? 'col-span-6' : ''}>
-              <p className="eyebrow tracking-[0.2em] text-[#64748B]">{industries.eyebrow}</p>
+              <p className="type-eyebrow text-[#64748B]">{industries.eyebrow}</p>
 
-              <h2
-                className={`mt-4 sm:mt-5 font-display ${
-                  device === 'mobile'
-                    ? 'text-3xl leading-[1.08]'
-                    : device === 'tablet'
-                    ? 'text-4xl leading-[1.06]'
-                    : 'text-5xl leading-[1.06]'
-                } font-extrabold tracking-[-0.03em] text-[#101318] [text-wrap:balance]`}
-              >
+              <h2 className="mt-4 sm:mt-5 type-h2 text-[#101318] [text-wrap:balance]">
                 {industries.headlineMain}{' '}
                 <span className="text-[#475569] block sm:inline">
                   {industries.headlineAccent}
@@ -126,13 +118,13 @@ export const Industries: React.FC<IndustriesProps> = ({ onSelectCategory }) => {
                 device === 'laptop' ? 'col-span-6' : ''
               } flex flex-col sm:flex-row items-start sm:items-end justify-between gap-5 sm:gap-6`}
             >
-              <p className="max-w-md text-sm md:text-base leading-relaxed text-[#64748B] [text-wrap:pretty]">
+              <p className="type-lead text-[#64748B] [text-wrap:pretty]">
                 {industries.description}
               </p>
 
               {/* Slider Navigation Buttons */}
               <div className="flex items-center gap-3 shrink-0">
-                <span className="font-mono text-xs font-semibold text-[#64748B] tabular-nums">
+                <span className="type-meta-medium text-[#64748B] tabular-nums">
                   {startIndex + 1} / {items.length}
                 </span>
                 <div className="flex items-center gap-2">
@@ -218,10 +210,10 @@ export const Industries: React.FC<IndustriesProps> = ({ onSelectCategory }) => {
 
                   {/* Card Content */}
                   <div className={`${device === 'mobile' ? 'p-4' : 'p-5 sm:p-6'} flex flex-col justify-start flex-1 w-full`}>
-                    <h3 className="font-display text-base font-bold text-[#101318] group-hover:text-[#2563EB] transition-colors">
+                    <h3 className="type-card-title text-[#101318] group-hover:text-[#2563EB] transition-colors">
                       {item.title}
                     </h3>
-                    <p className="mt-1.5 text-xs text-[#64748B] leading-relaxed [text-wrap:pretty]">
+                    <p className="mt-2 type-body text-[#64748B] [text-wrap:pretty]">
                       {item.description}
                     </p>
                   </div>

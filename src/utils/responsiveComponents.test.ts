@@ -168,3 +168,116 @@ test('Mobile carousels, header menu, consent banner, footer, and modals standard
   assert.ok(showreelModalSrc.includes('min-h-[44px]'));
 });
 
+test('Typography system eliminates font-black, font-mono counters, sub-12px copy, and keeps 16px form controls', () => {
+  const publicComponentFiles = [
+    'Header.tsx',
+    'Hero.tsx',
+    'WhoWeAre.tsx',
+    'Industries.tsx',
+    'Expertise.tsx',
+    'SelectedWork.tsx',
+    'ProjectModal.tsx',
+    'ShowreelModal.tsx',
+    'Contact.tsx',
+    'Footer.tsx',
+    'ConsentBanner.tsx',
+  ];
+
+  for (const file of publicComponentFiles) {
+    const src = readFileSync(resolve(process.cwd(), 'src/components', file), 'utf8');
+    assert.equal(src.includes('font-black'), false, `${file} must not use font-black (Manrope max loaded weight is 800)`);
+    assert.equal(src.includes('font-mono'), false, `${file} must not use font-mono on counters/text`);
+    assert.equal(
+      /text-\[(?:[0-9]|1[01])px\]/.test(src),
+      false,
+      `${file} must not contain sub-12px arbitrary font sizes`
+    );
+  }
+
+  const css = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8');
+  for (const token of [
+    '.type-h1',
+    '.type-h2',
+    '.type-h3',
+    '.type-card-title',
+    '.type-lead',
+    '.type-body',
+    '.type-btn',
+    '.type-eyebrow',
+    '.type-label',
+    '.type-meta',
+    '.type-control',
+  ]) {
+    assert.ok(css.includes(token), `Missing semantic typography token ${token} in src/index.css`);
+  }
+  assert.ok(/\.type-control\s*\{[^}]*font-size:\s*1rem;/s.test(css));
+
+  const contactHtml = renderToStaticMarkup(
+    React.createElement(ContentProvider, null, React.createElement(Contact, {}))
+  );
+  assert.equal(contactHtml.includes('sm:text-sm'), false);
+  for (const fieldId of ['name', 'email', 'phoneOrWhatsapp', 'service', 'engagementPathway', 'message']) {
+    const fieldMatch = contactHtml.match(new RegExp(`<[^>]+id="${fieldId}"[^>]*>`));
+    assert.ok(fieldMatch?.[0], `Expected rendered control #${fieldId}`);
+    assert.ok(fieldMatch[0].includes('type-control'), `Control #${fieldId} must use type-control (1rem)`);
+  }
+});
+
+test('Footer renders Official Social Channels SVG icon row ordered LinkedIn, Facebook, TikTok and hides Instagram', async () => {
+  const { Footer } = await import('../components/Footer.tsx');
+  const { getActiveSocialChannels } = await import('./socialChannels.ts');
+
+  const html = renderToStaticMarkup(
+    React.createElement(ContentProvider, null, React.createElement(Footer, {}))
+  );
+
+  assert.ok(html.includes('Official Social Channels'));
+  assert.ok(html.includes('aria-label="Official Social Channels"'));
+
+  const expectedOrder = [
+    {
+      label: 'LinkedIn',
+      url: 'https://www.linkedin.com/company/sgs-ai-marketing',
+      aria: 'SGS AI Marketing on LinkedIn',
+    },
+    {
+      label: 'Facebook',
+      url: 'https://www.facebook.com/sgsaimarketing',
+      aria: 'SGS AI Marketing on Facebook',
+    },
+    {
+      label: 'TikTok',
+      url: 'https://www.tiktok.com/@sgsaimarketing',
+      aria: 'SGS AI Marketing on TikTok',
+    },
+  ];
+
+  let prevIndex = -1;
+  for (const item of expectedOrder) {
+    const hrefIdx = html.indexOf(`href="${item.url}"`);
+    assert.ok(hrefIdx > prevIndex, `Expected ${item.label} link in exact order`);
+    prevIndex = hrefIdx;
+    assert.ok(html.includes(`aria-label="${item.aria}"`));
+    assert.ok(html.includes(`title="${item.label}"`));
+  }
+
+  assert.ok(html.includes('target="_blank"'));
+  assert.ok(html.includes('rel="noopener noreferrer"'));
+  assert.ok(html.includes('min-h-[40px] min-w-[40px]'));
+  assert.equal(html.includes('instagram.com'), false);
+  assert.equal(html.includes('sgsaimarketing/'), false);
+
+  // Even if Instagram receives the confirmed unavailable URL, getActiveSocialChannels must not surface it
+  const filtered = getActiveSocialChannels({
+    linkedin: 'https://www.linkedin.com/company/sgs-ai-marketing',
+    facebook: 'https://www.facebook.com/sgsaimarketing',
+    tiktok: 'https://www.tiktok.com/@sgsaimarketing',
+    instagram: 'https://www.instagram.com/sgsaimarketing/',
+  });
+  assert.deepEqual(
+    filtered.map((entry) => entry.key),
+    ['linkedin', 'facebook', 'tiktok']
+  );
+});
+
+

@@ -51,36 +51,24 @@ export const WhoWeAre: React.FC = () => {
           >
             {/* Left Column: Editorial Statement */}
             <div className={`${device === 'laptop' ? 'col-span-5' : ''} reveal`}>
-              <p className="eyebrow tracking-[0.2em] text-[#64748B]">{whoWeAre.eyebrow}</p>
+              <p className="type-eyebrow text-[#64748B]">{whoWeAre.eyebrow}</p>
 
-              <h2
-                className={`mt-5 sm:mt-6 font-display ${
-                  device === 'mobile'
-                    ? 'text-3xl leading-[1.08]'
-                    : device === 'tablet'
-                    ? 'text-4xl leading-[1.06]'
-                    : 'text-5xl leading-[1.06]'
-                } font-extrabold tracking-[-0.03em] text-[#101318]`}
-              >
+              <h2 className="mt-5 sm:mt-6 type-h2 text-[#101318]">
                 {whoWeAre.headlineMain}{' '}
                 <span className="text-[#475569] block">
                   {whoWeAre.headlineAccent}
                 </span>
               </h2>
 
-              <p
-                className={`mt-4 sm:mt-6 ${
-                  device === 'mobile' ? 'text-sm leading-relaxed' : 'text-base md:text-lg leading-relaxed'
-                } text-[#64748B]`}
-              >
+              <p className="mt-4 sm:mt-6 type-lead text-[#64748B]">
                 {whoWeAre.description}
               </p>
 
               <div className="mt-6 sm:mt-8 pt-5 sm:pt-6 border-t border-black/[0.08]">
-                <p className="font-display text-xs font-bold uppercase tracking-[0.18em] text-[#101318]">
+                <p className="type-eyebrow text-[#101318]">
                   {whoWeAre.baseline}
                 </p>
-                <p className="mt-2 text-xs text-[#64748B] leading-relaxed">
+                <p className="mt-2 type-meta text-[#64748B]">
                   {siteData.config.philosophy || 'The New Way of Seeing Business'} · Operating Brand:{' '}
                   <strong className="font-semibold text-[#101318]">{siteData.config.marketingBrandName}</strong> ({siteData.config.brandName})
                 </p>
@@ -148,10 +136,10 @@ export const WhoWeAre: React.FC = () => {
                     </div>
 
                     <div className={`absolute inset-x-0 bottom-0 ${device === 'mobile' ? 'p-4' : 'p-5'} text-white`}>
-                      <h3 className={`font-display ${device === 'mobile' ? 'text-lg' : 'text-xl'} font-black uppercase tracking-wider text-white`}>
+                      <h3 className="type-h3 uppercase text-white">
                         {card.title}
                       </h3>
-                      <p className="mt-1.5 text-xs text-[#CBD5E1] leading-relaxed [text-wrap:pretty]">
+                      <p className="mt-1.5 type-body text-[#CBD5E1] [text-wrap:pretty]">
                         {card.subtitle}
                       </p>
                     </div>
@@ -165,8 +153,8 @@ export const WhoWeAre: React.FC = () => {
             <div className="mt-12 sm:mt-14 pt-8 sm:pt-10 border-t border-black/[0.08] reveal">
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-6">
                 <div>
-                  <p className="eyebrow tracking-[0.2em] text-[#64748B]">HOW WE ENGAGE</p>
-                  <h3 className="mt-2 font-display text-xl sm:text-2xl font-extrabold tracking-[-0.02em] text-[#101318]">
+                  <p className="type-eyebrow text-[#64748B]">HOW WE ENGAGE</p>
+                  <h3 className="mt-2 type-h3 text-[#101318]">
                     Engagement aligned to every stage of scale.
                   </h3>
                 </div>
@@ -178,13 +166,13 @@ export const WhoWeAre: React.FC = () => {
                     key={pathway.id}
                     className="flex flex-col justify-start rounded-md border border-black/[0.08] bg-[#F8FAFC] p-5 sm:p-6 transition-colors hover:border-[#2563EB]/40"
                   >
-                    <p className="font-display text-sm font-extrabold uppercase tracking-[0.14em] text-[#2563EB]">
+                    <p className="type-eyebrow text-[#2563EB]">
                       {pathway.title}
                     </p>
-                    <p className="mt-1.5 text-xs font-semibold text-[#101318]">
+                    <p className="mt-1.5 type-label text-[#101318]">
                       {pathway.audience}
                     </p>
-                    <p className="mt-2.5 text-xs sm:text-sm text-[#64748B] leading-relaxed">
+                    <p className="mt-2.5 type-body text-[#64748B]">
                       {pathway.summary}
                     </p>
                   </div>

@@ -244,13 +244,6 @@ export const Hero: React.FC<HeroProps> = ({
         : 'pb-7'
       : 'pb-8';
 
-  const titleClass =
-    isMobile
-      ? 'text-[clamp(1.95rem,8.5vw,2.35rem)] leading-[0.98] tracking-[-0.03em]'
-      : device === 'tablet'
-      ? 'text-[3.25rem] leading-[0.94] tracking-[-0.035em]'
-      : 'text-6xl xl:text-[5rem] leading-[0.92] tracking-[-0.035em]';
-
   const motionTimingClass =
     hero.animationSpeed === 'subtle'
       ? 'transition-all duration-1000 ease-out'
@@ -270,7 +263,7 @@ export const Hero: React.FC<HeroProps> = ({
           aria-label="NIRA visual fallback"
         >
           <ImageOff className="size-12 text-[#2563EB]/50 mb-3" />
-          <p className="text-sm font-semibold text-white">NIRA Showcase Reel</p>
+          <p className="type-label text-white">NIRA Showcase Reel</p>
         </div>
       );
     }
@@ -324,9 +317,9 @@ export const Hero: React.FC<HeroProps> = ({
           type="button"
           onClick={handleTogglePlay}
           aria-label={isPlaying ? 'Pause teaser video' : 'Play teaser video'}
-          className={`inline-flex items-center justify-center gap-1.5 rounded-full border border-white/25 bg-[#101318]/80 px-3 ${
-            compactMobile ? 'min-h-[44px] px-3.5 text-[11px]' : 'min-h-[40px] px-3.5 text-xs'
-          } font-semibold text-white backdrop-blur-md transition-colors hover:border-[#38BDF8] hover:bg-[#101318] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] cursor-pointer whitespace-nowrap shrink-0`}
+          className={`inline-flex items-center justify-center gap-1.5 rounded-full border border-white/25 bg-[#101318]/80 px-3.5 ${
+            compactMobile ? 'min-h-[44px]' : 'min-h-[40px]'
+          } type-btn text-white backdrop-blur-md transition-colors hover:border-[#38BDF8] hover:bg-[#101318] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] cursor-pointer whitespace-nowrap shrink-0`}
         >
           {isPlaying ? (
             <>
@@ -346,9 +339,9 @@ export const Hero: React.FC<HeroProps> = ({
           onClick={handleToggleMute}
           aria-pressed={!isMuted}
           aria-label={isMuted ? 'Unmute teaser video audio' : 'Mute teaser video audio'}
-          className={`inline-flex items-center justify-center gap-1.5 rounded-full border px-3 ${
-            compactMobile ? 'min-h-[44px] px-3.5 text-[11px]' : 'min-h-[40px] px-3.5 text-xs'
-          } font-semibold backdrop-blur-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] cursor-pointer whitespace-nowrap shrink-0 ${
+          className={`inline-flex items-center justify-center gap-1.5 rounded-full border px-3.5 ${
+            compactMobile ? 'min-h-[44px]' : 'min-h-[40px]'
+          } type-btn backdrop-blur-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] cursor-pointer whitespace-nowrap shrink-0 ${
             isMuted
               ? 'border-white/25 bg-[#101318]/80 text-white hover:border-[#38BDF8] hover:bg-[#101318]'
               : 'border-[#2563EB] bg-[#2563EB] text-white hover:bg-[#1D4ED8]'
@@ -419,20 +412,14 @@ export const Hero: React.FC<HeroProps> = ({
           >
             {/* Editorial Eyebrow / Agency Slogan */}
             <div className={`animate-rise ${motionTimingClass}`}>
-              <p
-                className={`hero-eyebrow eyebrow text-[#CBD5E1] ${
-                  device === 'mobile'
-                    ? 'text-[10px] tracking-[0.14em]'
-                    : 'text-[11px] tracking-[0.2em]'
-                } font-semibold uppercase`}
-              >
+              <p className="hero-eyebrow type-eyebrow text-[#CBD5E1]">
                 {hero.eyebrow}
               </p>
             </div>
 
-            {/* Master Headline with Device-Tailored Scale */}
+            {/* Master Headline with Unified H1 Scale */}
             <h1
-              className={`mt-4 sm:mt-6 font-display font-black uppercase ${titleClass} ${motionTimingClass} text-white [text-wrap:balance]`}
+              className={`mt-4 sm:mt-6 type-h1 uppercase ${motionTimingClass} text-white [text-wrap:balance] max-w-full break-words`}
             >
               {(hero.headlineLines && hero.headlineLines.length > 0
                 ? hero.headlineLines
@@ -450,16 +437,8 @@ export const Hero: React.FC<HeroProps> = ({
             </h1>
 
             {/* Subtitle Paragraph & Primary CTAs */}
-            <div className={`hero-support animate-rise mt-4 sm:mt-6 max-w-xl ${motionTimingClass}`}>
-              <p
-                className={`${
-                  device === 'mobile'
-                    ? 'text-sm leading-relaxed'
-                    : device === 'tablet'
-                    ? 'text-base leading-relaxed'
-                    : 'text-base md:text-lg leading-relaxed'
-                } text-[#E2E8F0] font-normal [text-wrap:pretty]`}
-              >
+            <div className={`hero-support animate-rise mt-4 sm:mt-6 ${motionTimingClass}`}>
+              <p className="type-lead text-[#E2E8F0] [text-wrap:pretty]">
                 {hero.supportParagraph}
               </p>
 
@@ -471,7 +450,7 @@ export const Hero: React.FC<HeroProps> = ({
                 <a
                   href={hero.primaryCta.href || '#contact'}
                   onClick={() => trackConversionEvent('consultation_cta_click', { placement: 'hero_primary' })}
-                  className="group relative inline-flex items-center justify-center gap-3 rounded-md bg-[#2563EB] px-6 sm:px-7 py-3.5 min-h-[48px] text-sm font-semibold text-white transition-colors duration-200 hover:bg-[#1D4ED8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8] whitespace-nowrap"
+                  className="group relative inline-flex items-center justify-center gap-3 rounded-md bg-[#2563EB] px-6 sm:px-7 py-3.5 min-h-[48px] type-btn text-white transition-colors duration-200 hover:bg-[#1D4ED8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8] whitespace-nowrap"
                 >
                   <span>{hero.primaryCta.label}</span>
                   <ArrowRight className="size-4 shrink-0 transition-transform duration-200 group-hover:translate-x-1" />
@@ -484,7 +463,7 @@ export const Hero: React.FC<HeroProps> = ({
                       trackConversionEvent('showreel_play', { placement: 'hero_cta' });
                       onOpenShowreel();
                     }}
-                    className="group inline-flex items-center justify-center gap-2.5 rounded-md border border-white/25 bg-[#101318]/60 px-5 py-3 min-h-[48px] text-sm font-medium text-white/90 backdrop-blur-md transition-colors duration-200 hover:border-white/55 hover:bg-white/[0.1] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] cursor-pointer whitespace-nowrap"
+                    className="group inline-flex items-center justify-center gap-2.5 rounded-md border border-white/25 bg-[#101318]/60 px-5 py-3 min-h-[48px] type-btn text-white/90 backdrop-blur-md transition-colors duration-200 hover:border-white/55 hover:bg-white/[0.1] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] cursor-pointer whitespace-nowrap"
                   >
                     <span className="flex size-5 items-center justify-center rounded-full bg-white/15 group-hover:bg-[#2563EB] transition-colors shrink-0">
                       <Play className="size-2.5 fill-white text-white ml-0.5" />
@@ -495,7 +474,7 @@ export const Hero: React.FC<HeroProps> = ({
                   <a
                     href={secondaryHref}
                     onClick={() => trackConversionEvent('consultation_cta_click', { placement: 'hero_secondary' })}
-                    className="group inline-flex items-center justify-center gap-2.5 rounded-md border border-white/25 bg-[#101318]/60 px-5 py-3 min-h-[48px] text-sm font-medium text-white/90 backdrop-blur-md transition-colors duration-200 hover:border-white/55 hover:bg-white/[0.1] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] whitespace-nowrap"
+                    className="group inline-flex items-center justify-center gap-2.5 rounded-md border border-white/25 bg-[#101318]/60 px-5 py-3 min-h-[48px] type-btn text-white/90 backdrop-blur-md transition-colors duration-200 hover:border-white/55 hover:bg-white/[0.1] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] whitespace-nowrap"
                   >
                     <span>{hero.secondaryCta.label}</span>
                     <ArrowRight className="size-4 shrink-0 opacity-75 transition-transform duration-200 group-hover:translate-x-0.5" />
@@ -513,7 +492,7 @@ export const Hero: React.FC<HeroProps> = ({
                 : 'mt-6 pt-5 pb-5 items-center justify-between gap-4'
             } flex border-t border-white/[0.1]`}
           >
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[10px] sm:text-xs uppercase tracking-[0.14em] sm:tracking-[0.16em] text-[#CBD5E1]">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 type-eyebrow text-[#CBD5E1]">
               <span>Strategy-led. Human-led. AI-powered.</span>
               {!isSecondaryShowreel && (
                 <button
@@ -522,7 +501,7 @@ export const Hero: React.FC<HeroProps> = ({
                     trackConversionEvent('showreel_play', { placement: 'hero_signature_bar' });
                     onOpenShowreel();
                   }}
-                  className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-0 py-1 sm:py-0 text-[11px] font-semibold tracking-[0.12em] uppercase text-white hover:text-[#38BDF8] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#38BDF8] rounded-sm"
+                  className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-0 py-1 sm:py-0 type-eyebrow text-white hover:text-[#38BDF8] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#38BDF8] rounded-sm"
                 >
                   <Play className="size-3 fill-current" />
                   <span>Watch Showreel</span>
@@ -534,10 +513,10 @@ export const Hero: React.FC<HeroProps> = ({
               {device !== 'mobile' && videoActivated && renderVideoControls(false)}
 
               <div className={device === 'mobile' ? 'text-left' : 'text-right'}>
-                <p className="font-display font-extrabold text-xs sm:text-sm tracking-wider text-white">
+                <p className="type-label uppercase tracking-[0.08em] text-white">
                   {hero.niraBadge.title}
                 </p>
-                <p className="text-[9px] sm:text-[10px] tracking-[0.2em] text-[#CBD5E1] font-medium uppercase">
+                <p className="type-meta-medium uppercase tracking-[0.12em] text-[#CBD5E1]">
                   {hero.niraBadge.subtitle}
                 </p>
               </div>

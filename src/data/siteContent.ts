@@ -249,10 +249,10 @@ export const SEO_SETTINGS: SeoSettings = {
 };
 
 export const SOCIAL_PROFILES: SocialProfiles = {
-  "tiktok": "",
-  "facebook": "",
+  "linkedin": "https://www.linkedin.com/company/sgs-ai-marketing",
+  "facebook": "https://www.facebook.com/sgsaimarketing",
+  "tiktok": "https://www.tiktok.com/@sgsaimarketing",
   "instagram": "",
-  "linkedin": "",
   "youtube": ""
 };
 

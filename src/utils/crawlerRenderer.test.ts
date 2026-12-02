@@ -171,7 +171,7 @@ test('injectPrerenderedRootHtml populates #root and syncs title and description 
   assert.ok(rendered.includes('SGS AI Group is the umbrella brand behind SGS AI Marketing'));
 });
 
-test('buildStructuredDataGraph emits valid Schema.org graph and omits unconfirmed legalName or sameAs', () => {
+test('buildStructuredDataGraph emits valid Schema.org graph, verified sameAs URLs, and rejects unavailable/unsafe URLs', () => {
   const graph = buildStructuredDataGraph(DEFAULT_CRAWLER_SITE_DATA) as {
     '@context': string;
     '@graph': Array<Record<string, unknown>>;
@@ -188,7 +188,11 @@ test('buildStructuredDataGraph emits valid Schema.org graph and omits unconfirme
   assert.equal(org.alternateName, 'SGS AI Marketing');
   assert.equal(org.slogan, 'The New Way of Seeing Business');
   assert.equal(org.legalName, undefined);
-  assert.equal(org.sameAs, undefined);
+  assert.deepEqual(org.sameAs, [
+    'https://www.linkedin.com/company/sgs-ai-marketing',
+    'https://www.facebook.com/sgsaimarketing',
+    'https://www.tiktok.com/@sgsaimarketing',
+  ]);
   assert.ok(org.hasOfferCatalog);
 
   assert.ok(website);
@@ -205,6 +209,7 @@ test('buildStructuredDataGraph emits valid Schema.org graph and omits unconfirme
     social: {
       tiktok: 'https://www.tiktok.com/@sgsaimarketing',
       linkedin: 'javascript:alert(1)',
+      instagram: 'https://www.instagram.com/sgsaimarketing/',
     },
   });
 
@@ -213,7 +218,14 @@ test('buildStructuredDataGraph emits valid Schema.org graph and omits unconfirme
   };
   const customOrg = customGraph['@graph'].find((n) => n['@type'] === 'Organization');
   assert.equal(customOrg?.legalName, 'SGS AI Group Sdn. Bhd.');
-  assert.deepEqual(customOrg?.sameAs, ['https://www.tiktok.com/@sgsaimarketing']);
+  assert.deepEqual(customOrg?.sameAs, [
+    'https://www.facebook.com/sgsaimarketing',
+    'https://www.tiktok.com/@sgsaimarketing',
+  ]);
+  assert.equal(
+    (customOrg?.sameAs as string[] | undefined)?.includes('https://www.instagram.com/sgsaimarketing/'),
+    false
+  );
 
   const serialized = serializeJsonLd(customGraph);
   const reparsed = JSON.parse(serialized);

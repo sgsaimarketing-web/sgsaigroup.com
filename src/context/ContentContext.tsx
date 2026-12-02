@@ -34,6 +34,7 @@ import {
   safeSetLocalStorage,
 } from '../utils/draftStorage.ts';
 import { isImageAssetUrl, isVideoAssetUrl } from '../utils/responsiveMedia.ts';
+import { sanitizeOfficialSocialUrl } from '../utils/socialChannels.ts';
 import {
   getSupabaseClient,
   hydrateSupabaseFromRuntimeConfig,
@@ -256,7 +257,22 @@ export function hydrateSiteData(
     expertise: { ...DEFAULT_SITE_DATA.expertise, ...(incoming.expertise || {}) },
     contact: mergedContact,
     seo: { ...SEO_SETTINGS, ...(incoming.seo || {}) },
-    social: { ...SOCIAL_PROFILES, ...(incoming.social || {}) },
+    social: {
+      linkedin:
+        sanitizeOfficialSocialUrl(incoming.social?.linkedin) ||
+        SOCIAL_PROFILES.linkedin ||
+        '',
+      facebook:
+        sanitizeOfficialSocialUrl(incoming.social?.facebook) ||
+        SOCIAL_PROFILES.facebook ||
+        '',
+      tiktok:
+        sanitizeOfficialSocialUrl(incoming.social?.tiktok) ||
+        SOCIAL_PROFILES.tiktok ||
+        '',
+      instagram: sanitizeOfficialSocialUrl(incoming.social?.instagram),
+      youtube: sanitizeOfficialSocialUrl(incoming.social?.youtube),
+    },
     analytics: { ...ANALYTICS_CONFIG, ...(incoming.analytics || {}) },
     workCategories: incoming.workCategories || DEFAULT_SITE_DATA.workCategories,
     caseStudies: sanitizeCaseStudies(

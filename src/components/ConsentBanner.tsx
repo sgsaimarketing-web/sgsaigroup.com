@@ -52,21 +52,21 @@ export const ConsentBanner: React.FC = () => {
           <X className="size-4 sm:size-3.5" />
         </button>
       </div>
-      <p className="mt-1.5 sm:mt-2 text-[11px] leading-relaxed text-[#CBD5E1]">
+      <p className="mt-1.5 sm:mt-2 type-meta text-[#CBD5E1]">
         We use privacy-safe analytics to measure website performance and enquiry channels. No personal form inputs are shared in analytics events.
       </p>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <button
           type="button"
           onClick={() => handleDecision('granted')}
-          className="flex-1 sm:flex-none rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] px-3.5 py-2 sm:py-1.5 min-h-[44px] sm:min-h-[36px] text-xs sm:text-[11px] font-bold text-white transition cursor-pointer text-center"
+          className="flex-1 sm:flex-none rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] px-3.5 py-2 sm:py-1.5 min-h-[44px] sm:min-h-[36px] type-btn text-white transition cursor-pointer text-center"
         >
           Accept Analytics
         </button>
         <button
           type="button"
           onClick={() => handleDecision('denied')}
-          className="flex-1 sm:flex-none rounded-full border border-white/20 hover:border-white/40 px-3.5 py-2 sm:py-1.5 min-h-[44px] sm:min-h-[36px] text-xs sm:text-[11px] font-semibold text-[#CBD5E1] hover:text-white transition cursor-pointer text-center"
+          className="flex-1 sm:flex-none rounded-full border border-white/20 hover:border-white/40 px-3.5 py-2 sm:py-1.5 min-h-[44px] sm:min-h-[36px] type-btn text-[#CBD5E1] hover:text-white transition cursor-pointer text-center"
         >
           Essential Only
         </button>

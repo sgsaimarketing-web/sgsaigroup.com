@@ -4,6 +4,38 @@ import { Lock, Sliders } from 'lucide-react';
 import { useEffectiveDevice } from '../hooks/useEffectiveDevice.ts';
 import { useFocusTrap } from '../hooks/useFocusTrap.ts';
 import { trackConversionEvent } from '../utils/analytics.ts';
+import { getActiveSocialChannels, OfficialSocialPlatform } from '../utils/socialChannels.ts';
+
+const SocialPlatformIcon: React.FC<{ platform: OfficialSocialPlatform }> = ({ platform }) => {
+  switch (platform) {
+    case 'linkedin':
+      return (
+        <svg viewBox="0 0 24 24" fill="currentColor" className="size-[18px]" aria-hidden="true">
+          <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z" />
+        </svg>
+      );
+    case 'facebook':
+      return (
+        <svg viewBox="0 0 24 24" fill="currentColor" className="size-[18px]" aria-hidden="true">
+          <path d="M12 2.04c-5.5 0-10 4.49-10 10.02 0 5 3.66 9.15 8.44 9.9v-7H7.9v-2.9h2.54V9.85c0-2.51 1.49-3.89 3.78-3.89 1.09 0 2.23.19 2.23.19v2.47h-1.26c-1.24 0-1.63.77-1.63 1.56v1.88h2.78l-.45 2.9h-2.33v7a10 10 0 0 0 8.44-9.9c0-5.53-4.5-10.02-10-10.02z" />
+        </svg>
+      );
+    case 'tiktok':
+      return (
+        <svg viewBox="0 0 24 24" fill="currentColor" className="size-[18px]" aria-hidden="true">
+          <path d="M16.6 5.82s.51.5 0 0A4.28 4.28 0 0 1 15.54 3h-3.09v12.4a2.59 2.59 0 0 1-2.59 2.5c-1.42 0-2.6-1.16-2.6-2.6 0-1.72 1.66-3.01 3.37-2.48V9.66c-3.45-.46-6.47 2.22-6.47 5.64 0 3.33 2.76 5.7 5.69 5.7 3.14 0 5.69-2.55 5.69-5.7V9.01a7.35 7.35 0 0 0 4.3 1.38V7.3s-1.88.09-3.24-1.48z" />
+        </svg>
+      );
+    case 'instagram':
+      return (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="size-[18px]" aria-hidden="true">
+          <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+          <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+          <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+        </svg>
+      );
+  }
+};
 
 export const Footer: React.FC = () => {
   const {
@@ -24,13 +56,7 @@ export const Footer: React.FC = () => {
   const config = siteData.config;
   const navLinks = siteData.navLinks;
   const contact = siteData.contact;
-  const verifiedSocialLinks = [
-    { label: 'TikTok', url: siteData.social?.tiktok },
-    { label: 'Facebook', url: siteData.social?.facebook },
-    { label: 'Instagram', url: siteData.social?.instagram },
-    { label: 'LinkedIn', url: siteData.social?.linkedin },
-    { label: 'YouTube', url: siteData.social?.youtube },
-  ].filter((item): item is { label: string; url: string } => Boolean(item.url && item.url.startsWith('https://')));
+  const activeSocialLinks = getActiveSocialChannels(siteData.social);
 
   const [email, setEmail] = useState('');
   const [passcode, setPasscode] = useState('');
@@ -122,16 +148,16 @@ export const Footer: React.FC = () => {
               />
             </a>
 
-            <p className="mt-4 sm:mt-5 max-w-sm text-sm leading-relaxed text-[#94A3B8]">
+            <p className="mt-4 sm:mt-5 max-w-sm type-body text-[#94A3B8]">
               {contact.footerTagline}
             </p>
           </div>
 
           <div className="mt-6 sm:mt-8 pt-5 border-t border-white/[0.06]">
-            <p className="text-xs uppercase tracking-[0.16em] text-[#2563EB] font-bold">
+            <p className="type-eyebrow text-[#2563EB]">
               {config.philosophy}
             </p>
-            <p className="mt-1.5 text-xs text-[#94A3B8] leading-relaxed">
+            <p className="mt-2 text-sm leading-relaxed text-[#94A3B8]">
               <strong className="text-white font-semibold">{config.brandName}</strong> is the umbrella brand behind <strong className="text-white font-semibold">{config.marketingBrandName}</strong>.
             </p>
           </div>
@@ -139,7 +165,7 @@ export const Footer: React.FC = () => {
 
         {/* Footer Navigation matching Mockup */}
         <nav
-          className={`grid grid-cols-2 gap-2.5 sm:gap-3 text-sm ${
+          className={`grid grid-cols-2 gap-2.5 sm:gap-3 ${
             device === 'laptop' ? 'col-span-4' : ''
           }`}
           aria-label="Footer Navigation"
@@ -148,39 +174,39 @@ export const Footer: React.FC = () => {
             <a
               key={item.href}
               href={item.href}
-              className="text-[#94A3B8] hover:text-white transition-colors py-2 min-h-[44px] sm:min-h-[40px] flex items-center"
+              className="type-btn text-[#94A3B8] hover:text-white transition-colors py-2 min-h-[44px] sm:min-h-[40px] flex items-center"
             >
               {item.label}
             </a>
           ))}
         </nav>
 
-        {/* Contact Quick Information */}
+        {/* Contact Quick Information & Official Social Channels */}
         <div
-          className={`text-sm text-[#94A3B8] ${
+          className={`text-[#94A3B8] ${
             device === 'laptop' ? 'col-span-3' : ''
-          } space-y-2`}
+          } space-y-2.5`}
         >
-          <p className="text-xs uppercase tracking-wider text-white font-bold mb-3">
+          <p className="type-eyebrow text-white mb-3">
             Regional Presence
           </p>
           <a
             href={`mailto:${config.email}`}
             onClick={() => trackConversionEvent('email_enquiry_click', { placement: 'footer' })}
-            className="text-white hover:text-[#2563EB] transition-colors min-h-[44px] sm:min-h-0 inline-flex items-center font-semibold break-all"
+            className="type-btn text-white hover:text-[#2563EB] transition-colors min-h-[44px] sm:min-h-0 inline-flex items-center break-all"
           >
             {config.email}
           </a>
-          <p className="text-xs text-[#94A3B8]">
+          <p className="type-meta text-[#94A3B8]">
             {config.regions}
           </p>
-          <div className="pt-1 space-y-1 text-xs text-[#94A3B8]">
+          <div className="pt-1 flex flex-col items-start gap-1">
             <a
               href={`https://wa.me/${(config.phoneTK || '+601139440907').replace(/\D/g, '')}`}
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => trackConversionEvent('whatsapp_enquiry_click', { placement: 'footer' })}
-              className="min-h-[44px] sm:min-h-0 py-1 sm:py-0 inline-flex items-center hover:text-white transition-colors"
+              className="min-h-[44px] sm:min-h-0 py-1 sm:py-0 inline-flex items-center text-sm font-medium text-[#94A3B8] hover:text-white transition-colors"
             >
               WhatsApp / TK: {config.phoneTK}
             </a>
@@ -188,44 +214,55 @@ export const Footer: React.FC = () => {
               <a
                 href={`tel:${config.phoneAppointments.replace(/[^+\d]/g, '')}`}
                 onClick={() => trackConversionEvent('consultation_cta_click', { placement: 'footer_appointments' })}
-                className="min-h-[44px] sm:min-h-0 py-1 sm:py-0 inline-flex items-center hover:text-white transition-colors"
+                className="min-h-[44px] sm:min-h-0 py-1 sm:py-0 inline-flex items-center text-sm font-medium text-[#94A3B8] hover:text-white transition-colors"
               >
                 Appointments: {config.phoneAppointments}
               </a>
             )}
           </div>
-          {verifiedSocialLinks.length > 0 && (
-            <div className="pt-2 flex flex-wrap gap-x-4 gap-y-1.5" aria-label="Official Social Channels">
-              {verifiedSocialLinks.map((item) => (
-                <a
-                  key={item.label}
-                  href={item.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-xs font-medium text-[#94A3B8] hover:text-white transition-colors min-h-[44px] sm:min-h-0 inline-flex items-center"
-                >
-                  {item.label}
-                </a>
-              ))}
+          {activeSocialLinks.length > 0 && (
+            <div className="pt-3 border-t border-white/[0.06]">
+              <p className="type-eyebrow text-white/90 mb-2.5">
+                Official Social Channels
+              </p>
+              <div
+                className="flex flex-wrap items-center gap-2.5"
+                role="group"
+                aria-label="Official Social Channels"
+              >
+                {activeSocialLinks.map((item) => (
+                  <a
+                    key={item.key}
+                    href={item.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`SGS AI Marketing on ${item.label}`}
+                    title={item.label}
+                    className="inline-flex size-11 sm:size-10 min-h-[40px] min-w-[40px] items-center justify-center rounded-md border border-white/15 bg-white/[0.02] text-[#CBD5E1] transition-colors hover:border-white/40 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#101318]"
+                  >
+                    <SocialPlatformIcon platform={item.key} />
+                  </a>
+                ))}
+              </div>
             </div>
           )}
         </div>
       </div>
 
       {/* Copyright Bar & Discreet Private CMS Trigger */}
-      <div className="border-t border-white/[0.06] bg-[#0C0E12] py-5 sm:py-6 text-xs text-[#94A3B8]">
+      <div className="border-t border-white/[0.06] bg-[#0C0E12] py-5 sm:py-6 text-[#94A3B8]">
         <div
           className={`mx-auto max-w-7xl ${
             device === 'mobile' ? 'px-5 flex-col items-start' : 'px-6 lg:px-8 flex-row items-center justify-between'
           } flex gap-3`}
         >
           <div>
-            <p>
+            <p className="type-meta text-[#94A3B8]">
               {config.copyright}
               {siteData.seo?.legalName ? ` · ${siteData.seo.legalName}` : ''}
             </p>
             {contact.footerPrivacy && (
-              <p className="mt-1 text-[11px] text-[#64748B]">
+              <p className="mt-1 type-meta text-[#94A3B8]">
                 {contact.footerPrivacy}
               </p>
             )}
@@ -266,15 +303,15 @@ export const Footer: React.FC = () => {
             className="w-full max-w-sm rounded-xl border border-white/10 bg-[#161B22] p-6 text-white shadow-2xl focus:outline-none"
           >
             <div className="flex items-center justify-between gap-2 mb-1">
-              <h3 id="cms-passcode-title" className="font-display font-bold text-base">
+              <h3 id="cms-passcode-title" className="type-card-title text-white">
                 SGS Studio Access
               </h3>
-              <span className="rounded px-2 py-0.5 text-[10px] font-mono uppercase tracking-wider bg-[#2563EB]/20 text-[#38BDF8] border border-[#2563EB]/30">
+              <span className="rounded px-2 py-0.5 text-xs font-semibold uppercase tracking-wider bg-[#2563EB]/20 text-[#38BDF8] border border-[#2563EB]/30">
                 {storageBackend === 'supabase' ? 'Supabase Auth' : 'Local Server'}
               </span>
             </div>
 
-            <p className="text-xs text-[#94A3B8] mb-4 leading-relaxed">
+            <p className="text-sm text-[#94A3B8] mb-4 leading-relaxed">
               {storageBackend === 'supabase'
                 ? 'Sign in with your authorized Supabase Admin email & password to edit and publish live.'
                 : serverAuthMode === 'setup_required'
@@ -303,7 +340,7 @@ export const Footer: React.FC = () => {
                     }}
                     placeholder="Admin email"
                     aria-label="Administrator email"
-                    className="w-full rounded-lg border border-white/10 bg-black/60 px-3 py-2.5 min-h-[44px] text-base sm:text-sm text-white focus:border-[#2563EB] focus:outline-none"
+                    className="w-full rounded-lg border border-white/10 bg-black/60 px-3 py-2.5 min-h-[44px] type-control text-white focus:border-[#2563EB] focus:outline-none"
                   />
                 </div>
               )}
@@ -331,12 +368,12 @@ export const Footer: React.FC = () => {
                       : 'Enter studio passcode'
                   }
                   aria-label="Administrator password or passcode"
-                  className="w-full rounded-lg border border-white/10 bg-black/60 px-3 py-2.5 min-h-[44px] text-base sm:text-sm text-white focus:border-[#2563EB] focus:outline-none"
+                  className="w-full rounded-lg border border-white/10 bg-black/60 px-3 py-2.5 min-h-[44px] type-control text-white focus:border-[#2563EB] focus:outline-none"
                 />
               </div>
 
               {errorMsg && (
-                <p role="alert" className="text-xs text-red-400 leading-relaxed">
+                <p role="alert" className="text-sm text-red-400 leading-relaxed">
                   {errorMsg}
                 </p>
               )}
@@ -345,14 +382,14 @@ export const Footer: React.FC = () => {
                 <button
                   type="button"
                   onClick={closePasscodeModal}
-                  className="rounded-lg px-3 py-2 min-h-[40px] text-xs text-white/60 hover:text-white cursor-pointer"
+                  className="rounded-lg px-3 py-2 min-h-[40px] type-btn text-white/70 hover:text-white cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] px-4 py-2 min-h-[40px] text-xs font-semibold text-white cursor-pointer disabled:opacity-50"
+                  className="rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] px-4 py-2 min-h-[40px] type-btn text-white cursor-pointer disabled:opacity-50"
                 >
                   {isSubmitting
                     ? 'Verifying...'

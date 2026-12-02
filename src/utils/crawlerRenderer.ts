@@ -13,6 +13,7 @@ import {
   SOCIAL_PROFILES,
   ANALYTICS_CONFIG,
 } from '../data/siteContent.ts';
+import { sanitizeOfficialSocialUrl } from './socialChannels.ts';
 
 export const CANONICAL_ORIGIN = 'https://sgsaigroup.com';
 export const SEO_PAGE_TITLE = 'SGS AI Marketing Malaysia | SGS AI Group';
@@ -413,9 +414,12 @@ export function hydrateCrawlerSiteData(raw: unknown): SiteData {
     return /^[a-zA-Z0-9_-]{8,128}$/.test(trimmed) ? trimmed : '';
   };
 
-  const sanitizeHttpsProfileUrl = (val: unknown): string => {
-    const clean = sanitizePublicUrl(val);
-    return clean.startsWith('https://') ? clean : '';
+  const sanitizeHttpsProfileUrl = (val: unknown, fallback = ''): string => {
+    if (typeof val === 'string' && val.trim().length > 0) {
+      const clean = sanitizePublicUrl(val);
+      return sanitizeOfficialSocialUrl(clean);
+    }
+    return sanitizeOfficialSocialUrl(fallback);
   };
 
   const seo = {
@@ -428,10 +432,10 @@ export function hydrateCrawlerSiteData(raw: unknown): SiteData {
   };
 
   const social = {
-    tiktok: sanitizeHttpsProfileUrl(rawSocial.tiktok),
-    facebook: sanitizeHttpsProfileUrl(rawSocial.facebook),
+    linkedin: sanitizeHttpsProfileUrl(rawSocial.linkedin, SOCIAL_PROFILES.linkedin),
+    facebook: sanitizeHttpsProfileUrl(rawSocial.facebook, SOCIAL_PROFILES.facebook),
+    tiktok: sanitizeHttpsProfileUrl(rawSocial.tiktok, SOCIAL_PROFILES.tiktok),
     instagram: sanitizeHttpsProfileUrl(rawSocial.instagram),
-    linkedin: sanitizeHttpsProfileUrl(rawSocial.linkedin),
     youtube: sanitizeHttpsProfileUrl(rawSocial.youtube),
   };
 
@@ -724,13 +728,13 @@ export function buildStructuredDataGraph(data: SiteData): Record<string, unknown
     sanitizePublicUrl(data.config.logoDark) || '/assets/sgs-logo.png'
   );
   const sameAs = [
-    data.social?.tiktok,
-    data.social?.facebook,
-    data.social?.instagram,
     data.social?.linkedin,
+    data.social?.facebook,
+    data.social?.tiktok,
+    data.social?.instagram,
     data.social?.youtube,
   ]
-    .map((url) => sanitizePublicUrl(url))
+    .map((url) => sanitizeOfficialSocialUrl(sanitizePublicUrl(url)))
     .filter((url) => url.startsWith('https://'));
 
   const organizationNode: Record<string, unknown> = {

@@ -188,17 +188,9 @@ export const SelectedWork: React.FC<SelectedWorkProps> = ({
             } gap-6 pb-8 sm:pb-10 border-b border-black/[0.08]`}
           >
             <div>
-              <p className="eyebrow tracking-[0.2em] text-[#64748B]">SELECTED WORK</p>
+              <p className="type-eyebrow text-[#64748B]">SELECTED WORK</p>
 
-              <h2
-                className={`mt-4 sm:mt-5 font-display ${
-                  device === 'mobile'
-                    ? 'text-3xl leading-[1.06]'
-                    : device === 'tablet'
-                    ? 'text-4xl leading-[1.05]'
-                    : 'text-5xl leading-[1.04]'
-                } font-extrabold tracking-[-0.03em] text-[#101318]`}
-              >
+              <h2 className="mt-4 sm:mt-5 type-h2 text-[#101318]">
                 Ideas that create <span className="block">real-world impact.</span>
               </h2>
             </div>
@@ -221,7 +213,7 @@ export const SelectedWork: React.FC<SelectedWorkProps> = ({
                       setCategory(cat.id);
                       setCarouselIndex(0);
                     }}
-                    className={`px-4 py-2.5 min-h-[44px] text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 snap-start ${
+                    className={`px-4 py-2.5 min-h-[44px] type-btn rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 snap-start ${
                       isActive
                         ? 'bg-[#101318] text-white'
                         : 'bg-[#F1F5F9] text-[#64748B] hover:bg-[#E2E8F0] hover:text-[#101318]'
@@ -236,13 +228,13 @@ export const SelectedWork: React.FC<SelectedWorkProps> = ({
 
           {/* Carousel Header & Arrow Controls */}
           <div className="flex items-center justify-between pt-6 sm:pt-8 pb-3 sm:pb-4 gap-3">
-            <p className="text-[11px] sm:text-xs uppercase tracking-widest text-[#64748B] font-semibold truncate">
+            <p className="type-eyebrow text-[#64748B] truncate">
               {workCategories.find((c) => c.id === activeCategory)?.label} · {filteredProjects.length} Projects
             </p>
 
             {showCarouselTrack && (
               <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
-                <span className="font-mono text-xs font-semibold text-[#64748B] tabular-nums">
+                <span className="type-meta-medium text-[#64748B] tabular-nums">
                   {carouselIndex + 1} / {Math.max(1, filteredProjects.length)}
                 </span>
                 <div className="flex items-center gap-1.5">
@@ -364,7 +356,7 @@ export const SelectedWork: React.FC<SelectedWorkProps> = ({
                             setMutedCards((prev) => ({ ...prev, [project.id]: !prev[project.id] }));
                           }}
                           aria-label={isCardMuted ? 'Unmute video audio' : 'Mute video audio'}
-                          className="flex items-center gap-1 px-2 py-1 min-h-[28px] rounded bg-black/75 hover:bg-black text-white backdrop-blur-sm border border-white/20 text-[10px] font-medium cursor-pointer transition"
+                          className="flex items-center gap-1 px-2.5 py-1 min-h-[28px] rounded bg-black/75 hover:bg-black text-white backdrop-blur-sm border border-white/20 text-xs font-medium cursor-pointer transition"
                         >
                           {isCardMuted ? (
                             <>
@@ -381,7 +373,7 @@ export const SelectedWork: React.FC<SelectedWorkProps> = ({
                       )}
 
                       {!compactMobileCard && (
-                        <span className="flex items-center gap-1 text-[10px] font-medium uppercase tracking-wider px-2 py-1 rounded bg-black/70 text-white/90 backdrop-blur-sm border border-white/15 pointer-events-none">
+                        <span className="flex items-center gap-1 text-xs font-medium uppercase tracking-wider px-2.5 py-1 rounded bg-black/70 text-white/90 backdrop-blur-sm border border-white/15 pointer-events-none">
                           {isCardPlaying ? 'Playing' : 'Video Reel'}
                         </span>
                       )}
@@ -420,10 +412,14 @@ export const SelectedWork: React.FC<SelectedWorkProps> = ({
                       compactMobileCard ? 'p-3 pt-12' : 'p-5 pt-20'
                     } bg-gradient-to-t from-black via-black/75 via-50% to-transparent flex flex-col justify-end`}
                   >
-                    <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-[#38BDF8] pointer-events-none truncate">
+                    <div
+                      className={`flex items-center gap-1.5 ${
+                        compactMobileCard ? 'text-xs font-semibold' : 'type-meta-medium'
+                      } uppercase tracking-[0.08em] text-[#38BDF8] pointer-events-none truncate`}
+                    >
                       <span className="truncate">{project.categoryLabel}</span>
                       <span className="text-white/40">·</span>
-                      <span className="text-white/70 shrink-0">{project.sector}</span>
+                      <span className="text-white/75 shrink-0">{project.sector}</span>
                       {project.projectType === 'capability' && !compactMobileCard && (
                         <>
                           <span className="text-white/40">·</span>
@@ -433,20 +429,22 @@ export const SelectedWork: React.FC<SelectedWorkProps> = ({
                     </div>
 
                     <h3
-                      className={`mt-1 font-display ${
-                        compactMobileCard ? 'text-sm' : 'text-lg'
-                      } font-bold text-white group-hover:text-[#38BDF8] transition-colors leading-snug line-clamp-2 pointer-events-none`}
+                      className={`mt-1.5 ${
+                        compactMobileCard
+                          ? 'font-display font-bold text-base leading-[1.35]'
+                          : 'type-card-title'
+                      } text-white group-hover:text-[#38BDF8] transition-colors line-clamp-2 pointer-events-none`}
                     >
                       {project.title}
                     </h3>
 
                     {!compactMobileCard && (
-                      <p className="mt-1 text-xs text-white/70 line-clamp-2 leading-relaxed pointer-events-none">
+                      <p className="mt-1.5 type-body text-white/80 line-clamp-2 pointer-events-none">
                         {project.subtitle}
                       </p>
                     )}
 
-                    <div className={`${compactMobileCard ? 'mt-2' : 'mt-3'} flex items-center gap-1.5 text-[11px] font-medium text-white/70 group-hover:text-[#38BDF8] transition-colors`}>
+                    <div className={`${compactMobileCard ? 'mt-2' : 'mt-3'} flex items-center gap-1.5 type-btn text-white/85 group-hover:text-[#38BDF8] transition-colors`}>
                       <span>View Case</span>
                       <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-1" />
                     </div>
