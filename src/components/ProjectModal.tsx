@@ -98,6 +98,10 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
     ? currentCategoryProjects.findIndex((p) => p.id === project.id)
     : -1;
 
+  const usesDeliverableDossier = Boolean(
+    project && ['company-assets', 'websites-commerce'].includes(project.categoryId)
+  );
+
   const handleNextProject = useCallback(() => {
     if (currentCategoryProjects.length <= 1) return;
     const nextIdx = (currentProjectIdx + 1) % currentCategoryProjects.length;
@@ -670,11 +674,13 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                   <span className="type-eyebrow text-[#93C5FD] truncate">
                     {project.categoryLabel} / {project.sector}
                   </span>
-                  {project.projectType === 'capability' && (
-                    <span className="type-meta-medium uppercase tracking-wider text-amber-300">
-                      · Capability Showcase
-                    </span>
-                  )}
+                  <span
+                    className={`type-meta-medium uppercase tracking-wider ${
+                      project.projectType === 'client' ? 'text-sky-300' : 'text-amber-300'
+                    }`}
+                  >
+                    · {project.projectType === 'client' ? 'Client Project' : 'Capability Showcase'}
+                  </span>
                 </div>
                 <span className="type-meta-medium text-white/70 tabular-nums shrink-0">
                   {currentProjectIdx + 1} / {currentCategoryProjects.length}
@@ -700,28 +706,28 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
               >
                 <div>
                   <h4 className="type-eyebrow text-white mb-1">
-                    The Challenge
+                    {usesDeliverableDossier ? 'Overview / Challenge' : 'The Challenge'}
                   </h4>
                   <p className="type-body text-[#94A3B8]">{project.challenge}</p>
                 </div>
 
                 <div>
                   <h4 className="type-eyebrow text-white mb-1">
-                    Our Approach
+                    {usesDeliverableDossier ? 'Our Direction' : 'Our Approach'}
                   </h4>
                   <p className="type-body text-[#94A3B8]">{project.approach}</p>
                 </div>
 
                 <div>
                   <h4 className="type-eyebrow text-white mb-1">
-                    The Execution
+                    {usesDeliverableDossier ? 'Delivered' : 'The Execution'}
                   </h4>
                   <p className="type-body text-[#94A3B8]">{project.execution}</p>
                 </div>
 
                 <div>
                   <h4 className="type-eyebrow text-white mb-1">
-                    The Outcome
+                    {usesDeliverableDossier ? 'Business Value' : 'The Outcome'}
                   </h4>
                   <p className="type-body text-[#94A3B8]">{project.outcome}</p>
                 </div>
@@ -730,6 +736,9 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
 
             {/* Bottom Row: Category Tags, Discuss Similar CTA & Project Pagination */}
             <div className="pt-4 border-t border-white/[0.08] space-y-4">
+              {usesDeliverableDossier && (
+                <p className="type-eyebrow text-white">Services</p>
+              )}
               <div className="flex flex-wrap gap-1.5">
                 {project.tags.map((tag) => (
                   <span

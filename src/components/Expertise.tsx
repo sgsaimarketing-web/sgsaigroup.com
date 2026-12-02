@@ -32,7 +32,7 @@ const CAPABILITY_ROUTING: Record<string, { categoryId: string; objective: string
     objective: 'Business Process Automation',
   },
   'Websites & Digital Experiences': {
-    categoryId: 'corporate-solutions',
+    categoryId: 'websites-commerce',
     objective: 'Websites & Digital Experiences',
   },
 };
@@ -43,7 +43,7 @@ const ICON_CATEGORY_MAP: Record<string, string> = {
   video: 'packaging-experience',
   cpu: 'ai-systems',
   settings: 'ai-systems',
-  monitor: 'corporate-solutions',
+  monitor: 'websites-commerce',
 };
 
 export const Expertise: React.FC<ExpertiseProps> = ({
