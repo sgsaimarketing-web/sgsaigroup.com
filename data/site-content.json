@@ -12,7 +12,7 @@
     "phoneTK": "+60 11-3944 0907",
     "phoneAppointments": "+60 17-270 8575",
     "regions": "Malaysia · Singapore",
-    "copyright": "© 2026 SGS AI Group. All rights reserved."
+    "copyright": "© 2026 SGS AI Marketing. All rights reserved."
   },
   "navLinks": [
     {
@@ -28,6 +28,10 @@
       "href": "#expertise"
     },
     {
+      "label": "NIRAE AI",
+      "href": "#nirae-ai"
+    },
+    {
       "label": "Our Work",
       "href": "#our-work"
     },
@@ -39,22 +43,22 @@
   "hero": {
     "eyebrow": "THE NEW WAY OF SEEING BUSINESS",
     "headlineLines": [
-      "WE BUILD WHAT",
-      "MOVES BUSINESS",
-      "FORWARD."
+      "WE BUILD BRANDS,",
+      "CAMPAIGNS AND",
+      "INTELLIGENT SYSTEMS."
     ],
-    "supportParagraph": "Strategy-led. Human-led. AI-powered. We unite creative intelligence, commercial storytelling, and bespoke AI engineering for ambitious organisations across Malaysia and Singapore.",
+    "supportParagraph": "SGS AI Group brings together creative strategy and practical business technology—helping Malaysian businesses strengthen their presence, reach the right customers and simplify how work gets done.",
     "primaryCta": {
       "label": "Discuss Your Project",
       "href": "#contact"
     },
     "secondaryCta": {
-      "label": "Explore Our Work",
-      "href": "#our-work"
+      "label": "Discover NIRAE AI",
+      "href": "#nirae-ai"
     },
     "niraBadge": {
-      "title": "NIRA",
-      "subtitle": "PEOPLE. IDEAS. A SMARTER TOMORROW."
+      "title": "NIRAE AI",
+      "subtitle": "HUMAN-GUIDED BUSINESS TECHNOLOGY."
     },
     "backgroundVideo": "/assets/nira-loop.mp4",
     "showreelVideo": "/assets/nira-loop.mp4",
@@ -86,26 +90,26 @@
   "whoWeAre": {
     "num": "02",
     "eyebrow": "WHO WE ARE",
-    "headlineMain": "Creative by instinct.",
-    "headlineAccent": "Intelligent by design.",
-    "description": "SGS AI Group pairs human creative direction with practical AI engineering. Together with SGS AI Marketing, our brand strategy and commercial media practice, we turn clarity of thought into lasting advantage.",
-    "baseline": "CREATE · CONNECT · ENGINEER",
+    "headlineMain": "One partner for brand growth.",
+    "headlineAccent": "And business technology.",
+    "description": "SGS AI Group is the umbrella brand operated by SGS AI Marketing, a Malaysian creative and technology business. We combine strategy, design, content, websites and custom applications to solve practical growth and workflow challenges.",
+    "baseline": "STRATEGY-LED · HUMAN-LED · AI-POWERED",
     "cards": [
       {
         "title": "CREATE",
-        "subtitle": "Brand architecture, visual systems, and commercial direction crafted to command lasting market distinction.",
+        "subtitle": "Brand strategy, visual identity and campaigns built for stronger recognition.",
         "image": "/assets/who-we-are/create.webp",
         "imageAlt": "Creative director evaluating visual brand systems and production direction at SGS AI Group"
       },
       {
         "title": "CONNECT",
-        "subtitle": "Digital platforms and regional narratives shaped to turn market attention into enduring commercial trust.",
+        "subtitle": "Content and targeted campaigns that turn attention into meaningful enquiries.",
         "image": "/assets/who-we-are/connect.webp",
         "imageAlt": "Business leaders connecting regional strategy across Malaysia and Singapore"
       },
       {
         "title": "ENGINEER",
-        "subtitle": "Bespoke AI systems and intelligent workflows built to remove operational friction and sharpen leadership decisions.",
+        "subtitle": "Practical applications and automation designed around how your team works.",
         "image": "/assets/who-we-are/engineer.webp",
         "imageAlt": "Custom AI systems and workflow engineering architecture by SGS AI Group"
       }
@@ -114,67 +118,67 @@
       {
         "id": "Start & Build",
         "title": "START & BUILD",
-        "audience": "Founders · Emerging Ventures · Specialist Brands",
-        "summary": "Foundational identity, visual systems, and a focused digital presence built to establish immediate credibility."
+        "audience": "Identity · Website · Sales Assets",
+        "summary": "Build the essentials needed to establish trust and enter the market clearly."
       },
       {
         "id": "Grow & Scale",
         "title": "GROW & SCALE",
-        "audience": "Established SMEs · Regional B2B & Consumer Brands",
-        "summary": "Coordinated brand campaigns, packaging architecture, and digital platforms structured for sustained regional expansion."
+        "audience": "Campaigns · Content · Commerce",
+        "summary": "Strengthen visibility, customer engagement and qualified demand."
       },
       {
         "id": "Transform & Lead",
         "title": "TRANSFORM & LEAD",
-        "audience": "Enterprises · Manufacturers · Industry Leaders",
-        "summary": "Custom AI systems, operational automation, and decision interfaces built for complex regional operations."
+        "audience": "Applications · Automation · Compliance",
+        "summary": "Simplify established operations with practical business technology."
       }
     ]
   },
   "industries": {
     "num": "03",
-    "eyebrow": "INDUSTRIES",
-    "headlineMain": "Different industries.",
-    "headlineAccent": "A smarter tomorrow.",
-    "description": "Every sector carries distinct commercial pressures. We apply strategic brand thinking and purposeful engineering across five core industries.",
+    "eyebrow": "INDUSTRIES WE SERVE",
+    "headlineMain": "Industry understanding.",
+    "headlineAccent": "Solutions built around the work.",
+    "description": "Every industry has different customers, workflows and growth challenges. We shape the creative and technology response around what the business actually needs.",
     "items": [
       {
         "id": "fmcg",
         "num": "01",
         "title": "FMCG & Consumer Brands",
-        "description": "Distinctive packaging architecture, seasonal campaigns, and commercial storytelling built for shelf authority.",
+        "description": "Packaging, product content and focused consumer campaigns.",
         "image": "/assets/industry-fmcg.webp",
         "imageAlt": "FMCG consumer packaged goods and artisanal food bottles showcased on retail shelves"
       },
       {
         "id": "industrial",
         "num": "02",
-        "title": "Industrial & Engineering",
-        "description": "Translating technical depth and governance standards into clear corporate platforms and stakeholder clarity.",
+        "title": "Industrial & Essential Services",
+        "description": "Corporate communication, reporting and field systems.",
         "image": "/assets/industry-industrial.webp",
         "imageAlt": "Industrial and essential services facility illuminated at dusk"
       },
       {
         "id": "retail",
         "num": "03",
-        "title": "Retail & Consumer Experience",
-        "description": "Uniting spatial merchandising, product direction, and digital touchpoints to elevate customer experience.",
+        "title": "Retail & Digital Commerce",
+        "description": "Content and commerce experiences built to convert.",
         "image": "/assets/industry-retail.webp",
         "imageAlt": "Modern luxury retail store and merchandising lighting experience"
       },
       {
         "id": "sme",
         "num": "04",
-        "title": "Corporate & Professional Services",
-        "description": "Positioning leadership firms with authoritative identity systems, executive media, and streamlined workflows.",
+        "title": "SMEs & Professional Services",
+        "description": "Credible brands, websites and practical business tools.",
         "image": "/assets/industry-sme.webp",
         "imageAlt": "Corporate and professional services executives reviewing strategic direction"
       },
       {
         "id": "distribution",
         "num": "05",
-        "title": "Trading & Distribution",
-        "description": "Connecting regional operations, trade partners, and commercial teams through unified digital systems.",
+        "title": "Distribution & Supply Chain",
+        "description": "Connected sales, stock and reporting workflows.",
         "image": "/assets/industry-logistics.webp",
         "imageAlt": "Commercial trading fleet and distribution operations terminal"
       }
@@ -192,38 +196,38 @@
       {
         "num": "01",
         "title": "Brand Strategy & Creative",
-        "description": "Positioning, visual identity, and packaging architecture crafted for unmistakable market presence.",
+        "description": "Positioning, identity and commercial design systems built for recognition.",
         "iconName": "lightbulb"
       },
       {
         "num": "02",
-        "title": "Digital Marketing",
-        "description": "Search visibility, regional market reach, and structured demand channels built for qualified enquiries.",
+        "title": "Content & Campaigns",
+        "description": "Digital content, video and focused campaigns built to generate meaningful demand.",
         "iconName": "chart"
       },
       {
         "num": "03",
-        "title": "Content & Media Production",
-        "description": "Commercial film direction, AI-assisted visual production, and product photography crafted for brand storytelling.",
-        "iconName": "video"
+        "title": "Websites & Digital Commerce",
+        "description": "Fast websites and commerce experiences designed for trust and enquiries.",
+        "iconName": "monitor"
       },
       {
         "num": "04",
-        "title": "AI Applications & Engineering",
-        "description": "Bespoke AI software, decision interfaces, and internal knowledge systems built around real operational needs.",
+        "title": "Custom Applications",
+        "description": "Secure portals, dashboards and operational tools built around real business needs.",
         "iconName": "cpu"
       },
       {
         "num": "05",
-        "title": "Business Process Automation",
-        "description": "Reliable workflow automation connecting enquiries, reporting, and operations without administrative drag.",
+        "title": "Workflow Automation",
+        "description": "Reporting, documents and repetitive processes simplified through reliable workflows.",
         "iconName": "settings"
       },
       {
         "num": "06",
-        "title": "Websites & Digital Experiences",
-        "description": "High-clarity corporate platforms and product showcases engineered for speed, discoverability, and trust.",
-        "iconName": "monitor"
+        "title": "Compliance Systems",
+        "description": "Obligations, evidence and audit preparation organised in one controlled workspace.",
+        "iconName": "shield"
       }
     ]
   },
@@ -1014,15 +1018,15 @@
     }
   ],
   "contact": {
-    "num": "06",
+    "num": "07",
     "eyebrow": "CONTACT",
-    "headline": "Let's build what's next.",
-    "intro": "Begin a conversation around brand direction, commercial production, or bespoke AI systems across Malaysia and Singapore.",
+    "headline": "Tell us what needs to move forward.",
+    "intro": "Whether you need a stronger brand, a better digital presence or a practical business system, tell us what you are trying to improve.",
     "details": [
       {
-        "label": "Phone & WhatsApp · TK",
+        "label": "Business Enquiries · TK",
         "value": "+60 11-3944 0907",
-        "subtext": "AI Business Solutions Consultant · Executive Director",
+        "subtext": "Founder & Business Solutions Lead",
         "href": "tel:+601139440907",
         "type": "tel"
       },
@@ -1039,22 +1043,23 @@
         "type": "mailto"
       },
       {
-        "label": "Regional coverage",
-        "value": "Malaysia · Singapore",
+        "label": "Serving clients in",
+        "value": "Malaysia and Singapore",
         "type": "text"
       }
     ],
-    "cardTitle": "Request a consultation",
-    "cardIntro": "Share your objectives below, or connect directly via WhatsApp or email.",
+    "cardTitle": "Start a conversation",
+    "cardIntro": "Choose brand growth, digital commerce or business technology, then share a short brief.",
     "successMessage": "Your enquiry has been received. Our team will review your brief and follow up via email or WhatsApp.",
-    "footerTagline": "Strategy-led. Human-led. AI-powered. Creative intelligence and AI engineering for ambitious organisations.",
-    "footerPrivacy": "Information shared here is used strictly to respond to your enquiry."
+    "footerTagline": "Brand strategy, commercial content and practical business technology for Malaysian companies.",
+    "footerPrivacy": "Details shared here are used only to respond to your enquiry."
   },
   "seo": {
-    "title": "SGS AI Marketing Malaysia | SGS AI Group",
-    "description": "SGS AI Marketing delivers brand strategy, AI video production, digital marketing and intelligent business solutions across Malaysia and Singapore.",
+    "title": "SGS AI Marketing Malaysia | Brand, Digital & AI Solutions",
+    "description": "SGS AI Marketing helps Malaysian businesses grow through brand strategy, campaigns, websites, custom applications and workflow automation.",
     "ogImage": "https://sgsaigroup.com/assets/og-share.jpg",
-    "legalName": "",
+    "legalName": "SGS AI Marketing",
+    "registrationNumber": "SA0658351-U",
     "googleSiteVerification": "",
     "bingSiteVerification": ""
   },
