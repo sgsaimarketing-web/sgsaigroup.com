@@ -14,6 +14,7 @@ import { Hero } from './components/Hero.tsx';
 import { WhoWeAre } from './components/WhoWeAre.tsx';
 import { Industries } from './components/Industries.tsx';
 import { Expertise } from './components/Expertise.tsx';
+import { NiraeAi } from './components/NiraeAi.tsx';
 import { SelectedWork } from './components/SelectedWork.tsx';
 import { Contact } from './components/Contact.tsx';
 import { Footer } from './components/Footer.tsx';
@@ -75,13 +76,13 @@ function WebsiteContent() {
 
   const handleDiscussSimilarProject = (project: CaseStudy) => {
     const categoryObjectiveMap: Record<string, string> = {
-      'brand-campaigns': 'Brand Strategy & Creative',
-      'packaging-experience': 'Packaging & Visual Systems',
-      'company-assets': 'Company Assets & Digital Presence',
-      'websites-commerce': 'Websites & Digital Experiences',
-      'ai-systems': 'AI Business Systems & Automation',
+      'brand-campaigns': 'Brand & Creative',
+      'packaging-experience': 'Packaging & Product Design',
+      'company-assets': 'Company Profiles & Assets',
+      'websites-commerce': 'Website & Commerce',
+      'ai-systems': 'Custom Application',
     };
-    const objective = categoryObjectiveMap[project.categoryId] || 'Brand Strategy & Creative';
+    const objective = categoryObjectiveMap[project.categoryId] || 'Brand & Creative';
     trackConversionEvent('consultation_cta_click', {
       placement: 'project_modal_cta',
       service_category: objective,
@@ -226,7 +227,7 @@ function WebsiteContent() {
 
         {/* Main Content Area matching Approved Mockup Layout */}
         <main id="main-content">
-          {/* 01 — Hero: Cinematic NIRA AI World Widescreen Teaser & Headlines */}
+          {/* 01 — Hero: Cinematic NIRAE AI World Widescreen Teaser & Headlines */}
           <Hero
             onOpenShowreel={() => {
               trackConversionEvent('showreel_play', { placement: 'hero_cta' });
@@ -244,10 +245,15 @@ function WebsiteContent() {
           {/* 04 — Our Expertise: All Six Core Categories in Clean Bento Grid */}
           <Expertise
             onExploreCategory={handleNavigateToWork}
-            onScopeObjective={handleNavigateToContact}
           />
 
-          {/* 05 — Selected Work: Four Interactive Categories & Case Study Showcase */}
+          {/* 05 — NIRAE AI: Technology Brand, Product Direction & Early Access */}
+          <NiraeAi
+            onStartProject={handleNavigateToContact}
+            onExploreSystems={handleNavigateToWork}
+          />
+
+          {/* 06 — Selected Work: Interactive Categories & Case Study Showcase */}
           <SelectedWork
             activeCategory={activeWorkCategory}
             onCategoryChange={setActiveWorkCategory}
@@ -261,7 +267,7 @@ function WebsiteContent() {
             shouldPauseVideos={Boolean(selectedProject || showShowreel)}
           />
 
-          {/* 06 — Contact: Verified Business Details & Direct Action Enquiry Form */}
+          {/* 07 — Contact: Verified Business Details & Direct Action Enquiry Form */}
           <Contact
             preselectedObjective={preselectedObjective}
             preselectedBriefNote={preselectedBriefNote}
