@@ -112,10 +112,11 @@ test('Hero standardizes mobile stage framing so widescreen media never renders b
     assert.ok(mobileHtml.includes('object-cover'));
     assert.equal(mobileHtml.includes('object-contain bg-black'), false);
 
-    // Headline and primary CTAs render cleanly in the mobile layout
-    assert.ok(mobileHtml.includes('WE BUILD WHAT'));
+    // Headline and primary CTAs render cleanly in the mobile layout with static poster stage
+    assert.ok(mobileHtml.includes('WE BUILD BRANDS,'));
     assert.ok(mobileHtml.includes('Discuss Your Project'));
-    assert.ok(mobileHtml.includes('Explore Our Work'));
+    assert.ok(mobileHtml.includes('Discover NIRAE AI'));
+    assert.equal(mobileHtml.includes('<video'), false);
     assert.ok(mobileHtml.includes('min-h-[44px]'));
   } finally {
     if (originalWindow === undefined) {
@@ -175,6 +176,7 @@ test('Typography system eliminates font-black, font-mono counters, sub-12px copy
     'WhoWeAre.tsx',
     'Industries.tsx',
     'Expertise.tsx',
+    'NiraeAi.tsx',
     'SelectedWork.tsx',
     'ProjectModal.tsx',
     'ShowreelModal.tsx',
@@ -329,6 +331,93 @@ test('ShowreelModal supports manual hero.showreelVideos playlist and gates autho
   assert.equal(hydrated.hero.showreelVideos?.length, 1);
   assert.equal(hydrated.hero.showreelVideos?.[0].id, 'custom-reel-1');
   assert.equal(hydrated.hero.showreelVideos?.[0].label, 'B2B AI');
+});
+
+test('NiraeAi section renders #070A11 optical video on desktop, static poster on mobile, 3 factual proof panels, and Contact preselects NIRAE Compliance early access cleanly', async () => {
+  const { NiraeAi } = await import('../components/NiraeAi.tsx');
+
+  const niraeHtml = renderToStaticMarkup(
+    React.createElement(
+      ContentProvider,
+      null,
+      React.createElement(NiraeAi, {
+        onExploreSystems: () => {},
+        onRequestEarlyAccess: () => {},
+      })
+    )
+  );
+
+  assert.ok(niraeHtml.includes('id="nirae-ai"'));
+  assert.ok(niraeHtml.includes('bg-[#070A11]'));
+  assert.ok(niraeHtml.includes('Intelligence that brings business into focus.'));
+  assert.ok(niraeHtml.includes('Observe. Understand. Structure.'));
+  assert.ok(niraeHtml.includes('Work Completion &amp; Inspection'));
+  assert.ok(niraeHtml.includes('Documents &amp; Operations'));
+  assert.ok(niraeHtml.includes('NIRAE Compliance'));
+  assert.ok(niraeHtml.includes('IN DEVELOPMENT · EARLY ACCESS'));
+  assert.ok(
+    niraeHtml.includes(
+      'An in-development compliance workspace for organising obligations, evidence, reviews and follow-up actions.'
+    )
+  );
+  assert.ok(niraeHtml.includes('Explore NIRAE Systems'));
+  assert.ok(niraeHtml.includes('Request Compliance Early Access'));
+  assert.ok(niraeHtml.includes('poster="/assets/nirae-bg-poster.webp"'));
+  assert.ok(niraeHtml.includes('preload="none"'));
+  assert.ok(niraeHtml.includes('aria-hidden="true"'));
+  const webmIdx = niraeHtml.indexOf('/assets/nirae-bg.webm');
+  const mp4Idx = niraeHtml.indexOf('/assets/nirae-bg.mp4');
+  assert.ok(webmIdx > -1 && mp4Idx > webmIdx, 'WebM source must appear before MP4 fallback');
+  assert.equal(niraeHtml.includes('nirae-orbit-slow'), false);
+
+  // Mobile viewport uses static poster image without <video> element
+  const originalWindow = (globalThis as { window?: unknown }).window;
+  (globalThis as { window?: unknown }).window = {
+    innerWidth: 390,
+    location: { pathname: '/', search: '', hash: '' },
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    matchMedia: () => ({
+      matches: false,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }),
+  };
+
+  try {
+    const mobileNiraeHtml = renderToStaticMarkup(
+      React.createElement(
+        ContentProvider,
+        null,
+        React.createElement(NiraeAi, {
+          onExploreSystems: () => {},
+          onRequestEarlyAccess: () => {},
+        })
+      )
+    );
+    assert.equal(mobileNiraeHtml.includes('<video'), false);
+    assert.ok(mobileNiraeHtml.includes('src="/assets/nirae-bg-poster.webp"'));
+  } finally {
+    if (originalWindow === undefined) {
+      delete (globalThis as { window?: unknown }).window;
+    } else {
+      (globalThis as { window?: unknown }).window = originalWindow;
+    }
+  }
+
+  const contactHtml = renderToStaticMarkup(
+    React.createElement(
+      ContentProvider,
+      null,
+      React.createElement(Contact, {
+        preselectedObjective: 'NIRAE Compliance',
+        preselectedBriefNote: 'Requesting early access updates for NIRAE Compliance.',
+        preselectionVersion: 1,
+      })
+    )
+  );
+  assert.ok(contactHtml.includes('<option value="NIRAE Compliance" selected="">NIRAE Compliance</option>'));
+  assert.ok(contactHtml.includes('Requesting early access updates for NIRAE Compliance.'));
 });
 
 

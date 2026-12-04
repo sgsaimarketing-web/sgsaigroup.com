@@ -43,7 +43,7 @@ export const Hero: React.FC<HeroProps> = ({
 
   const heroImage = hero.backgroundImage || config.heroImage || '/assets/nira-official.webp';
   const activeVideoSrc = typeof hero.backgroundVideo === 'string' ? hero.backgroundVideo.trim() : '';
-  const isVideo = isInitialContentReady && Boolean(activeVideoSrc) && !videoError;
+  const isVideo = device !== 'mobile' && isInitialContentReady && Boolean(activeVideoSrc) && !videoError;
   const secondaryHref = hero.secondaryCta?.href?.trim() || '#our-work';
   const isSecondaryShowreel = secondaryHref === '#showreel';
 
@@ -273,7 +273,7 @@ export const Hero: React.FC<HeroProps> = ({
         {!imageError && (
           <img
             src={heroImage}
-            alt="NIRA AI world representing SGS AI Marketing creative and automation capabilities"
+            alt="NIRAE AI optical visual representing SGS AI Group creative and automation capabilities"
             referrerPolicy="no-referrer"
             width={1920}
             height={1080}
@@ -423,7 +423,7 @@ export const Hero: React.FC<HeroProps> = ({
             >
               {(hero.headlineLines && hero.headlineLines.length > 0
                 ? hero.headlineLines
-                : ['WE BUILD WHAT', 'MOVES BUSINESS', 'FORWARD.']
+                : ['WE BUILD BRANDS,', 'CAMPAIGNS AND', 'INTELLIGENT SYSTEMS.']
               ).map((line, idx, arr) => (
                 <span
                   key={`${idx}-${line}`}

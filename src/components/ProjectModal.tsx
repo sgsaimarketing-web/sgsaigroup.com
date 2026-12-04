@@ -679,7 +679,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                       project.projectType === 'client' ? 'text-sky-300' : 'text-amber-300'
                     }`}
                   >
-                    · {project.projectType === 'client' ? 'Client Project' : 'Capability Showcase'}
+                    · {project.statusLabel || (project.projectType === 'client' ? 'Client Project' : 'Capability Showcase')}
                   </span>
                 </div>
                 <span className="type-meta-medium text-white/70 tabular-nums shrink-0">

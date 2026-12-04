@@ -402,4 +402,43 @@ describe('Contact Form Direct Routing & Media CMS Verification', () => {
     assert.strictEqual(mallora?.categoryLabel, 'Websites & Digital Commerce');
     assert.strictEqual(mallora?.title, 'Mallora Wellness — E-commerce Setup & Visual Launch');
   });
+
+  it('upgrades removed placeholder case studies to factual NIRAE AI projects without wiping custom entries', () => {
+    const customEntry = {
+      ...CASE_STUDIES[0],
+      id: 'custom-client-system',
+      categoryId: 'ai-systems',
+      categoryLabel: 'AI Systems & Business Automation',
+      title: 'Custom Client System',
+    };
+
+    const hydrated = hydrateSiteData({
+      caseStudies: [
+        { ...CASE_STUDIES[0], id: 'artisanal-fmcg-packaging', title: 'Artisanal Reserve Packaging Architecture' },
+        { ...CASE_STUDIES[0], id: 'luxury-retail-merchandising', title: 'Flagship Merchandising & POS Displays' },
+        { ...CASE_STUDIES[0], id: 'infrastructure-digital-portal', title: 'Essential Services Digital Hub & Stakeholder Platform' },
+        { ...CASE_STUDIES[8], id: 'supply-chain-network-suite', title: 'Old Fictional Network' },
+        { ...CASE_STUDIES[9], id: 'enterprise-workflow-automation', title: 'Old Fictional Automation' },
+        { ...CASE_STUDIES[10], id: 'connected-intelligence-dashboard', title: 'Old Fictional Matrix' },
+        customEntry,
+      ],
+    });
+
+    const ids = hydrated.caseStudies.map((c) => c.id);
+    assert.ok(ids.includes('work-completion-inspection-system'));
+    assert.ok(ids.includes('business-document-operations-system'));
+    assert.ok(ids.includes('budget-planning-tools'));
+    assert.ok(ids.includes('smart-contact-capture-directory'));
+    assert.ok(ids.includes('custom-client-system'));
+    for (const removed of [
+      'artisanal-fmcg-packaging',
+      'luxury-retail-merchandising',
+      'infrastructure-digital-portal',
+      'supply-chain-network-suite',
+      'enterprise-workflow-automation',
+      'connected-intelligence-dashboard',
+    ]) {
+      assert.strictEqual(ids.includes(removed), false, `Removed placeholder ${removed} should not persist`);
+    }
+  });
 });

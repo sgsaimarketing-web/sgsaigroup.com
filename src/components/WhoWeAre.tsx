@@ -69,8 +69,9 @@ export const WhoWeAre: React.FC = () => {
                   {whoWeAre.baseline}
                 </p>
                 <p className="mt-2 type-meta text-[#64748B]">
-                  {siteData.config.philosophy || 'The New Way of Seeing Business'} · Operating Brand:{' '}
-                  <strong className="font-semibold text-[#101318]">{siteData.config.marketingBrandName}</strong> ({siteData.config.brandName})
+                  {siteData.config.philosophy || 'The New Way of Seeing Business'} · Registered Operator:{' '}
+                  <strong className="font-semibold text-[#101318]">{siteData.config.marketingBrandName}</strong> (SSM Reg. No. SA0658351-U) · Public Umbrella:{' '}
+                  <strong className="font-semibold text-[#101318]">{siteData.config.brandName}</strong> · Technology Brand: NIRAE AI
                 </p>
               </div>
             </div>

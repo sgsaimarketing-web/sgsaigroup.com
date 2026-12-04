@@ -33,18 +33,19 @@ const SAMPLE_INDEX_TEMPLATE = `<!doctype html>
   </body>
 </html>`;
 
-test('renderCrawlerSemanticHtml includes all core sections, 5 industries, 6 capabilities, and 10 case studies', () => {
+test('renderCrawlerSemanticHtml includes all core sections, 5 industries, 6 capabilities, and 12 case studies', () => {
   const html = renderCrawlerSemanticHtml(DEFAULT_CRAWLER_SITE_DATA);
 
-  assert.ok(html.includes('WE BUILD WHAT MOVES BUSINESS FORWARD.'));
+  assert.ok(html.includes('WE BUILD BRANDS, CAMPAIGNS AND INTELLIGENT SYSTEMS.'));
   assert.ok(html.includes('THE NEW WAY OF SEEING BUSINESS'));
   assert.ok(html.includes('The New Way of Seeing Business'));
   assert.equal(html.includes('01 | '), false);
   assert.equal(html.includes('02 · '), false);
   assert.equal(html.includes('05 · '), false);
-  assert.ok(html.includes('Creative by instinct.'));
+  assert.ok(html.includes('One partner for brand growth.'));
   assert.ok(html.includes('Different industries.'));
   assert.ok(html.includes('Good ideas need great execution.'));
+  assert.ok(html.includes('Work built around real business needs.'));
   assert.ok(html.includes('Let&#39;s build what&#39;s next.'));
 
   for (const industry of DEFAULT_CRAWLER_SITE_DATA.industries.items) {
@@ -55,18 +56,32 @@ test('renderCrawlerSemanticHtml includes all core sections, 5 industries, 6 capa
     assert.ok(html.includes(escapeHtml(capability.title)), `Missing capability ${capability.title}`);
   }
 
-  assert.equal(DEFAULT_CRAWLER_SITE_DATA.caseStudies.length, 14);
+  assert.equal(DEFAULT_CRAWLER_SITE_DATA.caseStudies.length, 12);
   for (const cs of DEFAULT_CRAWLER_SITE_DATA.caseStudies) {
     assert.ok(html.includes(escapeHtml(cs.title)), `Missing case study ${cs.title}`);
     assert.ok(html.includes(escapeHtml(cs.outcome)), `Missing outcome for ${cs.title}`);
   }
+  assert.ok(html.includes('<section id="nirae-ai"'));
+  assert.ok(html.includes('Intelligence that brings business into focus.'));
+  assert.ok(html.includes('Observe. Understand. Structure.'));
+  assert.ok(html.includes('Work Completion &amp; Inspection'));
+  assert.ok(html.includes('Documents &amp; Operations'));
+  assert.ok(html.includes('NIRAE Compliance'));
+  assert.ok(
+    html.includes(
+      'An in-development compliance workspace for organising obligations, evidence, reviews and follow-up actions.'
+    )
+  );
+  assert.ok(html.includes('SA0658351-U'));
+  assert.ok(html.includes('Deployed Custom System'));
+  assert.ok(html.includes('Custom-Built'));
   assert.ok(html.includes('Mallora Wellness — E-commerce Setup &amp; Visual Launch'));
   assert.ok(html.includes('Kantha Inflow Services — Corporate Profile &amp; Digital Presence'));
-  assert.ok(html.includes('Rasa Dunia Signature Packaging'));
+  assert.ok(html.includes('Rasa Dunia Premium Food Packaging'));
+  assert.ok(html.includes('Smart Contact Capture &amp; WhatsApp Directory'));
   assert.ok(html.includes('START &amp; BUILD'));
   assert.ok(html.includes('GROW &amp; SCALE'));
   assert.ok(html.includes('TRANSFORM &amp; LEAD'));
-  assert.ok(html.includes('Capability Showcase'));
 
   assert.ok(html.includes('+60 11-3944 0907'));
   assert.ok(html.includes('marketing@sgsaigroup.com'));
@@ -160,19 +175,31 @@ test('injectPrerenderedRootHtml populates #root and syncs title and description 
   const rendered = injectPrerenderedRootHtml(SAMPLE_INDEX_TEMPLATE, DEFAULT_CRAWLER_SITE_DATA);
 
   assert.ok(rendered.includes('<div id="root">\n<div data-sgs-prerender="true"'));
-  assert.ok(rendered.includes('<title>SGS AI Marketing Malaysia | SGS AI Group</title>'));
   assert.ok(
     rendered.includes(
-      'content="SGS AI Marketing delivers brand strategy, AI video production, digital marketing and intelligent business solutions across Malaysia and Singapore."'
+      '<title>SGS AI Marketing Malaysia | Branding, Websites &amp; Business Systems</title>'
+    )
+  );
+  assert.ok(
+    rendered.includes(
+      'content="SGS AI Marketing helps Malaysian businesses build credible brands, websites and practical systems for field reporting, documents, workflow automation and compliance."'
     )
   );
   assert.ok(rendered.includes('<script type="module" src="/assets/index-test.js"></script>'));
-  assert.ok(rendered.includes('WE BUILD WHAT MOVES BUSINESS FORWARD.'));
-  assert.ok(rendered.includes('Operating Brand: SGS AI Marketing (SGS AI Group)'));
-  assert.ok(rendered.includes('SGS AI Group is the umbrella brand behind SGS AI Marketing'));
+  assert.ok(rendered.includes('WE BUILD BRANDS, CAMPAIGNS AND INTELLIGENT SYSTEMS.'));
+  assert.ok(
+    rendered.includes(
+      'Registered Operator: SGS AI Marketing (SSM Reg. No. SA0658351-U) · Public Umbrella: SGS AI Group · Technology Brand: NIRAE AI'
+    )
+  );
+  assert.ok(
+    rendered.includes(
+      'SGS AI Group is an umbrella brand operated by SGS AI Marketing. NIRAE AI is its technology and product-development brand. (SSM Reg. No. SA0658351-U)'
+    )
+  );
 });
 
-test('buildStructuredDataGraph emits valid Schema.org graph, verified sameAs URLs, and rejects unavailable/unsafe URLs', () => {
+test('buildStructuredDataGraph emits valid Schema.org graph, verified sameAs URLs, NIRAE AI entities, and rejects unavailable/unsafe URLs', () => {
   const graph = buildStructuredDataGraph(DEFAULT_CRAWLER_SITE_DATA) as {
     '@context': string;
     '@graph': Array<Record<string, unknown>>;
@@ -180,15 +207,22 @@ test('buildStructuredDataGraph emits valid Schema.org graph, verified sameAs URL
 
   assert.equal(graph['@context'], 'https://schema.org');
   const org = graph['@graph'].find((n) => n['@type'] === 'Organization');
+  const niraeBrand = graph['@graph'].find((n) => n['@type'] === 'Brand');
+  const niraeCompliance = graph['@graph'].find((n) => n['@type'] === 'Product');
   const website = graph['@graph'].find((n) => n['@type'] === 'WebSite');
   const videos = graph['@graph'].filter((n) => n['@type'] === 'VideoObject');
   const images = graph['@graph'].filter((n) => n['@type'] === 'ImageObject');
 
   assert.ok(org);
-  assert.equal(org.name, 'SGS AI Group');
-  assert.equal(org.alternateName, 'SGS AI Marketing');
+  assert.equal(org.name, 'SGS AI Marketing');
+  assert.equal(org.legalName, 'SGS AI Marketing');
+  assert.equal(org.alternateName, 'SGS AI Group');
+  assert.deepEqual(org.identifier, {
+    '@type': 'PropertyValue',
+    propertyID: 'SSM Registration No.',
+    value: 'SA0658351-U',
+  });
   assert.equal(org.slogan, 'The New Way of Seeing Business');
-  assert.equal(org.legalName, undefined);
   assert.deepEqual(org.sameAs, [
     'https://www.linkedin.com/company/sgs-ai-marketing',
     'https://www.facebook.com/sgsaimarketing',
@@ -196,10 +230,29 @@ test('buildStructuredDataGraph emits valid Schema.org graph, verified sameAs URL
   ]);
   assert.ok(org.hasOfferCatalog);
 
+  assert.ok(niraeBrand);
+  assert.equal(niraeBrand['@id'], 'https://sgsaigroup.com/#nirae-ai');
+  assert.equal(niraeBrand.name, 'NIRAE AI');
+  assert.equal(niraeBrand.slogan, 'Observe. Understand. Structure.');
+
+  assert.ok(niraeCompliance);
+  assert.equal(niraeCompliance['@id'], 'https://sgsaigroup.com/#nirae-compliance');
+  assert.equal(niraeCompliance.name, 'NIRAE Compliance');
+  assert.deepEqual(niraeCompliance.brand, { '@id': 'https://sgsaigroup.com/#nirae-ai' });
+  assert.deepEqual(niraeCompliance.manufacturer, { '@id': 'https://sgsaigroup.com/#organization' });
+  assert.equal(niraeCompliance.offers, undefined);
+  assert.equal(niraeCompliance.aggregateRating, undefined);
+  assert.equal(niraeCompliance.review, undefined);
+
   assert.ok(website);
   assert.equal(website.url, 'https://sgsaigroup.com/');
   assert.ok(images.length >= 1);
   assert.ok(videos.length >= 1);
+  assert.equal(
+    videos.some((v) => String(v.contentUrl || '').includes('nirae-bg')),
+    false,
+    'Ambient NIRAE background loop must not be emitted as Schema.org VideoObject'
+  );
 
   const customized = hydrateCrawlerSiteData({
     seo: {
@@ -243,16 +296,23 @@ test('renderLlmsMarkdown produces valid Markdown summary with all major sections
 
   assert.ok(md.startsWith('# SGS AI Group (SGS AI Marketing)\n'));
   assert.ok(md.includes('https://sgsaigroup.com/'));
+  assert.ok(md.includes('SA0658351-U'));
   assert.ok(md.includes('The New Way of Seeing Business'));
   assert.ok(md.includes('## THE NEW WAY OF SEEING BUSINESS'));
   assert.equal(md.includes('**01. '), false);
   assert.ok(md.includes('## WHO WE ARE'));
   assert.ok(md.includes('## INDUSTRIES'));
   assert.ok(md.includes('## OUR EXPERTISE'));
+  assert.ok(md.includes('## NIRAE AI'));
+  assert.ok(md.includes('Intelligence that brings business into focus.'));
+  assert.ok(md.includes('Observe. Understand. Structure.'));
+  assert.ok(md.includes('Work Completion & Inspection'));
+  assert.ok(md.includes('NIRAE Compliance'));
   assert.ok(md.includes('## Selected Work & Case Studies'));
   assert.ok(md.includes('### Nelson Trading Launch'));
+  assert.ok(md.includes('### Smart Contact Capture & WhatsApp Directory'));
+  assert.ok(md.includes('Deployed Custom System'));
   assert.ok(md.includes('START & BUILD'));
-  assert.ok(md.includes('Capability Showcase'));
   assert.ok(md.includes('https://sgsaigroup.com/assets/work/nelson-diamond.webp'));
   assert.ok(md.includes('## Contact & Inquiries'));
 });
@@ -266,15 +326,18 @@ test('renderSitemapXml formats valid ISO timestamps and falls back safely on inv
   assert.ok(xmlInvalid.includes('<lastmod>2026-11-26</lastmod>'));
 });
 
-test('hydrateCrawlerSiteData upgrades untouched pre-Phase-2 defaults and strips accidental placeholder videos while keeping custom admin edits', () => {
+test('hydrateCrawlerSiteData upgrades untouched legacy defaults and strips removed placeholder studies while keeping custom admin edits', () => {
   const legacyUntouched = hydrateCrawlerSiteData({
     hero: {
+      headlineLines: ['WE BUILD WHAT', 'MOVES BUSINESS', 'FORWARD.'],
       supportParagraph:
         'Blending human imagination, strategic brand craft, and AI engineering to drive meaningful growth.',
       primaryCta: { label: 'Explore Our Work', href: '#our-work' },
       secondaryCta: { label: 'Watch Showreel', href: '#showreel' },
     },
     whoWeAre: {
+      headlineMain: 'Creative by instinct.',
+      headlineAccent: 'Intelligent by design.',
       pathways: [],
     },
     caseStudies: [
@@ -288,28 +351,43 @@ test('hydrateCrawlerSiteData upgrades untouched pre-Phase-2 defaults and strips 
         id: 'infrastructure-digital-portal',
         title: 'Essential Services Digital Hub & Stakeholder Platform',
       },
+      {
+        id: 'artisanal-fmcg-packaging',
+        title: 'Artisanal Reserve Packaging Architecture',
+      },
+      {
+        id: 'luxury-retail-merchandising',
+        title: 'Flagship Merchandising & POS Displays',
+      },
     ],
   });
 
   assert.equal(legacyUntouched.hero.primaryCta.label, 'Discuss Your Project');
   assert.equal(legacyUntouched.hero.primaryCta.href, '#contact');
-  assert.equal(legacyUntouched.hero.secondaryCta.label, 'Explore Our Work');
-  assert.equal(legacyUntouched.hero.secondaryCta.href, '#our-work');
-  assert.ok(legacyUntouched.hero.supportParagraph.includes('Strategy-led. Human-led. AI-powered.'));
+  assert.equal(legacyUntouched.hero.secondaryCta.label, 'Discover NIRAE AI');
+  assert.equal(legacyUntouched.hero.secondaryCta.href, '#nirae-ai');
+  assert.deepEqual(legacyUntouched.hero.headlineLines, [
+    'WE BUILD BRANDS,',
+    'CAMPAIGNS AND',
+    'INTELLIGENT SYSTEMS.',
+  ]);
+  assert.equal(legacyUntouched.whoWeAre.headlineMain, 'One partner for brand growth.');
   assert.equal(legacyUntouched.whoWeAre.pathways?.length, 3);
+  assert.equal(legacyUntouched.caseStudies.length, 1);
+  assert.equal(legacyUntouched.caseStudies[0].id, 'nelson-trading-launch');
   assert.equal(legacyUntouched.caseStudies[0].hasVideo, false);
   assert.equal(legacyUntouched.caseStudies[0].videoUrl, undefined);
-  assert.equal(legacyUntouched.caseStudies[0].projectType, 'client');
-  assert.equal(legacyUntouched.caseStudies[1].projectType, 'capability');
 
   const customAdmin = hydrateCrawlerSiteData({
     hero: {
+      headlineLines: ['CUSTOM HEADLINE'],
       supportParagraph: 'Custom admin copy stays preserved.',
       primaryCta: { label: 'Book Audit', href: '#contact' },
       secondaryCta: { label: 'View Reels', href: '#our-work' },
     },
   });
 
+  assert.deepEqual(customAdmin.hero.headlineLines, ['CUSTOM HEADLINE']);
   assert.equal(customAdmin.hero.supportParagraph, 'Custom admin copy stays preserved.');
   assert.equal(customAdmin.hero.primaryCta.label, 'Book Audit');
   assert.equal(customAdmin.hero.secondaryCta.label, 'View Reels');
@@ -349,4 +427,21 @@ test('hydrateCrawlerSiteData upgrades untouched pre-Phase-2 defaults and strips 
   assert.equal(showreelPlaylist.hero.showreelVideos?.length, 1);
   assert.equal(showreelPlaylist.hero.showreelVideos?.[0].label, 'AI Reel');
   assert.equal(showreelPlaylist.hero.showreelVideos?.[0].videoUrl, '/assets/work/alzara-curry-reel.mp4');
+
+  const legacyAiMigration = hydrateCrawlerSiteData({
+    caseStudies: [
+      { id: 'supply-chain-network-suite', title: 'Old Fictional Suite' },
+      { id: 'enterprise-workflow-automation', title: 'Old Fictional Engine' },
+      { id: 'connected-intelligence-dashboard', title: 'Old Fictional Matrix' },
+    ],
+  });
+  assert.deepEqual(
+    legacyAiMigration.caseStudies.map((c) => c.id),
+    [
+      'work-completion-inspection-system',
+      'business-document-operations-system',
+      'budget-planning-tools',
+      'smart-contact-capture-directory',
+    ]
+  );
 });

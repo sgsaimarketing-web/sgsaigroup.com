@@ -39,18 +39,18 @@
   "hero": {
     "eyebrow": "THE NEW WAY OF SEEING BUSINESS",
     "headlineLines": [
-      "WE BUILD WHAT",
-      "MOVES BUSINESS",
-      "FORWARD."
+      "WE BUILD BRANDS,",
+      "CAMPAIGNS AND",
+      "INTELLIGENT SYSTEMS."
     ],
-    "supportParagraph": "Strategy-led. Human-led. AI-powered. We unite creative intelligence, commercial storytelling, and bespoke AI engineering for ambitious organisations across Malaysia and Singapore.",
+    "supportParagraph": "SGS AI Group brings together creative strategy and practical business technology—helping Malaysian businesses strengthen their presence, reach the right customers and simplify how work gets done.",
     "primaryCta": {
       "label": "Discuss Your Project",
       "href": "#contact"
     },
     "secondaryCta": {
-      "label": "Explore Our Work",
-      "href": "#our-work"
+      "label": "Discover NIRAE AI",
+      "href": "#nirae-ai"
     },
     "niraBadge": {
       "title": "NIRA",
@@ -86,28 +86,28 @@
   "whoWeAre": {
     "num": "02",
     "eyebrow": "WHO WE ARE",
-    "headlineMain": "Creative by instinct.",
-    "headlineAccent": "Intelligent by design.",
-    "description": "SGS AI Group pairs human creative direction with practical AI engineering. Together with SGS AI Marketing, our brand strategy and commercial media practice, we turn clarity of thought into lasting advantage.",
+    "headlineMain": "One partner for brand growth.",
+    "headlineAccent": "And business technology.",
+    "description": "SGS AI Group is the public umbrella identity operated by SGS AI Marketing (SSM Registration No. SA0658351-U), a Malaysian creative and technology business. Alongside NIRAE AI, our technology and product-development brand, we pair strategic brand building with practical systems built around real operational work.",
     "baseline": "CREATE · CONNECT · ENGINEER",
     "cards": [
       {
         "title": "CREATE",
-        "subtitle": "Brand architecture, visual systems, and commercial direction crafted to command lasting market distinction.",
+        "subtitle": "Brand strategy, visual identity, packaging and campaign direction crafted for lasting market trust.",
         "image": "/assets/who-we-are/create.webp",
-        "imageAlt": "Creative director evaluating visual brand systems and production direction at SGS AI Group"
+        "imageAlt": "Creative director evaluating visual brand systems and production direction at SGS AI Marketing"
       },
       {
         "title": "CONNECT",
-        "subtitle": "Digital platforms and regional narratives shaped to turn market attention into enduring commercial trust.",
+        "subtitle": "Websites, digital commerce and focused search visibility shaped to turn attention into enquiries.",
         "image": "/assets/who-we-are/connect.webp",
         "imageAlt": "Business leaders connecting regional strategy across Malaysia and Singapore"
       },
       {
         "title": "ENGINEER",
-        "subtitle": "Bespoke AI systems and intelligent workflows built to remove operational friction and sharpen leadership decisions.",
+        "subtitle": "Custom applications, workflow automation and compliance systems under NIRAE AI—using AI selectively where it improves clarity and control.",
         "image": "/assets/who-we-are/engineer.webp",
-        "imageAlt": "Custom AI systems and workflow engineering architecture by SGS AI Group"
+        "imageAlt": "Practical business software and workflow engineering under NIRAE AI by SGS AI Marketing"
       }
     ],
     "pathways": [
@@ -115,19 +115,19 @@
         "id": "Start & Build",
         "title": "START & BUILD",
         "audience": "Founders · Emerging Ventures · Specialist Brands",
-        "summary": "Foundational identity, visual systems, and a focused digital presence built to establish immediate credibility."
+        "summary": "Foundational identity, visual systems and an essential digital presence built to establish credibility."
       },
       {
         "id": "Grow & Scale",
         "title": "GROW & SCALE",
         "audience": "Established SMEs · Regional B2B & Consumer Brands",
-        "summary": "Coordinated brand campaigns, packaging architecture, and digital platforms structured for sustained regional expansion."
+        "summary": "Coordinated campaigns, packaging design and digital commerce structured for steady commercial growth."
       },
       {
         "id": "Transform & Lead",
         "title": "TRANSFORM & LEAD",
-        "audience": "Enterprises · Manufacturers · Industry Leaders",
-        "summary": "Custom AI systems, operational automation, and decision interfaces built for complex regional operations."
+        "audience": "Service Operations · Growing Organisations",
+        "summary": "Custom field systems, business document workflows and compliance tools developed through NIRAE AI."
       }
     ]
   },
@@ -136,45 +136,45 @@
     "eyebrow": "INDUSTRIES",
     "headlineMain": "Different industries.",
     "headlineAccent": "A smarter tomorrow.",
-    "description": "Every sector carries distinct commercial pressures. We apply strategic brand thinking and purposeful engineering across five core industries.",
+    "description": "Every sector carries distinct commercial pressures. We apply practical brand strategy and operational engineering across five core industries.",
     "items": [
       {
         "id": "fmcg",
         "num": "01",
         "title": "FMCG & Consumer Brands",
-        "description": "Distinctive packaging architecture, seasonal campaigns, and commercial storytelling built for shelf authority.",
+        "description": "Packaging systems, festive campaigns and retail launch assets built for everyday shelf visibility.",
         "image": "/assets/industry-fmcg.webp",
         "imageAlt": "FMCG consumer packaged goods and artisanal food bottles showcased on retail shelves"
       },
       {
         "id": "industrial",
         "num": "02",
-        "title": "Industrial & Engineering",
-        "description": "Translating technical depth and governance standards into clear corporate platforms and stakeholder clarity.",
+        "title": "Industrial & Essential Services",
+        "description": "Company profiles, tender credentials and field completion systems tailored for engineering and sewerage teams.",
         "image": "/assets/industry-industrial.webp",
         "imageAlt": "Industrial and essential services facility illuminated at dusk"
       },
       {
         "id": "retail",
         "num": "03",
-        "title": "Retail & Consumer Experience",
-        "description": "Uniting spatial merchandising, product direction, and digital touchpoints to elevate customer experience.",
+        "title": "Retail & Digital Commerce",
+        "description": "Product presentation, campaign visuals and practical e-commerce foundations designed for modern buyers.",
         "image": "/assets/industry-retail.webp",
         "imageAlt": "Modern luxury retail store and merchandising lighting experience"
       },
       {
         "id": "sme",
         "num": "04",
-        "title": "Corporate & Professional Services",
-        "description": "Positioning leadership firms with authoritative identity systems, executive media, and streamlined workflows.",
+        "title": "SMEs & Professional Services",
+        "description": "Clear corporate websites, identity systems and document workflows that simplify how growing teams operate.",
         "image": "/assets/industry-sme.webp",
         "imageAlt": "Corporate and professional services executives reviewing strategic direction"
       },
       {
         "id": "distribution",
         "num": "05",
-        "title": "Trading & Distribution",
-        "description": "Connecting regional operations, trade partners, and commercial teams through unified digital systems.",
+        "title": "Distribution & Supply Chain",
+        "description": "Structured contact directories, trade communications and operational tools built for multi-site coordination.",
         "image": "/assets/industry-logistics.webp",
         "imageAlt": "Commercial trading fleet and distribution operations terminal"
       }
@@ -192,38 +192,38 @@
       {
         "num": "01",
         "title": "Brand Strategy & Creative",
-        "description": "Positioning, visual identity, and packaging architecture crafted for unmistakable market presence.",
+        "description": "Brand positioning, corporate identity, company profiles and packaging design built for commercial credibility.",
         "iconName": "lightbulb"
       },
       {
         "num": "02",
-        "title": "Digital Marketing",
-        "description": "Search visibility, regional market reach, and structured demand channels built for qualified enquiries.",
-        "iconName": "chart"
-      },
-      {
-        "num": "03",
-        "title": "Content & Media Production",
-        "description": "Commercial film direction, AI-assisted visual production, and product photography crafted for brand storytelling.",
+        "title": "Content & Campaigns",
+        "description": "Commercial reels, festive campaigns, product visuals and search visibility designed to earn qualified enquiries.",
         "iconName": "video"
       },
       {
+        "num": "03",
+        "title": "Websites & Digital Commerce",
+        "description": "Fast, structured corporate websites and focused e-commerce storefronts built for trust and discoverability.",
+        "iconName": "monitor"
+      },
+      {
         "num": "04",
-        "title": "AI Applications & Engineering",
-        "description": "Bespoke AI software, decision interfaces, and internal knowledge systems built around real operational needs.",
+        "title": "Custom Applications",
+        "description": "Practical web and field applications under NIRAE AI tailored around real operational reporting and team oversight.",
         "iconName": "cpu"
       },
       {
         "num": "05",
-        "title": "Business Process Automation",
-        "description": "Reliable workflow automation connecting enquiries, reporting, and operations without administrative drag.",
+        "title": "Workflow Automation",
+        "description": "Quotations, job records, budget tools and structured directories built to cut manual re-keying without unnecessary complexity.",
         "iconName": "settings"
       },
       {
         "num": "06",
-        "title": "Websites & Digital Experiences",
-        "description": "High-clarity corporate platforms and product showcases engineered for speed, discoverability, and trust.",
-        "iconName": "monitor"
+        "title": "Compliance Systems",
+        "description": "Structured obligations tracking, inspection logs and human-reviewed audit trails led by NIRAE Compliance.",
+        "iconName": "shield"
       }
     ]
   },
@@ -508,139 +508,41 @@
       "hasVideo": true
     },
     {
-      "id": "artisanal-fmcg-packaging",
-      "categoryId": "packaging-experience",
-      "categoryLabel": "Packaging & Product Experience",
-      "sector": "FMCG & Retail",
-      "projectType": "capability",
+      "id": "mallora-wellness-packaging",
+      "categoryId": "websites-commerce",
+      "categoryLabel": "Websites & Digital Commerce",
+      "sector": "Wellness & Consumer Retail",
+      "projectType": "client",
       "index": "01",
-      "total": "03",
-      "title": "Artisanal Reserve Packaging Architecture",
-      "subtitle": "Structural packaging engineering, embossed labelling, and tactile sustainable substrates for consumer goods.",
-      "coverImage": "/assets/industry-fmcg.webp",
+      "total": "01",
+      "title": "Mallora Wellness — E-commerce Setup & Visual Launch",
+      "subtitle": "Initial packaging design direction, e-commerce storefront setup and coordinated visual launch foundations for an emerging wellness brand.",
+      "coverImage": "/assets/who-we-are/create.webp",
+      "posterUrl": "/assets/who-we-are/create.webp",
       "thumbnails": [
-        "/assets/industry-fmcg.webp",
-        "/assets/work/city-ooh.webp"
+        "/assets/who-we-are/create.webp",
+        "/assets/industry-retail.webp"
       ],
       "gallery": [
         {
-          "id": "artisanal-img-0",
-          "url": "/assets/industry-fmcg.webp",
-          "type": "image",
-          "aspectRatio": "4:3",
-          "fit": "cover",
-          "focalPoint": "center",
-          "caption": "Artisanal Reserve Packaging Architecture",
-          "poster": "/assets/industry-fmcg.webp"
-        },
-        {
-          "id": "artisanal-img-1",
-          "url": "/assets/work/city-ooh.webp",
-          "type": "image",
-          "aspectRatio": "16:9",
-          "fit": "cover",
-          "focalPoint": "center",
-          "caption": "Retail Launch & Outdoor Adaptation",
-          "poster": "/assets/work/city-ooh.webp"
-        }
-      ],
-      "challenge": "Elevate legacy product packaging into a tactile, sustainable format suited to higher retail positioning.",
-      "approach": "Developed unboxing touchpoints using recycled paperboard, gold foil accents, and natural cork closures.",
-      "execution": "Structural prototypes, precision dielines, print vendor press checks, and compliance verification.",
-      "outcome": "Production-ready packaging specifications and print documentation built for specialty retail.",
-      "tags": [
-        "Capability Showcase",
-        "Packaging Design",
-        "Structural Engineering",
-        "Print Production"
-      ],
-      "hasVideo": false
-    },
-    {
-      "id": "luxury-retail-merchandising",
-      "categoryId": "packaging-experience",
-      "categoryLabel": "Packaging & Product Experience",
-      "sector": "Retail & Commerce",
-      "projectType": "capability",
-      "index": "02",
-      "total": "03",
-      "title": "Flagship Merchandising & POS Displays",
-      "subtitle": "Modular floor displays and illuminated vitrines built for contemporary retail environments.",
-      "coverImage": "/assets/industry-retail.webp",
-      "thumbnails": [
-        "/assets/industry-retail.webp",
-        "/assets/who-we-are/create.webp"
-      ],
-      "gallery": [
-        {
-          "id": "merch-img-0",
-          "url": "/assets/industry-retail.webp",
-          "type": "image",
-          "aspectRatio": "16:9",
-          "fit": "cover",
-          "focalPoint": "center",
-          "caption": "Modular Retail Lighting & Fixture Architecture",
-          "poster": "/assets/industry-retail.webp"
-        },
-        {
-          "id": "merch-img-1",
+          "id": "mallora-img-0",
           "url": "/assets/who-we-are/create.webp",
           "type": "image",
           "aspectRatio": "4:5",
           "fit": "cover",
           "focalPoint": "center",
-          "caption": "Spatial Retail Direction & Brand Staging",
+          "caption": "Initial brand direction and digital storefront planning stage",
           "poster": "/assets/who-we-are/create.webp"
-        }
-      ],
-      "challenge": "Design interactive retail fixtures that invite product discovery without adding floor staffing overhead.",
-      "approach": "Specified illuminated magnetic pedestals linked with tap-ready product information displays.",
-      "execution": "Fabrication drawings, material finish testing, deployment planning, and store installation guides.",
-      "outcome": "Turnkey display specifications and spatial rollout documentation prepared for retail environments.",
-      "tags": [
-        "Capability Showcase",
-        "Retail Displays",
-        "POS Merchandising",
-        "Spatial Design"
-      ],
-      "hasVideo": false
-    },
-    {
-      "id": "mallora-wellness-packaging",
-      "categoryId": "websites-commerce",
-      "categoryLabel": "Websites & Digital Commerce",
-      "sector": "Wellness & Botanical Care",
-      "projectType": "client",
-      "index": "01",
-      "total": "02",
-      "title": "Mallora Wellness — E-commerce Setup & Visual Launch",
-      "subtitle": "Initial packaging design, e-commerce setup, and coordinated launch visuals for an emerging wellness brand.",
-      "coverImage": "/assets/work/beauty-range.webp",
-      "posterUrl": "/assets/work/beauty-range.webp",
-      "thumbnails": [
-        "/assets/work/beauty-range.webp",
-        "/assets/work/luxury-fragrance.webp"
-      ],
-      "gallery": [
-        {
-          "id": "mallora-img-0",
-          "url": "/assets/work/beauty-range.webp",
-          "type": "image",
-          "aspectRatio": "16:9",
-          "fit": "cover",
-          "focalPoint": "center",
-          "caption": "Botanical Bottle & Care Packaging Lineup",
-          "poster": "/assets/work/beauty-range.webp"
         },
         {
           "id": "mallora-img-1",
-          "url": "/assets/work/luxury-fragrance.webp",
+          "url": "/assets/industry-retail.webp",
           "type": "image",
           "aspectRatio": "16:9",
           "fit": "cover",
           "focalPoint": "center",
-          "caption": "Signature Essence Vessel & Foil Detailing",
-          "poster": "/assets/work/luxury-fragrance.webp"
+          "caption": "Structured retail presentation and e-commerce launch layout",
+          "poster": "/assets/industry-retail.webp"
         }
       ],
       "challenge": "Create a credible first-stage digital retail presence while establishing a coherent packaging direction for an emerging wellness offer.",
@@ -660,17 +562,17 @@
       "id": "rasa-dunia-packaging",
       "categoryId": "packaging-experience",
       "categoryLabel": "Packaging & Product Experience",
-      "sector": "FMCG · Culinary & Artisanal Food",
+      "sector": "FMCG · Specialty Pantry & Dried Foods",
       "projectType": "client",
-      "index": "03",
-      "total": "03",
-      "title": "Rasa Dunia Signature Packaging",
-      "subtitle": "Heritage culinary pouch and jar packaging system designed for shelf clarity and effortless SKU recognition.",
+      "index": "01",
+      "total": "01",
+      "title": "Rasa Dunia Premium Food Packaging",
+      "subtitle": "Packaging concepts and product presentation for Uzbekistan premium nuts, dates and Grade A ikan bilis.",
       "coverImage": "/assets/industry-fmcg.webp",
       "posterUrl": "/assets/industry-fmcg.webp",
       "thumbnails": [
         "/assets/industry-fmcg.webp",
-        "/assets/industry-retail.webp"
+        "/assets/who-we-are/create.webp"
       ],
       "gallery": [
         {
@@ -680,29 +582,29 @@
           "aspectRatio": "4:3",
           "fit": "cover",
           "focalPoint": "center",
-          "caption": "Rasa Dunia Culinary Jar & Shelf Packaging",
+          "caption": "Specialty jar and matte pouch packaging direction concept",
           "poster": "/assets/industry-fmcg.webp"
         },
         {
           "id": "rasadunia-img-1",
-          "url": "/assets/industry-retail.webp",
+          "url": "/assets/who-we-are/create.webp",
           "type": "image",
-          "aspectRatio": "16:9",
+          "aspectRatio": "4:5",
           "fit": "cover",
           "focalPoint": "center",
-          "caption": "Grocery & Specialty Retail Presentation",
-          "poster": "/assets/industry-retail.webp"
+          "caption": "Product presentation and label hierarchy study",
+          "poster": "/assets/who-we-are/create.webp"
         }
       ],
-      "challenge": "Consolidate diverse culinary SKUs under one recognisable visual grid across crowded grocery aisles.",
-      "approach": "Built a heritage-modern layout combining tactile pouches, jar labels, and colour-coded flavour identifiers.",
-      "execution": "Pouch and jar dielines, compliance-ready label systems, press checks, and retail display guidelines.",
-      "outcome": "Standardised packaging grid and production templates spanning the full Rasa Dunia culinary range.",
+      "challenge": "Present diverse specialty pantry offerings—including Uzbekistan premium nuts, dates and Grade A ikan bilis—with a cohesive, gift-ready visual language.",
+      "approach": "Developed clean packaging concepts and structured visual hierarchy highlighting product origin, grade clarity and shelf legibility without clutter.",
+      "execution": "Concept pouch and jar visual direction, label hierarchy layouts and retail product presentation studies tailored to each ingredient line.",
+      "outcome": "Unified packaging concept direction preparing Rasa Dunia for consistent brand presentation across consumer and gifting formats.",
       "tags": [
         "Rasa Dunia",
         "Food Packaging",
-        "FMCG Retail",
-        "Pouch Design"
+        "Product Presentation",
+        "Visual Direction"
       ],
       "hasVideo": false
     },
@@ -812,203 +714,210 @@
       "hasVideo": false
     },
     {
-      "id": "infrastructure-digital-portal",
-      "categoryId": "websites-commerce",
-      "categoryLabel": "Websites & Digital Commerce",
-      "sector": "Industrial & Engineering",
-      "projectType": "capability",
-      "index": "02",
-      "total": "02",
-      "title": "Essential Services Digital Hub & Stakeholder Platform",
-      "subtitle": "Enterprise portal architecture uniting environmental governance, operational visibility, and investor reporting.",
+      "id": "work-completion-inspection-system",
+      "categoryId": "ai-systems",
+      "categoryLabel": "AI Systems & Business Automation",
+      "sector": "Sewerage & Environmental Engineering",
+      "projectType": "client",
+      "statusLabel": "Deployed Custom System",
+      "index": "01",
+      "total": "04",
+      "title": "Work Completion & Inspection System",
+      "subtitle": "Custom web and field system for Berjaya Sewerage Services Sdn. Bhd. enabling technicians to submit completed work photos, job remarks, supervisor verification and digital inspection records.",
       "coverImage": "/assets/industry-industrial.webp",
+      "posterUrl": "/assets/industry-industrial.webp",
       "thumbnails": [
         "/assets/industry-industrial.webp",
-        "/assets/who-we-are/connect.webp",
-        "/assets/nira-connected-earth.webp"
+        "/assets/who-we-are/engineer.webp"
       ],
       "gallery": [
         {
-          "id": "infra-img-0",
+          "id": "bss-work-0",
           "url": "/assets/industry-industrial.webp",
           "type": "image",
           "aspectRatio": "16:9",
           "fit": "cover",
           "focalPoint": "center",
-          "caption": "Industrial Corporate Portal Architecture",
+          "caption": "Field Operations & Sewerage Infrastructure Context",
           "poster": "/assets/industry-industrial.webp"
         },
         {
-          "id": "infra-img-1",
-          "url": "/assets/who-we-are/connect.webp",
-          "type": "image",
-          "aspectRatio": "4:5",
-          "fit": "cover",
-          "focalPoint": "center",
-          "caption": "Regional Stakeholder & ESG Communications",
-          "poster": "/assets/who-we-are/connect.webp"
-        }
-      ],
-      "challenge": "Present complex engineering operations and governance standards clearly to regulators, partners, and the public.",
-      "approach": "Designed a structured corporate hub pairing accessible compliance documents with clear operational context.",
-      "execution": "Modular web architecture, accessibility verification, structured document libraries, and newsroom tools.",
-      "outcome": "Reference corporate portal unifying governance reporting, investor updates, and stakeholder communications.",
-      "tags": [
-        "Capability Showcase",
-        "Corporate Platforms",
-        "Governance",
-        "Enterprise Web"
-      ],
-      "hasVideo": false
-    },
-    {
-      "id": "supply-chain-network-suite",
-      "categoryId": "ai-systems",
-      "categoryLabel": "AI Systems & Business Automation",
-      "sector": "Trading & Distribution",
-      "projectType": "capability",
-      "index": "03",
-      "total": "03",
-      "title": "Fleet & Distributor Communications Network",
-      "subtitle": "Trade communications and dispatch coordination connecting warehouse hubs with regional retail partners.",
-      "coverImage": "/assets/industry-logistics.webp",
-      "thumbnails": [
-        "/assets/industry-logistics.webp",
-        "/assets/industry-sme.webp"
-      ],
-      "gallery": [
-        {
-          "id": "fleet-img-0",
-          "url": "/assets/industry-logistics.webp",
-          "type": "image",
-          "aspectRatio": "16:9",
-          "fit": "cover",
-          "focalPoint": "center",
-          "caption": "Distributor Dispatch & Fleet Coordination",
-          "poster": "/assets/industry-logistics.webp"
-        },
-        {
-          "id": "fleet-img-1",
-          "url": "/assets/industry-sme.webp",
-          "type": "image",
-          "aspectRatio": "16:9",
-          "fit": "cover",
-          "focalPoint": "center",
-          "caption": "Regional Trade Partner Interface",
-          "poster": "/assets/industry-sme.webp"
-        }
-      ],
-      "challenge": "Eliminate fragmented coordination between warehouse dispatch teams and independent trade dealers.",
-      "approach": "Engineered a lightweight operational hub covering order confirmation, delivery scheduling, and stock visibility.",
-      "execution": "Mobile-ready driver consoles, automated WhatsApp dispatch alerts, and management overview screens.",
-      "outcome": "Structured B2B dispatch and dealer communication architecture ready for regional rollout.",
-      "tags": [
-        "Capability Showcase",
-        "Supply Chain",
-        "Operations UX",
-        "Trade Systems"
-      ],
-      "hasVideo": false
-    },
-    {
-      "id": "enterprise-workflow-automation",
-      "categoryId": "ai-systems",
-      "categoryLabel": "AI Systems & Business Automation",
-      "sector": "Enterprise AI",
-      "projectType": "capability",
-      "index": "01",
-      "total": "03",
-      "title": "Automated Multi-Channel Content & Reporting Engine",
-      "subtitle": "Intelligent production pipeline turning business data into brand-consistent executive reports and campaign assets.",
-      "coverImage": "/assets/who-we-are/engineer.webp",
-      "posterUrl": "/assets/who-we-are/engineer.webp",
-      "thumbnails": [
-        "/assets/who-we-are/engineer.webp",
-        "/assets/work/cinema-camera.webp",
-        "/assets/industry-sme.webp"
-      ],
-      "gallery": [
-        {
-          "id": "workflow-img-0",
+          "id": "bss-work-1",
           "url": "/assets/who-we-are/engineer.webp",
           "type": "image",
           "aspectRatio": "4:5",
           "fit": "cover",
           "focalPoint": "center",
-          "caption": "Content & Executive Reporting Architecture",
+          "caption": "Structured Supervisor Review & Completion Sign-Off Architecture",
           "poster": "/assets/who-we-are/engineer.webp"
-        },
-        {
-          "id": "workflow-img-1",
-          "url": "/assets/work/cinema-camera.webp",
-          "type": "image",
-          "aspectRatio": "16:9",
-          "fit": "cover",
-          "focalPoint": "center",
-          "caption": "Multi-Market Asset Adaptation",
-          "poster": "/assets/work/cinema-camera.webp"
         }
       ],
-      "challenge": "Commercial teams spent hours consolidating regional figures and formatting repetitive market materials.",
-      "approach": "Built a structured workflow pipeline automating executive summaries and branded layout generation.",
-      "execution": "Data connectors, brand-governed template engines, draft assistance, and automated document exports.",
-      "outcome": "Cohesive reporting and content system aligning operational data directly with brand standards.",
+      "challenge": "Field teams and supervisors needed a consistent, verifiable digital workflow to document sewerage maintenance, capture completion photos on site and issue clear client records.",
+      "approach": "SGS AI Marketing designed a structured job completion and inspection workflow under NIRAE AI focused on fast mobile photo capture, clear status traceability and human supervisor sign-off.",
+      "execution": "Role-based technician submission portal, time-stamped job photo logs, structured inspection checklists, supervisor review queue and exportable work completion records.",
+      "outcome": "Deployed custom field reporting system giving Berjaya Sewerage Services Sdn. Bhd. supervisors and operations staff a central, audit-ready record of completed work without paper chasing.",
       "tags": [
-        "Capability Showcase",
-        "AI Systems",
-        "Workflow Design",
-        "Brand Governance"
+        "Deployed Custom System",
+        "Field Reporting",
+        "Photo Verification",
+        "NIRAE AI",
+        "Sewerage Operations"
       ],
       "hasVideo": false
     },
     {
-      "id": "connected-intelligence-dashboard",
+      "id": "business-document-operations-system",
       "categoryId": "ai-systems",
       "categoryLabel": "AI Systems & Business Automation",
-      "sector": "Regional Intelligence",
+      "sector": "Custom Business System",
       "projectType": "capability",
+      "statusLabel": "Custom-Built",
       "index": "02",
-      "total": "03",
-      "title": "Southeast Asia Cross-Border Intelligence Matrix",
-      "subtitle": "Executive decision interface connecting regional market signals and commercial visibility across ASEAN hubs.",
-      "coverImage": "/assets/nira-connected-earth.webp",
-      "posterUrl": "/assets/nira-connected-earth.webp",
+      "total": "04",
+      "title": "Business Documents & Operations System",
+      "subtitle": "Integrated quotations, job records, purchase orders, vendor tracking and approval workflows built to keep daily operations structured and traceable.",
+      "coverImage": "/assets/who-we-are/engineer.webp",
+      "posterUrl": "/assets/who-we-are/engineer.webp",
       "thumbnails": [
-        "/assets/nira-connected-earth.webp",
-        "/assets/nira-official.webp",
-        "/assets/who-we-are/connect.webp"
+        "/assets/who-we-are/engineer.webp",
+        "/assets/industry-sme.webp"
       ],
       "gallery": [
         {
-          "id": "matrix-img-0",
-          "url": "/assets/nira-connected-earth.webp",
+          "id": "doc-ops-0",
+          "url": "/assets/who-we-are/engineer.webp",
+          "type": "image",
+          "aspectRatio": "4:5",
+          "fit": "cover",
+          "focalPoint": "center",
+          "caption": "Structured Quotation, PO & Approval Architecture",
+          "poster": "/assets/who-we-are/engineer.webp"
+        },
+        {
+          "id": "doc-ops-1",
+          "url": "/assets/industry-sme.webp",
           "type": "image",
           "aspectRatio": "16:9",
           "fit": "cover",
           "focalPoint": "center",
-          "caption": "ASEAN Regional Intelligence Topology",
-          "poster": "/assets/nira-connected-earth.webp"
+          "caption": "Operational & Commercial Control for Growing Teams",
+          "poster": "/assets/industry-sme.webp"
+        }
+      ],
+      "challenge": "Growing service and trading businesses often juggle scattered spreadsheets, manual quotation templates and unlinked purchase approvals across teams.",
+      "approach": "Built a modular document and operations architecture connecting commercial quotations, job references, purchasing requests and team sign-offs under one consistent interface.",
+      "execution": "Standardised quotation and PO generation, linked job-number tracking, role-based approval routing and searchable document history tailored to Malaysian SME workflows.",
+      "outcome": "Custom-built document operations system reducing manual re-keying and giving business owners clear control over commercial commitments.",
+      "tags": [
+        "Custom-Built",
+        "Quotations & POs",
+        "Operations Workflow",
+        "Document Control",
+        "NIRAE AI"
+      ],
+      "hasVideo": false
+    },
+    {
+      "id": "budget-planning-tools",
+      "categoryId": "ai-systems",
+      "categoryLabel": "AI Systems & Business Automation",
+      "sector": "Custom Small-Business Tools",
+      "projectType": "capability",
+      "statusLabel": "Custom-Built",
+      "index": "03",
+      "total": "04",
+      "title": "Budget & Planning Tools",
+      "subtitle": "Practical job costing, operating budget allocation and cashflow planning utilities tailored for small-business visibility.",
+      "coverImage": "/assets/industry-sme.webp",
+      "posterUrl": "/assets/industry-sme.webp",
+      "thumbnails": [
+        "/assets/industry-sme.webp",
+        "/assets/who-we-are/connect.webp"
+      ],
+      "gallery": [
+        {
+          "id": "budget-tools-0",
+          "url": "/assets/industry-sme.webp",
+          "type": "image",
+          "aspectRatio": "16:9",
+          "fit": "cover",
+          "focalPoint": "center",
+          "caption": "Small-Business Cost Allocation & Cashflow Clarity",
+          "poster": "/assets/industry-sme.webp"
         },
         {
-          "id": "matrix-img-1",
+          "id": "budget-tools-1",
           "url": "/assets/who-we-are/connect.webp",
           "type": "image",
           "aspectRatio": "4:5",
           "fit": "cover",
           "focalPoint": "center",
-          "caption": "Malaysia & Singapore Executive View",
+          "caption": "Executive & Owner Planning Reviews",
           "poster": "/assets/who-we-are/connect.webp"
         }
       ],
-      "challenge": "Leadership lacked one clear executive view of commercial activity across multi-market boundaries.",
-      "approach": "Designed an intuitive geographic interface pairing automated exception alerts with role-based clarity.",
-      "execution": "Interactive regional mapping, live cloud synchronisation, multi-currency normalisation, and audit logs.",
-      "outcome": "Unified leadership view consolidating cross-border brand tracking across Malaysia and Singapore.",
+      "challenge": "Small-business founders frequently lack a straightforward, day-to-day view of project budgets, recurring overhead commitments and supplier cost variances.",
+      "approach": "Developed focused budget planning tools prioritising simple cost entry, project-level allocation and clear variance visibility without heavy ERP overhead.",
+      "execution": "Structured budget allocation sheets, category spend trackers, job margin summaries and clean exportable owner views designed for regular operational reviews.",
+      "outcome": "Custom-built small-business planning tools helping owners track planned versus actual project spending with clarity.",
       "tags": [
-        "Capability Showcase",
-        "Decision Interface",
-        "Executive Visibility",
-        "Regional Systems"
+        "Custom-Built",
+        "Budget Planning",
+        "Small Business Tools",
+        "Cost Visibility",
+        "NIRAE AI"
+      ],
+      "hasVideo": false
+    },
+    {
+      "id": "smart-contact-capture-directory",
+      "categoryId": "ai-systems",
+      "categoryLabel": "AI Systems & Business Automation",
+      "sector": "Custom Business System",
+      "projectType": "capability",
+      "statusLabel": "Custom-Built",
+      "index": "04",
+      "total": "04",
+      "title": "Smart Contact Capture & WhatsApp Directory",
+      "subtitle": "Structured business card and contact intake system that organises supplier, client and partner details with one-tap WhatsApp follow-up.",
+      "coverImage": "/assets/who-we-are/connect.webp",
+      "posterUrl": "/assets/who-we-are/connect.webp",
+      "thumbnails": [
+        "/assets/who-we-are/connect.webp",
+        "/assets/who-we-are/engineer.webp"
+      ],
+      "gallery": [
+        {
+          "id": "contact-dir-0",
+          "url": "/assets/who-we-are/connect.webp",
+          "type": "image",
+          "aspectRatio": "4:5",
+          "fit": "cover",
+          "focalPoint": "center",
+          "caption": "Organised B2B Partner & Client Directory Intake",
+          "poster": "/assets/who-we-are/connect.webp"
+        },
+        {
+          "id": "contact-dir-1",
+          "url": "/assets/who-we-are/engineer.webp",
+          "type": "image",
+          "aspectRatio": "4:5",
+          "fit": "cover",
+          "focalPoint": "center",
+          "caption": "Validated Contact Fields & Direct WhatsApp Follow-Up",
+          "poster": "/assets/who-we-are/engineer.webp"
+        }
+      ],
+      "challenge": "Sales teams and business owners routinely collect physical business cards and ad-hoc enquiries that stay scattered across personal phones without consistent categorisation.",
+      "approach": "Designed under NIRAE AI as a focused contact capture and directory system that validates company names, roles, categories and Malaysian or regional phone formats in one structured database.",
+      "execution": "Structured contact intake views, duplicate prevention checks, searchable supplier and client categories, and direct WhatsApp follow-up links for everyday team use.",
+      "outcome": "Custom-built contact directory workflow that keeps partner and prospect records organised, searchable and ready for timely team follow-up.",
+      "tags": [
+        "Custom-Built",
+        "Contact Directory",
+        "WhatsApp Workflow",
+        "Operations Tools",
+        "NIRAE AI"
       ],
       "hasVideo": false
     }
@@ -1017,12 +926,12 @@
     "num": "06",
     "eyebrow": "CONTACT",
     "headline": "Let's build what's next.",
-    "intro": "Begin a conversation around brand direction, commercial production, or bespoke AI systems across Malaysia and Singapore.",
+    "intro": "Begin a conversation around brand strategy, websites, or practical NIRAE AI business systems and compliance tools across Malaysia and Singapore.",
     "details": [
       {
         "label": "Phone & WhatsApp · TK",
         "value": "+60 11-3944 0907",
-        "subtext": "AI Business Solutions Consultant · Executive Director",
+        "subtext": "Founder · AI Business Solutions Consultant",
         "href": "tel:+601139440907",
         "type": "tel"
       },
@@ -1047,22 +956,22 @@
     "cardTitle": "Request a consultation",
     "cardIntro": "Share your objectives below, or connect directly via WhatsApp or email.",
     "successMessage": "Your enquiry has been received. Our team will review your brief and follow up via email or WhatsApp.",
-    "footerTagline": "Strategy-led. Human-led. AI-powered. Creative intelligence and AI engineering for ambitious organisations.",
+    "footerTagline": "Strategy-led. Human-led. AI-powered. Operated by SGS AI Marketing (SSM Reg. No. SA0658351-U) alongside business technology brand NIRAE AI.",
     "footerPrivacy": "Information shared here is used strictly to respond to your enquiry."
   },
   "seo": {
-    "title": "SGS AI Marketing Malaysia | SGS AI Group",
-    "description": "SGS AI Marketing delivers brand strategy, AI video production, digital marketing and intelligent business solutions across Malaysia and Singapore.",
+    "title": "SGS AI Marketing Malaysia | Branding, Websites & Business Systems",
+    "description": "SGS AI Marketing helps Malaysian businesses build credible brands, websites and practical systems for field reporting, documents, workflow automation and compliance.",
     "ogImage": "https://sgsaigroup.com/assets/og-share.jpg",
-    "legalName": "",
+    "legalName": "SGS AI Marketing",
     "googleSiteVerification": "",
     "bingSiteVerification": ""
   },
   "social": {
-    "tiktok": "https://www.tiktok.com/@sgsaimarketing",
-    "facebook": "https://www.facebook.com/sgsaimarketing",
-    "instagram": "",
     "linkedin": "https://www.linkedin.com/company/sgs-ai-marketing",
+    "facebook": "https://www.facebook.com/sgsaimarketing",
+    "tiktok": "https://www.tiktok.com/@sgsaimarketing",
+    "instagram": "",
     "youtube": ""
   },
   "analytics": {

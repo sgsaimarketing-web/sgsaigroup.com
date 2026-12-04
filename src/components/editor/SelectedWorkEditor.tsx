@@ -785,6 +785,21 @@ export const SelectedWorkEditor: React.FC = () => {
                 </div>
 
                 <div>
+                  <label className="block text-xs text-white/60 mb-1">Status Badge Label (Optional)</label>
+                  <input
+                    type="text"
+                    value={activeProject.statusLabel || ''}
+                    onChange={(e) =>
+                      updateSingleCaseStudy(activeProject.id, {
+                        statusLabel: e.target.value || undefined,
+                      })
+                    }
+                    placeholder="e.g. Deployed Custom System or Custom-Built (auto if blank)"
+                    className="w-full rounded bg-black/50 border border-white/10 px-2.5 py-1.5 text-xs text-white focus:border-[#2563EB] focus:outline-none"
+                  />
+                </div>
+
+                <div>
                   <label className="block text-xs text-white/60 mb-1">Subtitle / Strategic Brief</label>
                   <textarea
                     rows={2}

@@ -126,6 +126,7 @@ export interface CaseStudy {
   categoryLabel: string;
   sector: string;
   projectType?: 'client' | 'capability';
+  statusLabel?: string;
   index: string;
   total: string;
   title: string;

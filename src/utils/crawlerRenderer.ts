@@ -16,11 +16,31 @@ import {
 import { sanitizeOfficialSocialUrl } from './socialChannels.ts';
 
 export const CANONICAL_ORIGIN = 'https://sgsaigroup.com';
-export const SEO_PAGE_TITLE = 'SGS AI Marketing Malaysia | SGS AI Group';
+export const SEO_PAGE_TITLE = 'SGS AI Marketing Malaysia | Branding, Websites & Business Systems';
 export const SEO_META_DESCRIPTION =
-  'SGS AI Marketing delivers brand strategy, AI video production, digital marketing and intelligent business solutions across Malaysia and Singapore.';
+  'SGS AI Marketing helps Malaysian businesses build credible brands, websites and practical systems for field reporting, documents, workflow automation and compliance.';
 export const DEFAULT_OG_IMAGE = 'https://sgsaigroup.com/assets/og-share.jpg';
 const DEFAULT_SITEMAP_LASTMOD = '2026-11-26';
+
+const REMOVED_PLACEHOLDER_CASE_IDS = new Set([
+  'artisanal-fmcg-packaging',
+  'luxury-retail-merchandising',
+  'infrastructure-digital-portal',
+  'supply-chain-network-suite',
+  'enterprise-workflow-automation',
+  'connected-intelligence-dashboard',
+]);
+
+const REMOVED_FICTIONAL_AI_CASE_REPLACEMENTS: Record<string, string> = {
+  'supply-chain-network-suite': 'work-completion-inspection-system',
+  'enterprise-workflow-automation': 'business-document-operations-system',
+  'connected-intelligence-dashboard': 'budget-planning-tools',
+};
+
+const LEGACY_SEO_TITLES = new Set(['SGS AI Marketing Malaysia | SGS AI Group']);
+const LEGACY_SEO_DESCRIPTIONS = new Set([
+  'SGS AI Marketing delivers brand strategy, AI video production, digital marketing and intelligent business solutions across Malaysia and Singapore.',
+]);
 
 export const DEFAULT_CRAWLER_SITE_DATA: SiteData = {
   config: SITE_CONFIG,
@@ -182,16 +202,26 @@ export function hydrateCrawlerSiteData(raw: unknown): SiteData {
   const rawSecondaryHref =
     sanitizePublicUrl(rawSecondaryCta.href, { allowHash: true }) || HERO_CONTENT.secondaryCta.href;
 
+  const rawHeadlineLines = asStringArray(rawHero.headlineLines, HERO_CONTENT.headlineLines);
+  const upgradedHeadlineLines =
+    rawHeadlineLines.join(' ').trim() === 'WE BUILD WHAT MOVES BUSINESS FORWARD.'
+      ? HERO_CONTENT.headlineLines
+      : rawHeadlineLines;
+
   const isLegacyPrimary = rawPrimaryLabel === 'Explore Our Work' && rawPrimaryHref === '#our-work';
-  const isLegacySecondary = rawSecondaryLabel === 'Watch Showreel' && rawSecondaryHref === '#showreel';
+  const isLegacySecondary =
+    (rawSecondaryLabel === 'Watch Showreel' && rawSecondaryHref === '#showreel') ||
+    (rawSecondaryLabel === 'Explore Our Work' && rawSecondaryHref === '#our-work');
 
   const hero = {
     ...HERO_CONTENT,
     eyebrow: asNonEmptyString(rawHero.eyebrow, HERO_CONTENT.eyebrow),
-    headlineLines: asStringArray(rawHero.headlineLines, HERO_CONTENT.headlineLines),
-    supportParagraph: LEGACY_SUPPORT_PARAGRAPHS.has(rawSupportParagraph)
-      ? HERO_CONTENT.supportParagraph
-      : rawSupportParagraph,
+    headlineLines: upgradedHeadlineLines,
+    supportParagraph:
+      LEGACY_SUPPORT_PARAGRAPHS.has(rawSupportParagraph) ||
+      rawSupportParagraph.startsWith('From startups to established enterprises,')
+        ? HERO_CONTENT.supportParagraph
+        : rawSupportParagraph,
     primaryCta: isLegacyPrimary
       ? { ...HERO_CONTENT.primaryCta }
       : { label: rawPrimaryLabel, href: rawPrimaryHref },
@@ -263,16 +293,28 @@ export function hydrateCrawlerSiteData(raw: unknown): SiteData {
           .filter((pathway) => pathway.title && pathway.summary)
       : WHO_WE_ARE_CONTENT.pathways || [];
 
+  const rawWhoHeadlineMain = asNonEmptyString(rawWho.headlineMain, WHO_WE_ARE_CONTENT.headlineMain);
+  const rawWhoHeadlineAccent = asNonEmptyString(rawWho.headlineAccent, WHO_WE_ARE_CONTENT.headlineAccent);
+  const isUntouchedLegacyWhoHeadline =
+    rawWhoHeadlineMain === 'Creative by instinct.' ||
+    rawWhoHeadlineAccent === 'Intelligent by design.';
+
   const whoWeAre = {
     ...WHO_WE_ARE_CONTENT,
     num: asNonEmptyString(rawWho.num, WHO_WE_ARE_CONTENT.num),
     eyebrow: asNonEmptyString(rawWho.eyebrow, WHO_WE_ARE_CONTENT.eyebrow),
-    headlineMain: asNonEmptyString(rawWho.headlineMain, WHO_WE_ARE_CONTENT.headlineMain),
-    headlineAccent: asNonEmptyString(rawWho.headlineAccent, WHO_WE_ARE_CONTENT.headlineAccent),
-    description: asNonEmptyString(rawWho.description, WHO_WE_ARE_CONTENT.description),
+    headlineMain: isUntouchedLegacyWhoHeadline ? WHO_WE_ARE_CONTENT.headlineMain : rawWhoHeadlineMain,
+    headlineAccent: isUntouchedLegacyWhoHeadline ? WHO_WE_ARE_CONTENT.headlineAccent : rawWhoHeadlineAccent,
+    description: isUntouchedLegacyWhoHeadline
+      ? WHO_WE_ARE_CONTENT.description
+      : asNonEmptyString(rawWho.description, WHO_WE_ARE_CONTENT.description),
     baseline: asNonEmptyString(rawWho.baseline, WHO_WE_ARE_CONTENT.baseline),
-    cards: whoCards.length > 0 ? whoCards : WHO_WE_ARE_CONTENT.cards,
-    pathways: whoPathways.length > 0 ? whoPathways : WHO_WE_ARE_CONTENT.pathways,
+    cards:
+      isUntouchedLegacyWhoHeadline || whoCards.length === 0 ? WHO_WE_ARE_CONTENT.cards : whoCards,
+    pathways:
+      !isUntouchedLegacyWhoHeadline && whoPathways.length > 0
+        ? whoPathways
+        : WHO_WE_ARE_CONTENT.pathways,
   };
 
   const industryItems =
@@ -338,13 +380,23 @@ export function hydrateCrawlerSiteData(raw: unknown): SiteData {
           .filter((cat) => cat.label)
       : WORK_CATEGORIES;
 
-  const caseStudies =
+  const rawCaseStudies =
     Array.isArray(raw.caseStudies) && raw.caseStudies.length > 0
       ? raw.caseStudies
           .filter(isPlainObject)
           .map((cs, idx) => {
+            const incomingId = typeof cs.id === 'string' ? cs.id.trim() : '';
+            const mappedReplacementId = REMOVED_FICTIONAL_AI_CASE_REPLACEMENTS[incomingId];
+            if (mappedReplacementId) {
+              const replacement = CASE_STUDIES.find((item) => item.id === mappedReplacementId);
+              if (replacement) return replacement;
+            }
+            if (REMOVED_PLACEHOLDER_CASE_IDS.has(incomingId)) {
+              return null;
+            }
+
             const matchedFallback =
-              (typeof cs.id === 'string' && CASE_STUDIES.find((item) => item.id === cs.id)) ||
+              (incomingId && CASE_STUDIES.find((item) => item.id === incomingId)) ||
               CASE_STUDIES[idx];
             const rawThumbnails = Array.isArray(cs.thumbnails)
               ? cs.thumbnails.map((u) => sanitizePublicUrl(u)).filter(Boolean)
@@ -354,6 +406,10 @@ export function hydrateCrawlerSiteData(raw: unknown): SiteData {
               cs.projectType === 'capability' || cs.projectType === 'client'
                 ? cs.projectType
                 : matchedFallback?.projectType || 'client';
+            const resolvedStatusLabel =
+              typeof cs.statusLabel === 'string' && cs.statusLabel.trim().length > 0
+                ? cs.statusLabel.trim()
+                : matchedFallback?.statusLabel;
             const LEGACY_NON_VIDEO_IDS = new Set([
               'nelson-trading-launch',
               'enterprise-workflow-automation',
@@ -376,6 +432,7 @@ export function hydrateCrawlerSiteData(raw: unknown): SiteData {
               categoryLabel: asNonEmptyString(cs.categoryLabel, matchedFallback?.categoryLabel || 'Selected Work'),
               sector: asNonEmptyString(cs.sector, matchedFallback?.sector || ''),
               projectType: resolvedProjectType,
+              ...(resolvedStatusLabel ? { statusLabel: resolvedStatusLabel } : {}),
               index: asNonEmptyString(cs.index, matchedFallback?.index || String(idx + 1).padStart(2, '0')),
               total: asNonEmptyString(cs.total, matchedFallback?.total || ''),
               title: asNonEmptyString(cs.title, matchedFallback?.title || ''),
@@ -392,8 +449,27 @@ export function hydrateCrawlerSiteData(raw: unknown): SiteData {
               tags: asStringArray(cs.tags, matchedFallback?.tags || []),
             };
           })
-          .filter((cs) => cs.title)
+          .filter((cs): cs is NonNullable<typeof cs> => cs !== null && Boolean(cs.title))
       : CASE_STUDIES;
+
+  const seenCaseIds = new Set<string>();
+  const caseStudies = rawCaseStudies.filter((cs) => {
+    if (seenCaseIds.has(cs.id)) return false;
+    seenCaseIds.add(cs.id);
+    return true;
+  });
+
+  if (
+    caseStudies.some(
+      (cs) =>
+        cs.id === 'work-completion-inspection-system' ||
+        cs.id === 'business-document-operations-system'
+    ) &&
+    !caseStudies.some((cs) => cs.id === 'smart-contact-capture-directory')
+  ) {
+    const contactDirFallback = CASE_STUDIES.find((cs) => cs.id === 'smart-contact-capture-directory');
+    if (contactDirFallback) caseStudies.push(contactDirFallback);
+  }
 
   const contactDetails =
     Array.isArray(rawContact.details) && rawContact.details.length > 0
@@ -405,10 +481,15 @@ export function hydrateCrawlerSiteData(raw: unknown): SiteData {
             const safeHref = sanitizePublicUrl(detail.href, { allowMailtoTel: true });
             const isLegacyVal = rawDetailValue.toLowerCase() === 'sgsaimarketing@gmail.com';
             const isLegacyHref = safeHref.toLowerCase() === 'mailto:sgsaimarketing@gmail.com';
+            const rawSubtext = typeof detail.subtext === 'string' ? detail.subtext.trim() : fallbackDetail?.subtext;
+            const upgradedSubtext =
+              rawSubtext === 'AI Business Solutions Consultant · Executive Director'
+                ? 'Founder · AI Business Solutions Consultant'
+                : rawSubtext;
             return {
               label: asNonEmptyString(detail.label, fallbackDetail?.label || ''),
               value: isLegacyVal ? SITE_CONFIG.email : rawDetailValue,
-              subtext: typeof detail.subtext === 'string' ? detail.subtext.trim() : fallbackDetail?.subtext,
+              subtext: upgradedSubtext,
               href: (isLegacyHref ? `mailto:${SITE_CONFIG.email}` : safeHref) || undefined,
               type: fallbackDetail?.type || 'text',
             };
@@ -443,11 +524,19 @@ export function hydrateCrawlerSiteData(raw: unknown): SiteData {
     return sanitizeOfficialSocialUrl(fallback);
   };
 
+  const rawSeoTitle = asNonEmptyString(rawSeo.title, SEO_SETTINGS.title);
+  const rawSeoDescription = asNonEmptyString(rawSeo.description, SEO_SETTINGS.description);
+
   const seo = {
-    title: asNonEmptyString(rawSeo.title, SEO_SETTINGS.title),
-    description: asNonEmptyString(rawSeo.description, SEO_SETTINGS.description),
+    title: LEGACY_SEO_TITLES.has(rawSeoTitle) ? SEO_SETTINGS.title : rawSeoTitle,
+    description: LEGACY_SEO_DESCRIPTIONS.has(rawSeoDescription)
+      ? SEO_SETTINGS.description
+      : rawSeoDescription,
     ogImage: sanitizePublicUrl(rawSeo.ogImage) || SEO_SETTINGS.ogImage,
-    legalName: typeof rawSeo.legalName === 'string' ? rawSeo.legalName.trim() : '',
+    legalName:
+      typeof rawSeo.legalName === 'string' && rawSeo.legalName.trim().length > 0
+        ? rawSeo.legalName.trim()
+        : SEO_SETTINGS.legalName || 'SGS AI Marketing',
     googleSiteVerification: sanitizeVerificationToken(rawSeo.googleSiteVerification),
     bingSiteVerification: sanitizeVerificationToken(rawSeo.bingSiteVerification),
   };
@@ -579,7 +668,7 @@ export function renderCrawlerSemanticHtml(data: SiteData): string {
             <div class="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wider text-blue-600 mb-2">
               <span>${escapeHtml(cs.categoryLabel)}</span>
               ${cs.sector ? `<span>·</span><span>${escapeHtml(cs.sector)}</span>` : ''}
-              <span>·</span><span class="${cs.projectType === 'client' ? 'text-blue-700' : 'text-amber-700'}">${cs.projectType === 'client' ? 'Client Project' : 'Capability Showcase'}</span>
+              <span>·</span><span class="${cs.projectType === 'client' ? 'text-blue-700' : 'text-amber-700'}">${escapeHtml(cs.statusLabel || (cs.projectType === 'client' ? 'Client Project' : 'Capability Showcase'))}</span>
             </div>
             <h3 class="text-2xl font-bold text-slate-900 mb-2">${escapeHtml(cs.title)}</h3>
             <p class="text-slate-600 mb-5 leading-relaxed">${escapeHtml(cs.subtitle)}</p>
@@ -655,7 +744,7 @@ export function renderCrawlerSemanticHtml(data: SiteData): string {
             <h2 class="text-3xl md:text-5xl font-extrabold tracking-tight mb-4">${escapeHtml(data.whoWeAre.headlineMain)} <span class="text-blue-600">${escapeHtml(data.whoWeAre.headlineAccent)}</span></h2>
             <p class="text-lg text-slate-600 max-w-3xl mb-3 leading-relaxed">${escapeHtml(data.whoWeAre.description)}</p>
             <p class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 mb-2">${escapeHtml(data.whoWeAre.baseline)}</p>
-            <p class="text-xs text-slate-600 mb-10">${escapeHtml(data.config.philosophy || 'The New Way of Seeing Business')} · Operating Brand: ${escapeHtml(data.config.marketingBrandName)} (${escapeHtml(data.config.brandName)})</p>
+            <p class="text-xs text-slate-600 mb-10">${escapeHtml(data.config.philosophy || 'The New Way of Seeing Business')} · Registered Operator: ${escapeHtml(data.config.marketingBrandName)} (SSM Reg. No. SA0658351-U) · Public Umbrella: ${escapeHtml(data.config.brandName)} · Technology Brand: NIRAE AI</p>
             <div class="grid md:grid-cols-3 gap-6">
           ${whoCardsHtml}
             </div>
@@ -684,10 +773,40 @@ export function renderCrawlerSemanticHtml(data: SiteData): string {
           </div>
         </section>
 
+        <section id="nirae-ai" class="bg-[#070A11] text-white px-6 py-20 border-t border-white/10">
+          <div class="mx-auto max-w-7xl">
+            <p class="text-xs font-semibold uppercase tracking-[0.2em] text-sky-400 mb-3">NIRAE AI · TECHNOLOGY BY ${escapeHtml(data.config.brandName.toUpperCase())}</p>
+            <h2 class="text-3xl md:text-5xl font-extrabold tracking-tight mb-4">Intelligence that brings business into focus.</h2>
+            <p class="text-lg text-slate-300 max-w-3xl mb-3 leading-relaxed">NIRAE AI develops practical, human-guided systems for field operations, business documents and compliance.</p>
+            <p class="text-sm font-semibold text-white/90 mb-8">Observe. Understand. Structure.</p>
+            <div class="flex flex-wrap gap-3 mb-10">
+              <a href="#our-work" class="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white">Explore NIRAE Systems</a>
+              <a href="#contact" class="rounded-lg border border-white/25 px-5 py-2.5 text-sm font-semibold text-white">Request Compliance Early Access</a>
+            </div>
+            <div class="grid md:grid-cols-3 gap-6">
+              <article class="rounded-xl border border-white/10 bg-white/5 p-6">
+                <p class="text-xs font-semibold uppercase tracking-wider text-blue-400">DEPLOYED SYSTEM</p>
+                <h3 class="text-lg font-bold text-white mt-2">Work Completion &amp; Inspection</h3>
+                <p class="text-sm text-slate-300 mt-2 leading-relaxed">Photo-verified completion reporting and structured site inspection records built for commercial field teams.</p>
+              </article>
+              <article class="rounded-xl border border-white/10 bg-white/5 p-6">
+                <p class="text-xs font-semibold uppercase tracking-wider text-blue-400">CUSTOM BUSINESS TOOLS</p>
+                <h3 class="text-lg font-bold text-white mt-2">Documents &amp; Operations</h3>
+                <p class="text-sm text-slate-300 mt-2 leading-relaxed">Structured quotations, job documentation, purchase controls, and practical budget planning tools built around real workflows.</p>
+              </article>
+              <article class="rounded-xl border border-sky-400/30 bg-[#0B1424] p-6">
+                <p class="text-xs font-semibold uppercase tracking-wider text-sky-400">IN DEVELOPMENT · EARLY ACCESS</p>
+                <h3 class="text-lg font-bold text-white mt-2">NIRAE Compliance</h3>
+                <p class="text-sm text-slate-300 mt-2 leading-relaxed">An in-development compliance workspace for organising obligations, evidence, reviews and follow-up actions.</p>
+              </article>
+            </div>
+          </div>
+        </section>
+
         <section id="our-work" class="bg-slate-50 text-slate-900 px-6 py-20">
           <div class="mx-auto max-w-7xl">
             <p class="text-xs font-semibold uppercase tracking-[0.2em] text-blue-600 mb-3">SELECTED WORK</p>
-            <h2 class="text-3xl md:text-5xl font-extrabold tracking-tight mb-6">Selected Case Studies &amp; Production Portfolio</h2>
+            <h2 class="text-3xl md:text-5xl font-extrabold tracking-tight mb-6">Work built around real business needs.</h2>
             <div class="flex flex-wrap gap-2 mb-10">
           ${categoriesHtml}
             </div>
@@ -722,14 +841,14 @@ export function renderCrawlerSemanticHtml(data: SiteData): string {
       <footer class="border-t border-white/10 bg-[#0B0E14] text-slate-300 px-6 py-10">
         <div class="mx-auto max-w-7xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div>
-            <p class="font-bold text-white">${escapeHtml(data.config.brandName)} is the umbrella brand behind ${escapeHtml(data.config.marketingBrandName)} — serving Malaysia and Singapore.</p>
+            <p class="font-bold text-white">${escapeHtml(data.config.brandName)} is an umbrella brand operated by ${escapeHtml(data.config.marketingBrandName)}. NIRAE AI is its technology and product-development brand. (SSM Reg. No. SA0658351-U)</p>
             <p class="text-xs text-slate-400 mt-1">${escapeHtml(data.config.philosophy)} — ${escapeHtml(data.contact.footerTagline)}</p>
             <p class="text-xs text-slate-500 mt-1">${escapeHtml(data.contact.footerPrivacy)}</p>
           </div>
           <div class="text-xs text-slate-400">
             <p>${escapeHtml(data.config.regions)}</p>
             <p class="mt-1">WhatsApp / TK: ${escapeHtml(data.config.phoneTK)}${data.config.phoneAppointments ? ` · Appointments: ${escapeHtml(data.config.phoneAppointments)}` : ''}</p>
-            <p class="mt-1">${escapeHtml(data.config.copyright)}${data.seo?.legalName ? ` · ${escapeHtml(data.seo.legalName)}` : ''}</p>
+            <p class="mt-1">${escapeHtml(data.config.copyright)}${data.seo?.legalName ? ` · Operated by ${escapeHtml(data.seo.legalName)} (SSM Reg. No. SA0658351-U)` : ''}</p>
           </div>
         </div>
       </footer>
@@ -759,11 +878,20 @@ export function buildStructuredDataGraph(data: SiteData): Record<string, unknown
     .map((url) => sanitizeOfficialSocialUrl(sanitizePublicUrl(url)))
     .filter((url) => url.startsWith('https://'));
 
+  const registeredOperatorName =
+    data.seo?.legalName?.trim() || data.config.marketingBrandName || 'SGS AI Marketing';
+
   const organizationNode: Record<string, unknown> = {
     '@type': 'Organization',
     '@id': `${CANONICAL_ORIGIN}/#organization`,
-    name: data.config.brandName || 'SGS AI Group',
-    alternateName: data.config.marketingBrandName || 'SGS AI Marketing',
+    name: registeredOperatorName,
+    legalName: registeredOperatorName,
+    alternateName: data.config.brandName || 'SGS AI Group',
+    identifier: {
+      '@type': 'PropertyValue',
+      propertyID: 'SSM Registration No.',
+      value: 'SA0658351-U',
+    },
     url: `${CANONICAL_ORIGIN}/`,
     logo: {
       '@type': 'ImageObject',
@@ -780,6 +908,7 @@ export function buildStructuredDataGraph(data: SiteData): Record<string, unknown
     email: data.config.email || 'marketing@sgsaigroup.com',
     telephone: data.config.phoneTK || '+60 11-3944 0907',
     areaServed: ['Malaysia', 'Singapore'],
+    brand: { '@id': `${CANONICAL_ORIGIN}/#nirae-ai` },
     contactPoint: [
       {
         '@type': 'ContactPoint',
@@ -815,12 +944,38 @@ export function buildStructuredDataGraph(data: SiteData): Record<string, unknown
     },
   };
 
-  if (data.seo?.legalName && data.seo.legalName.trim().length > 0) {
-    organizationNode.legalName = data.seo.legalName.trim();
-  }
   if (sameAs.length > 0) {
     organizationNode.sameAs = sameAs;
   }
+
+  const niraeBrandNode: Record<string, unknown> = {
+    '@type': 'Brand',
+    '@id': `${CANONICAL_ORIGIN}/#nirae-ai`,
+    name: 'NIRAE AI',
+    slogan: 'Observe. Understand. Structure.',
+    url: `${CANONICAL_ORIGIN}/#nirae-ai`,
+    description:
+      'Technology and product-development brand operated under SGS AI Marketing focused on practical business systems for field completion, operations, and compliance.',
+  };
+
+  const niraeComplianceNode: Record<string, unknown> = {
+    '@type': 'Product',
+    '@id': `${CANONICAL_ORIGIN}/#nirae-compliance`,
+    name: 'NIRAE Compliance',
+    category: 'Compliance Software (In Development · Early Access)',
+    description:
+      'An in-development compliance workspace for organising obligations, evidence, reviews and follow-up actions.',
+    brand: { '@id': `${CANONICAL_ORIGIN}/#nirae-ai` },
+    manufacturer: { '@id': `${CANONICAL_ORIGIN}/#organization` },
+    url: `${CANONICAL_ORIGIN}/#nirae-ai`,
+    additionalProperty: [
+      {
+        '@type': 'PropertyValue',
+        name: 'Development Status',
+        value: 'In Development · Early Access',
+      },
+    ],
+  };
 
   const websiteNode: Record<string, unknown> = {
     '@type': 'WebSite',
@@ -905,7 +1060,14 @@ export function buildStructuredDataGraph(data: SiteData): Record<string, unknown
 
   return {
     '@context': 'https://schema.org',
-    '@graph': [organizationNode, websiteNode, ...imageNodes, ...videoNodes],
+    '@graph': [
+      organizationNode,
+      niraeBrandNode,
+      niraeComplianceNode,
+      websiteNode,
+      ...imageNodes,
+      ...videoNodes,
+    ],
   };
 }
 
@@ -1006,7 +1168,8 @@ export function renderLlmsMarkdown(data: SiteData): string {
   lines.push('');
   lines.push(`- Official Website: ${CANONICAL_ORIGIN}/`);
   lines.push(`- Umbrella Brand: ${data.config.brandName}`);
-  lines.push(`- Malaysia Operating Brand: ${data.config.marketingBrandName}`);
+  lines.push(`- Registered Operating Business: ${data.config.marketingBrandName} (SSM Reg. No. SA0658351-U)`);
+  lines.push(`- Technology & Product-Development Brand: NIRAE AI`);
   lines.push(`- Service Regions: ${data.config.regions}`);
   lines.push(`- Sitemap: ${CANONICAL_ORIGIN}/sitemap.xml`);
   lines.push('');
@@ -1048,6 +1211,24 @@ export function renderLlmsMarkdown(data: SiteData): string {
   }
   lines.push('');
 
+  lines.push(`## NIRAE AI`);
+  lines.push('**Intelligence that brings business into focus.**');
+  lines.push('');
+  lines.push(
+    'NIRAE AI is the technology and product-development brand operated under SGS AI Marketing (SSM Reg. No. SA0658351-U), focused on practical, human-guided business systems. Observe. Understand. Structure.'
+  );
+  lines.push('');
+  lines.push(
+    '- **Work Completion & Inspection (Deployed System)**: Photo-verified completion reporting and structured site inspection records built for commercial field teams.'
+  );
+  lines.push(
+    '- **Documents & Operations (Custom Business Tools)**: Structured quotations, job documentation, purchase controls, and practical budget planning tools built around real workflows.'
+  );
+  lines.push(
+    '- **NIRAE Compliance (In Development · Early Access)**: An in-development compliance workspace for organising obligations, evidence, reviews and follow-up actions.'
+  );
+  lines.push('');
+
   lines.push('## Selected Work & Case Studies');
   lines.push(
     `Categories: ${data.workCategories.map((cat) => cat.label).join(' · ')}`
@@ -1055,7 +1236,7 @@ export function renderLlmsMarkdown(data: SiteData): string {
   lines.push('');
 
   for (const cs of data.caseStudies) {
-    const typeLabel = cs.projectType === 'client' ? ' · Client Project' : ' · Capability Showcase';
+    const typeLabel = ` · ${cs.statusLabel || (cs.projectType === 'client' ? 'Client Project' : 'Capability Showcase')}`;
     const usesDeliverableDossier = ['company-assets', 'websites-commerce'].includes(cs.categoryId);
     lines.push(`### ${cs.title} (${cs.categoryLabel} · ${cs.sector}${typeLabel})`);
     lines.push(cs.subtitle);

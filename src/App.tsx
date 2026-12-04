@@ -15,6 +15,7 @@ import { WhoWeAre } from './components/WhoWeAre.tsx';
 import { Industries } from './components/Industries.tsx';
 import { Expertise } from './components/Expertise.tsx';
 import { SelectedWork } from './components/SelectedWork.tsx';
+import { NiraeAi } from './components/NiraeAi.tsx';
 import { Contact } from './components/Contact.tsx';
 import { Footer } from './components/Footer.tsx';
 import { ProjectModal } from './components/ProjectModal.tsx';
@@ -48,6 +49,7 @@ function WebsiteContent() {
   const [activeWorkCategory, setActiveWorkCategory] = useState<string>('brand-campaigns');
   const [preselectedObjective, setPreselectedObjective] = useState<string>('Brand Strategy & Creative');
   const [preselectedBriefNote, setPreselectedBriefNote] = useState<string>('');
+  const [preselectionVersion, setPreselectionVersion] = useState<number>(0);
 
   const handleNavigateToWork = (categoryId?: string) => {
     if (categoryId) {
@@ -59,13 +61,19 @@ function WebsiteContent() {
     }
   };
 
-  const handleNavigateToContact = (objective?: string) => {
+  const handleNavigateToContact = (objective?: string, briefNote?: string) => {
     trackConversionEvent('consultation_cta_click', {
       placement: objective ? 'expertise_scope' : 'page_cta',
       service_category: objective || 'General Inquiry',
     });
     if (objective) {
       setPreselectedObjective(objective);
+    }
+    if (briefNote !== undefined) {
+      setPreselectedBriefNote(briefNote);
+    }
+    if (objective || briefNote !== undefined) {
+      setPreselectionVersion((prev) => prev + 1);
     }
     const target = document.getElementById('contact');
     if (target) {
@@ -78,8 +86,8 @@ function WebsiteContent() {
       'brand-campaigns': 'Brand Strategy & Creative',
       'packaging-experience': 'Packaging & Visual Systems',
       'company-assets': 'Company Assets & Digital Presence',
-      'websites-commerce': 'Websites & Digital Experiences',
-      'ai-systems': 'AI Business Systems & Automation',
+      'websites-commerce': 'Websites & Digital Commerce',
+      'ai-systems': 'Custom Applications',
     };
     const objective = categoryObjectiveMap[project.categoryId] || 'Brand Strategy & Creative';
     trackConversionEvent('consultation_cta_click', {
@@ -90,6 +98,7 @@ function WebsiteContent() {
     setSelectedProject(null);
     setPreselectedObjective(objective);
     setPreselectedBriefNote(`Enquiring about a project similar to: ${project.title}`);
+    setPreselectionVersion((prev) => prev + 1);
     const target = document.getElementById('contact');
     if (target) {
       target.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -247,7 +256,18 @@ function WebsiteContent() {
             onScopeObjective={handleNavigateToContact}
           />
 
-          {/* 05 — Selected Work: Four Interactive Categories & Case Study Showcase */}
+          {/* 05 — NIRAE AI: Practical Business Technology & Optical Clarity */}
+          <NiraeAi
+            onExploreSystems={() => handleNavigateToWork('ai-systems')}
+            onRequestEarlyAccess={() =>
+              handleNavigateToContact(
+                'NIRAE Compliance',
+                'Requesting early access updates for NIRAE Compliance.'
+              )
+            }
+          />
+
+          {/* 06 — Selected Work: Five Interactive Categories & Case Study Showcase */}
           <SelectedWork
             activeCategory={activeWorkCategory}
             onCategoryChange={setActiveWorkCategory}
@@ -261,10 +281,11 @@ function WebsiteContent() {
             shouldPauseVideos={Boolean(selectedProject || showShowreel)}
           />
 
-          {/* 06 — Contact: Verified Business Details & Direct Action Enquiry Form */}
+          {/* 07 — Contact: Verified Business Details & Direct Action Enquiry Form */}
           <Contact
             preselectedObjective={preselectedObjective}
             preselectedBriefNote={preselectedBriefNote}
+            preselectionVersion={preselectionVersion}
           />
         </main>
 

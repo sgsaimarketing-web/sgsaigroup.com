@@ -15,35 +15,36 @@ const CAPABILITY_ROUTING: Record<string, { categoryId: string; objective: string
     categoryId: 'brand-campaigns',
     objective: 'Brand Strategy & Creative',
   },
-  'Digital Marketing': {
+  'Content & Campaigns': {
     categoryId: 'brand-campaigns',
-    objective: 'Digital Marketing & Performance',
+    objective: 'Content & Campaigns',
   },
-  'Content & Media Production': {
-    categoryId: 'packaging-experience',
-    objective: 'Content & Media Production',
-  },
-  'AI Applications & Engineering': {
-    categoryId: 'ai-systems',
-    objective: 'AI Applications & Engineering',
-  },
-  'Business Process Automation': {
-    categoryId: 'ai-systems',
-    objective: 'Business Process Automation',
-  },
-  'Websites & Digital Experiences': {
+  'Websites & Digital Commerce': {
     categoryId: 'websites-commerce',
-    objective: 'Websites & Digital Experiences',
+    objective: 'Websites & Digital Commerce',
+  },
+  'Custom Applications': {
+    categoryId: 'ai-systems',
+    objective: 'Custom Applications',
+  },
+  'Workflow Automation': {
+    categoryId: 'ai-systems',
+    objective: 'Workflow Automation',
+  },
+  'Compliance Systems': {
+    categoryId: 'ai-systems',
+    objective: 'NIRAE Compliance',
   },
 };
 
 const ICON_CATEGORY_MAP: Record<string, string> = {
   lightbulb: 'brand-campaigns',
   chart: 'brand-campaigns',
-  video: 'packaging-experience',
+  video: 'brand-campaigns',
   cpu: 'ai-systems',
   settings: 'ai-systems',
   monitor: 'websites-commerce',
+  shield: 'ai-systems',
 };
 
 export const Expertise: React.FC<ExpertiseProps> = ({

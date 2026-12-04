@@ -19,7 +19,7 @@ export const Header: React.FC = () => {
 
   useEffect(() => {
     let rafId = 0;
-    const sectionIds = ['home', 'about', 'industries', 'expertise', 'our-work', 'contact'];
+    const sectionIds = ['home', 'about', 'industries', 'expertise', 'nirae-ai', 'our-work', 'contact'];
 
     const updateScrollState = () => {
       rafId = 0;

@@ -43,7 +43,7 @@ import {
   SUPABASE_SITE_ROW_ID,
 } from '../lib/supabase.ts';
 
-export const CODEBASE_CONTENT_VERSION = '2026-12-02-v8-portfolio-credibility';
+export const CODEBASE_CONTENT_VERSION = '2026-12-04-v10-nirae-product-and-portfolio';
 const DRAFT_STORAGE_KEY = 'sgs_site_content_draft_v5';
 const DRAFT_DIRTY_FLAG_KEY = 'sgs_site_content_dirty_v1';
 const PUBLIC_LIVE_CACHE_KEY = 'sgs_public_live_cache_v1';
@@ -87,6 +87,48 @@ const LEGACY_MALLORA_TITLES = new Set([
   'Mallora Wellness Packaging System',
   'Mallora Wellness — Packaging & E-Commerce Foundation',
 ]);
+const LEGACY_STOCK_WELLNESS_IMAGES = new Set([
+  '/assets/work/luxury-fragrance.webp',
+  '/assets/work/luxury-fragrance.jpg',
+  '/assets/work/beauty-range.webp',
+  '/assets/work/beauty-range.jpg',
+]);
+
+export const REMOVED_PLACEHOLDER_CASE_IDS = new Set([
+  'artisanal-fmcg-packaging',
+  'luxury-retail-merchandising',
+  'infrastructure-digital-portal',
+  'supply-chain-network-suite',
+  'enterprise-workflow-automation',
+  'connected-intelligence-dashboard',
+]);
+
+export const REMOVED_PLACEHOLDER_CASE_TITLES = new Set([
+  'Artisanal Reserve Packaging Architecture',
+  'Flagship Merchandising & POS Displays',
+  'Essential Services Digital Hub & Stakeholder Platform',
+  'Fleet & Distributor Communications Network',
+  'Automated Multi-Channel Content & Reporting Engine',
+  'Southeast Asia Cross-Border Intelligence Matrix',
+]);
+
+export const REMOVED_FICTIONAL_AI_CASE_REPLACEMENTS: Record<string, string> = {
+  'supply-chain-network-suite': 'work-completion-inspection-system',
+  'enterprise-workflow-automation': 'business-document-operations-system',
+  'connected-intelligence-dashboard': 'budget-planning-tools',
+};
+
+const LEGACY_SEO_TITLES = new Set(['SGS AI Marketing Malaysia | SGS AI Group']);
+const LEGACY_SEO_DESCRIPTIONS = new Set([
+  'SGS AI Marketing delivers brand strategy, AI video production, digital marketing and intelligent business solutions across Malaysia and Singapore.',
+]);
+const LEGACY_CONTACT_SUBTEXTS = new Set([
+  'AI Business Solutions Consultant · Executive Director',
+]);
+const LEGACY_FOOTER_TAGLINES = new Set([
+  'Strategy-led. Human-led. AI-powered. Driven by NIRA™ — SGS AI Group’s commercial AI media engine.',
+  "Strategy-led. Human-led. AI-powered. Driven by NIRA™ — SGS AI Group's commercial AI media engine.",
+]);
 
 function upgradeLegacyWorkCategories(categories?: WorkCategory[]): WorkCategory[] {
   if (!Array.isArray(categories) || categories.length === 0) {
@@ -113,34 +155,89 @@ function upgradeLegacyCaseStudies(
     return DEFAULT_SITE_DATA.caseStudies;
   }
 
-  const upgraded = studies.map((project) => {
+  const mapped: CaseStudy[] = [];
+  for (const project of studies) {
+    const replacementId = REMOVED_FICTIONAL_AI_CASE_REPLACEMENTS[project.id];
+    if (replacementId) {
+      const replacement = DEFAULT_SITE_DATA.caseStudies.find((item) => item.id === replacementId);
+      if (replacement) mapped.push(replacement);
+      continue;
+    }
+
+    if (
+      REMOVED_PLACEHOLDER_CASE_IDS.has(project.id) ||
+      REMOVED_PLACEHOLDER_CASE_TITLES.has(project.title?.trim())
+    ) {
+      continue;
+    }
+
     if (project.id === 'mallora-wellness-packaging') {
-      return {
+      const latestMallora = DEFAULT_SITE_DATA.caseStudies.find(
+        (item) => item.id === 'mallora-wellness-packaging'
+      )!;
+      const hasLegacyStockImage = LEGACY_STOCK_WELLNESS_IMAGES.has(project.coverImage);
+      const isLegacyTitle = LEGACY_MALLORA_TITLES.has(project.title);
+      mapped.push({
         ...project,
         categoryId: 'websites-commerce',
         categoryLabel: 'Websites & Digital Commerce',
-        title: LEGACY_MALLORA_TITLES.has(project.title)
-          ? 'Mallora Wellness — E-commerce Setup & Visual Launch'
-          : project.title,
-      };
+        title:
+          isLegacyTitle || project.title === latestMallora.title
+            ? latestMallora.title
+            : project.title,
+        subtitle:
+          isLegacyTitle || hasLegacyStockImage ? latestMallora.subtitle : project.subtitle,
+        coverImage: hasLegacyStockImage ? latestMallora.coverImage : project.coverImage,
+        posterUrl: hasLegacyStockImage ? latestMallora.posterUrl : project.posterUrl,
+        thumbnails: hasLegacyStockImage ? latestMallora.thumbnails : project.thumbnails,
+        gallery: hasLegacyStockImage ? latestMallora.gallery : project.gallery,
+        challenge: isLegacyTitle || hasLegacyStockImage ? latestMallora.challenge : project.challenge,
+        approach: isLegacyTitle || hasLegacyStockImage ? latestMallora.approach : project.approach,
+        execution: isLegacyTitle || hasLegacyStockImage ? latestMallora.execution : project.execution,
+        outcome: isLegacyTitle || hasLegacyStockImage ? latestMallora.outcome : project.outcome,
+      });
+      continue;
     }
-    if (!shouldUpgradePortfolio) return project;
-    if (project.id === 'infrastructure-digital-portal') {
-      return {
-        ...project,
-        categoryId: 'websites-commerce',
-        categoryLabel: 'Websites & Digital Commerce',
-      };
+
+    if (project.id === 'rasa-dunia-packaging') {
+      const latestRasa = DEFAULT_SITE_DATA.caseStudies.find(
+        (item) => item.id === 'rasa-dunia-packaging'
+      )!;
+      const isLegacyRasa =
+        project.title === 'Rasa Dunia Signature Packaging' ||
+        LEGACY_STOCK_WELLNESS_IMAGES.has(project.coverImage);
+      mapped.push(
+        isLegacyRasa
+          ? latestRasa
+          : {
+              ...project,
+            }
+      );
+      continue;
     }
-    if (project.id === 'supply-chain-network-suite') {
-      return {
-        ...project,
-        categoryId: 'ai-systems',
-        categoryLabel: 'AI Systems & Business Automation',
-      };
+
+    if (project.id === 'work-completion-inspection-system') {
+      const latestBss = DEFAULT_SITE_DATA.caseStudies.find(
+        (item) => item.id === 'work-completion-inspection-system'
+      )!;
+      const usesKanthaAsset =
+        project.coverImage?.includes('kantha-') ||
+        project.posterUrl?.includes('kantha-') ||
+        project.thumbnails?.some((t) => t.includes('kantha-'));
+      mapped.push(usesKanthaAsset ? latestBss : project);
+      continue;
     }
-    return project;
-  });
+
+    mapped.push(project);
+  }
+
+  const seenIds = new Set<string>();
+  const upgraded: CaseStudy[] = [];
+  for (const project of mapped) {
+    if (seenIds.has(project.id)) continue;
+    seenIds.add(project.id);
+    upgraded.push(project);
+  }
 
   if (shouldUpgradePortfolio) {
     for (const requiredId of ['kantha-inflow-corporate-presence', 'kld-corporate-identity']) {
@@ -149,6 +246,22 @@ function upgradeLegacyCaseStudies(
         if (fallback) upgraded.push(fallback);
       }
     }
+  }
+
+  // Ensure Smart Contact Capture & WhatsApp Directory accompanies upgraded AI systems portfolios
+  const hasCoreAiSystems = upgraded.some(
+    (project) =>
+      project.id === 'work-completion-inspection-system' ||
+      project.id === 'business-document-operations-system'
+  );
+  if (
+    hasCoreAiSystems &&
+    !upgraded.some((project) => project.id === 'smart-contact-capture-directory')
+  ) {
+    const contactDirFallback = DEFAULT_SITE_DATA.caseStudies.find(
+      (project) => project.id === 'smart-contact-capture-directory'
+    );
+    if (contactDirFallback) upgraded.push(contactDirFallback);
   }
 
   const totals = upgraded.reduce<Record<string, number>>((counts, project) => {
@@ -182,7 +295,7 @@ export function sanitizeCaseStudies(
       ? p.coverImage
       : isImageAssetUrl(p.posterUrl)
       ? p.posterUrl!
-      : matchedDefault?.coverImage || '/assets/work/nelson-trading.png';
+      : matchedDefault?.coverImage || '/assets/work/nelson-trading.webp';
     const validPoster: string =
       isImageAssetUrl(p.posterUrl) && p.posterUrl ? p.posterUrl : validCover;
 
@@ -209,6 +322,11 @@ export function sanitizeCaseStudies(
     const isAccidentalTopLevelPlaceholder =
       LEGACY_NON_VIDEO_CASE_IDS.has(p.id) && p.videoUrl === '/assets/nira-loop.mp4';
 
+    const resolvedStatusLabel =
+      typeof p.statusLabel === 'string' && p.statusLabel.trim().length > 0
+        ? p.statusLabel.trim()
+        : matchedDefault?.statusLabel;
+
     if (p.hasVideo && !isAccidentalTopLevelPlaceholder) {
       const videoIsLiveBlob = isEphemeralBlobUrl(p.videoUrl) && activeBlobUrls?.has(p.videoUrl || '');
       const hasValidVideo =
@@ -217,6 +335,7 @@ export function sanitizeCaseStudies(
         return {
           ...p,
           projectType: resolvedProjectType,
+          ...(resolvedStatusLabel ? { statusLabel: resolvedStatusLabel } : {}),
           videoUrl: p.videoUrl,
           coverImage: validCover,
           posterUrl: validPoster,
@@ -226,6 +345,7 @@ export function sanitizeCaseStudies(
       return {
         ...p,
         projectType: resolvedProjectType,
+        ...(resolvedStatusLabel ? { statusLabel: resolvedStatusLabel } : {}),
         hasVideo: false,
         videoUrl: undefined,
         coverImage: validCover,
@@ -237,6 +357,7 @@ export function sanitizeCaseStudies(
     return {
       ...p,
       projectType: resolvedProjectType,
+      ...(resolvedStatusLabel ? { statusLabel: resolvedStatusLabel } : {}),
       hasVideo: isAccidentalTopLevelPlaceholder ? false : p.hasVideo,
       videoUrl: isAccidentalTopLevelPlaceholder ? undefined : p.videoUrl,
       coverImage: validCover,
@@ -306,10 +427,17 @@ export function hydrateSiteData(
         )
     : [];
 
-  // Upgrade only exact untouched pre-Phase-2 Hero copy/CTAs; custom admin values remain untouched
+  // Upgrade only exact untouched legacy Hero / WhoWeAre / Industries / Expertise defaults; custom admin values remain untouched
+  if (
+    Array.isArray(rawHero.headlineLines) &&
+    rawHero.headlineLines.join(' ').trim() === 'WE BUILD WHAT MOVES BUSINESS FORWARD.'
+  ) {
+    rawHero.headlineLines = [...DEFAULT_SITE_DATA.hero.headlineLines];
+  }
   if (
     typeof rawHero.supportParagraph === 'string' &&
-    LEGACY_HERO_SUPPORT_PARAGRAPHS.has(rawHero.supportParagraph.trim())
+    (LEGACY_HERO_SUPPORT_PARAGRAPHS.has(rawHero.supportParagraph.trim()) ||
+      rawHero.supportParagraph.trim().startsWith('From startups to established enterprises,'))
   ) {
     rawHero.supportParagraph = DEFAULT_SITE_DATA.hero.supportParagraph;
   }
@@ -320,18 +448,39 @@ export function hydrateSiteData(
     rawHero.primaryCta = { ...DEFAULT_SITE_DATA.hero.primaryCta };
   }
   if (
-    rawHero.secondaryCta?.label?.trim() === 'Watch Showreel' &&
-    rawHero.secondaryCta?.href?.trim() === '#showreel'
+    (rawHero.secondaryCta?.label?.trim() === 'Watch Showreel' &&
+      rawHero.secondaryCta?.href?.trim() === '#showreel') ||
+    (rawHero.secondaryCta?.label?.trim() === 'Explore Our Work' &&
+      rawHero.secondaryCta?.href?.trim() === '#our-work')
   ) {
     rawHero.secondaryCta = { ...DEFAULT_SITE_DATA.hero.secondaryCta };
   }
 
+  const incomingWho = incoming.whoWeAre;
+  const isUntouchedLegacyWhoHeadline =
+    incomingWho?.headlineMain?.trim() === 'Creative by instinct.' ||
+    incomingWho?.headlineAccent?.trim() === 'Intelligent by design.';
   const mergedWhoWeAre: WhoWeAreContent = {
     ...DEFAULT_SITE_DATA.whoWeAre,
-    ...(incoming.whoWeAre || {}),
+    ...(incomingWho || {}),
+    headlineMain: isUntouchedLegacyWhoHeadline
+      ? DEFAULT_SITE_DATA.whoWeAre.headlineMain
+      : incomingWho?.headlineMain || DEFAULT_SITE_DATA.whoWeAre.headlineMain,
+    headlineAccent: isUntouchedLegacyWhoHeadline
+      ? DEFAULT_SITE_DATA.whoWeAre.headlineAccent
+      : incomingWho?.headlineAccent || DEFAULT_SITE_DATA.whoWeAre.headlineAccent,
+    description: isUntouchedLegacyWhoHeadline
+      ? DEFAULT_SITE_DATA.whoWeAre.description
+      : incomingWho?.description || DEFAULT_SITE_DATA.whoWeAre.description,
+    cards:
+      isUntouchedLegacyWhoHeadline || !Array.isArray(incomingWho?.cards) || incomingWho.cards.length === 0
+        ? DEFAULT_SITE_DATA.whoWeAre.cards
+        : incomingWho.cards,
     pathways:
-      Array.isArray(incoming.whoWeAre?.pathways) && incoming.whoWeAre.pathways.length > 0
-        ? incoming.whoWeAre.pathways
+      !isUntouchedLegacyWhoHeadline &&
+      Array.isArray(incomingWho?.pathways) &&
+      incomingWho.pathways.length > 0
+        ? incomingWho.pathways
         : DEFAULT_SITE_DATA.whoWeAre.pathways,
   };
 
@@ -357,13 +506,37 @@ export function hydrateSiteData(
     mergedContact.details = mergedContact.details.map((detail) => {
       const isLegacyVal = detail.value?.trim().toLowerCase() === LEGACY_PUBLIC_EMAIL;
       const isLegacyHref = detail.href?.trim().toLowerCase() === `mailto:${LEGACY_PUBLIC_EMAIL}`;
-      if (!isLegacyVal && !isLegacyHref) return detail;
+      const isLegacySubtext =
+        typeof detail.subtext === 'string' &&
+        LEGACY_CONTACT_SUBTEXTS.has(detail.subtext.trim());
+      if (!isLegacyVal && !isLegacyHref && !isLegacySubtext) return detail;
       return {
         ...detail,
         value: isLegacyVal ? OFFICIAL_PUBLIC_EMAIL : detail.value,
         href: isLegacyHref ? `mailto:${OFFICIAL_PUBLIC_EMAIL}` : detail.href,
+        subtext: isLegacySubtext ? 'Founder · AI Business Solutions Consultant' : detail.subtext,
       };
     });
+  }
+  if (
+    typeof mergedContact.footerTagline === 'string' &&
+    LEGACY_FOOTER_TAGLINES.has(mergedContact.footerTagline.trim())
+  ) {
+    mergedContact.footerTagline = DEFAULT_SITE_DATA.contact.footerTagline;
+  }
+
+  const mergedSeo: SeoSettings = {
+    ...SEO_SETTINGS,
+    ...(incoming.seo || {}),
+  };
+  if (LEGACY_SEO_TITLES.has(mergedSeo.title.trim())) {
+    mergedSeo.title = SEO_SETTINGS.title;
+  }
+  if (LEGACY_SEO_DESCRIPTIONS.has(mergedSeo.description.trim())) {
+    mergedSeo.description = SEO_SETTINGS.description;
+  }
+  if (!mergedSeo.legalName || !mergedSeo.legalName.trim()) {
+    mergedSeo.legalName = SEO_SETTINGS.legalName;
   }
 
   return {
@@ -375,7 +548,7 @@ export function hydrateSiteData(
     industries: { ...DEFAULT_SITE_DATA.industries, ...(incoming.industries || {}) },
     expertise: { ...DEFAULT_SITE_DATA.expertise, ...(incoming.expertise || {}) },
     contact: mergedContact,
-    seo: { ...SEO_SETTINGS, ...(incoming.seo || {}) },
+    seo: mergedSeo,
     social: {
       linkedin:
         sanitizeOfficialSocialUrl(incoming.social?.linkedin) ||

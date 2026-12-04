@@ -30,18 +30,24 @@ test('navigation contains exactly the 5 links from the approved mockup', () => {
 
 test('hero content matches approved growth CTA hierarchy and retains showreel source', () => {
   assert.equal(HERO_CONTENT.eyebrow, 'THE NEW WAY OF SEEING BUSINESS');
-  assert.deepEqual(HERO_CONTENT.headlineLines, ['WE BUILD WHAT', 'MOVES BUSINESS', 'FORWARD.']);
+  assert.deepEqual(HERO_CONTENT.headlineLines, [
+    'WE BUILD BRANDS,',
+    'CAMPAIGNS AND',
+    'INTELLIGENT SYSTEMS.',
+  ]);
   assert.equal(HERO_CONTENT.primaryCta.label, 'Discuss Your Project');
   assert.equal(HERO_CONTENT.primaryCta.href, '#contact');
-  assert.equal(HERO_CONTENT.secondaryCta.label, 'Explore Our Work');
-  assert.equal(HERO_CONTENT.secondaryCta.href, '#our-work');
+  assert.equal(HERO_CONTENT.secondaryCta.label, 'Discover NIRAE AI');
+  assert.equal(HERO_CONTENT.secondaryCta.href, '#nirae-ai');
   assert.equal(HERO_CONTENT.niraBadge.title, 'NIRA');
-  assert.ok(HERO_CONTENT.supportParagraph.includes('Strategy-led. Human-led. AI-powered.'));
+  assert.ok(HERO_CONTENT.supportParagraph.includes('Malaysian businesses'));
   assert.ok(CONTACT_CONTENT.footerTagline?.includes('Strategy-led. Human-led. AI-powered.'));
   assert.ok(HERO_CONTENT.showreelVideo && isVideoAssetUrl(HERO_CONTENT.showreelVideo));
 });
 
 test('who we are contains 3 core discipline cards and 3 engagement pathways', () => {
+  assert.equal(WHO_WE_ARE_CONTENT.headlineMain, 'One partner for brand growth.');
+  assert.equal(WHO_WE_ARE_CONTENT.headlineAccent, 'And business technology.');
   assert.equal(WHO_WE_ARE_CONTENT.baseline, 'CREATE · CONNECT · ENGINEER');
   assert.equal(WHO_WE_ARE_CONTENT.cards.length, 3);
   assert.equal(WHO_WE_ARE_CONTENT.cards[0].title, 'CREATE');
@@ -59,17 +65,26 @@ test('industries section contains all 5 required industries', () => {
   const titles = INDUSTRIES_CONTENT.items.map((i) => i.title);
   assert.deepEqual(titles, [
     'FMCG & Consumer Brands',
-    'Industrial & Engineering',
-    'Retail & Consumer Experience',
-    'Corporate & Professional Services',
-    'Trading & Distribution',
+    'Industrial & Essential Services',
+    'Retail & Digital Commerce',
+    'SMEs & Professional Services',
+    'Distribution & Supply Chain',
   ]);
 });
 
 test('expertise section contains all 6 core capabilities', () => {
   assert.equal(EXPERTISE_CONTENT.capabilities.length, 6);
-  assert.equal(EXPERTISE_CONTENT.capabilities[0].title, 'Brand Strategy & Creative');
-  assert.equal(EXPERTISE_CONTENT.capabilities[5].title, 'Websites & Digital Experiences');
+  assert.deepEqual(
+    EXPERTISE_CONTENT.capabilities.map((c) => c.title),
+    [
+      'Brand Strategy & Creative',
+      'Content & Campaigns',
+      'Websites & Digital Commerce',
+      'Custom Applications',
+      'Workflow Automation',
+      'Compliance Systems',
+    ]
+  );
 });
 
 test('selected work has 5 deliverable-led categories and rich case study dossiers', () => {
@@ -104,10 +119,51 @@ test('selected work has 5 deliverable-led categories and rich case study dossier
   assert.ok(primaryProject.outcome);
   assert.ok(primaryProject.thumbnails.length >= 3);
 
-  for (const nonVideoId of [
-    'nelson-trading-launch',
+  assert.equal(CASE_STUDIES.length, 12);
+  for (const removedId of [
+    'artisanal-fmcg-packaging',
+    'luxury-retail-merchandising',
+    'infrastructure-digital-portal',
+    'supply-chain-network-suite',
     'enterprise-workflow-automation',
     'connected-intelligence-dashboard',
+  ]) {
+    assert.equal(
+      CASE_STUDIES.some((c) => c.id === removedId),
+      false,
+      `Removed placeholder case study ${removedId} must not remain`
+    );
+  }
+
+  const bss = CASE_STUDIES.find((c) => c.id === 'work-completion-inspection-system');
+  assert.ok(bss);
+  assert.equal(bss.projectType, 'client');
+  assert.equal(bss.statusLabel, 'Deployed Custom System');
+  assert.equal(bss.categoryId, 'ai-systems');
+  assert.equal(bss.coverImage.includes('kantha-'), false);
+
+  const docOps = CASE_STUDIES.find((c) => c.id === 'business-document-operations-system');
+  assert.ok(docOps);
+  assert.equal(docOps.projectType, 'capability');
+  assert.equal(docOps.statusLabel, 'Custom-Built');
+
+  const budgetTools = CASE_STUDIES.find((c) => c.id === 'budget-planning-tools');
+  assert.ok(budgetTools);
+  assert.equal(budgetTools.projectType, 'capability');
+  assert.equal(budgetTools.statusLabel, 'Custom-Built');
+
+  const contactDir = CASE_STUDIES.find((c) => c.id === 'smart-contact-capture-directory');
+  assert.ok(contactDir);
+  assert.equal(contactDir.projectType, 'capability');
+  assert.equal(contactDir.statusLabel, 'Custom-Built');
+  assert.equal(contactDir.categoryId, 'ai-systems');
+
+  for (const nonVideoId of [
+    'nelson-trading-launch',
+    'work-completion-inspection-system',
+    'business-document-operations-system',
+    'budget-planning-tools',
+    'smart-contact-capture-directory',
   ]) {
     const item = CASE_STUDIES.find((c) => c.id === nonVideoId);
     assert.ok(item, `Missing ${nonVideoId}`);
@@ -126,6 +182,8 @@ test('selected work has 5 deliverable-led categories and rich case study dossier
 
 test('contact section preserves verified direct communication links', () => {
   assert.equal(CONTACT_CONTENT.details[0].value, '+60 11-3944 0907');
+  assert.equal(CONTACT_CONTENT.details[0].subtext, 'Founder · AI Business Solutions Consultant');
+  assert.equal(CONTACT_CONTENT.details[0].subtext?.includes('Executive Director'), false);
   assert.equal(CONTACT_CONTENT.details[1].value, '+60 17-270 8575');
   assert.equal(CONTACT_CONTENT.details[2].value, 'marketing@sgsaigroup.com');
   assert.ok(CONTACT_CONTENT.successMessage && CONTACT_CONTENT.successMessage.length > 20);
@@ -165,6 +223,21 @@ test('all case study assets exist on disk and non-video posters are typed as ima
   checkAssetExists(HERO_CONTENT.backgroundImage);
   checkAssetExists(HERO_CONTENT.backgroundVideo);
   checkAssetExists(SITE_CONFIG.heroImage);
+  checkAssetExists('/assets/nirae-bg.webm');
+  checkAssetExists('/assets/nirae-bg.mp4');
+  checkAssetExists('/assets/nirae-bg-poster.webp');
+  assert.ok(
+    fs.statSync(path.join(process.cwd(), 'public/assets/nirae-bg.webm')).size <= 800 * 1024,
+    'nirae-bg.webm must stay <= 800 KB'
+  );
+  assert.ok(
+    fs.statSync(path.join(process.cwd(), 'public/assets/nirae-bg.mp4')).size <= 1100 * 1024,
+    'nirae-bg.mp4 must stay <= 1.1 MB'
+  );
+  assert.ok(
+    fs.statSync(path.join(process.cwd(), 'public/assets/nirae-bg-poster.webp')).size < 50 * 1024,
+    'nirae-bg-poster.webp must stay < 50 KB'
+  );
   assert.ok(HERO_CONTENT.backgroundVideo && isVideoAssetUrl(HERO_CONTENT.backgroundVideo));
 });
 

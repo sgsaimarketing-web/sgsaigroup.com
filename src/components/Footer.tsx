@@ -158,7 +158,9 @@ export const Footer: React.FC = () => {
               {config.philosophy}
             </p>
             <p className="mt-2 text-sm leading-relaxed text-[#94A3B8]">
-              <strong className="text-white font-semibold">{config.brandName}</strong> is the umbrella brand behind <strong className="text-white font-semibold">{config.marketingBrandName}</strong>.
+              <strong className="text-white font-semibold">{config.brandName}</strong> is an umbrella brand operated by{' '}
+              <strong className="text-white font-semibold">{config.marketingBrandName}</strong>.{' '}
+              <strong className="text-white font-semibold">NIRAE AI</strong> is its technology and product-development brand. (SSM Reg. No. SA0658351-U)
             </p>
           </div>
         </div>
@@ -259,7 +261,7 @@ export const Footer: React.FC = () => {
           <div>
             <p className="type-meta text-[#94A3B8]">
               {config.copyright}
-              {siteData.seo?.legalName ? ` · ${siteData.seo.legalName}` : ''}
+              {siteData.seo?.legalName ? ` · Operated by ${siteData.seo.legalName} (SSM Reg. No. SA0658351-U)` : ''}
             </p>
             {contact.footerPrivacy && (
               <p className="mt-1 type-meta text-[#94A3B8]">

@@ -18,7 +18,7 @@ interface IndustriesProps {
 const INDUSTRY_TO_WORK_CATEGORY: Record<string, string> = {
   fmcg: 'brand-campaigns',
   industrial: 'company-assets',
-  retail: 'packaging-experience',
+  retail: 'websites-commerce',
   sme: 'ai-systems',
   distribution: 'ai-systems',
 };

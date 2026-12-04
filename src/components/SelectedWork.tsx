@@ -191,7 +191,7 @@ export const SelectedWork: React.FC<SelectedWorkProps> = ({
               <p className="type-eyebrow text-[#64748B]">SELECTED WORK</p>
 
               <h2 className="mt-4 sm:mt-5 type-h2 text-[#101318]">
-                Ideas that create <span className="block">real-world impact.</span>
+                Work built around <span className="block">real business needs.</span>
               </h2>
             </div>
 
@@ -353,7 +353,7 @@ export const SelectedWork: React.FC<SelectedWorkProps> = ({
                         : 'border-amber-300/40 bg-amber-950/75 text-amber-100'
                     }`}
                   >
-                    {project.projectType === 'client' ? 'Client Project' : 'Capability Showcase'}
+                    {project.statusLabel || (project.projectType === 'client' ? 'Client Project' : 'Capability Showcase')}
                   </div>
 
                   {/* Top Overlay Meta: Clean Video Control & Indicator Only */}

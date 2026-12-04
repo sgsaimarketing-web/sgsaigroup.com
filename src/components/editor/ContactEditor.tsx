@@ -309,7 +309,7 @@ export const ContactEditor: React.FC = () => {
                   type="text"
                   value={detail.subtext || ''}
                   onChange={(e) => updateDetail(idx, { subtext: e.target.value })}
-                  placeholder="e.g. Executive Director"
+                  placeholder="e.g. Founder · AI Business Solutions Consultant"
                   className="w-full rounded bg-black/50 border border-white/10 px-2.5 py-1 text-xs text-white focus:border-[#2563EB] focus:outline-none"
                 />
               </div>

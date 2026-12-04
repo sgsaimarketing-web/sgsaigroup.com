@@ -47,6 +47,7 @@ interface ContactProps {
   preselectedObjective?: string;
   preselectedPathway?: string;
   preselectedBriefNote?: string;
+  preselectionVersion?: number;
 }
 
 type SubmissionState =
@@ -65,15 +66,17 @@ export const Contact: React.FC<ContactProps> = ({
   preselectedObjective,
   preselectedPathway,
   preselectedBriefNote,
+  preselectionVersion = 0,
 }) => {
   const { siteData } = useSiteContent();
   const device = useEffectiveDevice();
   const contact = siteData.contact;
 
   const serviceOptions = useMemo(() => {
-    const baseOptions = siteData.expertise.capabilities.map((cap) =>
-      cap.title === 'Digital Marketing' ? 'Digital Marketing & Performance' : cap.title
-    );
+    const baseOptions = siteData.expertise.capabilities.map((cap) => cap.title);
+    if (!baseOptions.includes('NIRAE Compliance')) {
+      baseOptions.push('NIRAE Compliance');
+    }
     if (preselectedObjective && !baseOptions.includes(preselectedObjective)) {
       baseOptions.unshift(preselectedObjective);
     }
@@ -239,24 +242,29 @@ export const Contact: React.FC<ContactProps> = ({
       setFormData((prev) => ({ ...prev, service: preselectedObjective }));
       setSubmission({ kind: 'idle' });
     }
-  }, [preselectedObjective]);
+  }, [preselectedObjective, preselectionVersion]);
 
   useEffect(() => {
     if (preselectedPathway) {
       setFormData((prev) => ({ ...prev, engagementPathway: preselectedPathway }));
       setSubmission({ kind: 'idle' });
     }
-  }, [preselectedPathway]);
+  }, [preselectedPathway, preselectionVersion]);
 
   useEffect(() => {
     if (preselectedBriefNote) {
       setFormData((prev) => ({
         ...prev,
-        message: prev.message.trim() ? prev.message : preselectedBriefNote,
+        message:
+          !prev.message.trim() ||
+          prev.message.startsWith('Enquiring about a project similar to:') ||
+          prev.message.startsWith('Requesting early access')
+            ? preselectedBriefNote
+            : prev.message,
       }));
       setSubmission({ kind: 'idle' });
     }
-  }, [preselectedBriefNote]);
+  }, [preselectedBriefNote, preselectionVersion]);
 
   const layout = resolveSectionLayoutForDevice(device, contact.responsiveLayout, {
     mobile: { paddingY: 'compact' },
