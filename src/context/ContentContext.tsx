@@ -204,6 +204,20 @@ const LEGACY_CONTACT_CARD_INTROS = new Set([
   'Share your brief below, or contact TK directly by WhatsApp or email. Your enquiry will be reviewed, and we aim to respond within one business day.',
 ]);
 const LEGACY_COPYRIGHTS = new Set(['© 2026 SGS AI Group. All rights reserved.']);
+const LEGACY_PHILOSOPHY_SLOGANS = new Set([
+  'The New Way of Seeing Business',
+  'Human Thinking. Intelligent Execution.',
+]);
+const SSM_REGISTRATION_NUMBER = 'SA0658351-U';
+
+function isSsmIdentifierOnly(value?: string): boolean {
+  if (typeof value !== 'string') return false;
+  const trimmed = value.trim();
+  return (
+    trimmed.toUpperCase() === SSM_REGISTRATION_NUMBER ||
+    /^SSM(\s+Registration)?(\s+No\.?)?:?\s*SA0658351-U$/i.test(trimmed)
+  );
+}
 
 function upgradeLegacyWorkCategories(categories?: WorkCategory[]): WorkCategory[] {
   if (!Array.isArray(categories) || categories.length === 0) {
@@ -770,6 +784,18 @@ export function hydrateSiteData(
     ...DEFAULT_SITE_DATA.config,
     ...(incoming.config || {}),
   };
+  if (isSsmIdentifierOnly(mergedConfig.brandName)) {
+    mergedConfig.brandName = DEFAULT_SITE_DATA.config.brandName;
+  }
+  if (isSsmIdentifierOnly(mergedConfig.marketingBrandName)) {
+    mergedConfig.marketingBrandName = DEFAULT_SITE_DATA.config.marketingBrandName;
+  }
+  if (
+    !mergedConfig.philosophy?.trim() ||
+    LEGACY_PHILOSOPHY_SLOGANS.has(mergedConfig.philosophy.trim())
+  ) {
+    mergedConfig.philosophy = DEFAULT_SITE_DATA.config.philosophy;
+  }
   if (mergedConfig.email?.trim().toLowerCase() === LEGACY_PUBLIC_EMAIL) {
     mergedConfig.email = OFFICIAL_PUBLIC_EMAIL;
   }
@@ -875,8 +901,23 @@ export function hydrateSiteData(
   if (LEGACY_SEO_DESCRIPTIONS.has(mergedSeo.description.trim())) {
     mergedSeo.description = SEO_SETTINGS.description;
   }
-  if (!mergedSeo.legalName || !mergedSeo.legalName.trim()) {
+  if (
+    !mergedSeo.legalName ||
+    !mergedSeo.legalName.trim() ||
+    isSsmIdentifierOnly(mergedSeo.legalName)
+  ) {
     mergedSeo.legalName = SEO_SETTINGS.legalName;
+  }
+  if (!mergedSeo.googleSiteVerification?.trim()) {
+    try {
+      const metaEnv = (import.meta as { env?: Record<string, string | undefined> }).env;
+      const envToken = metaEnv?.VITE_GOOGLE_SITE_VERIFICATION?.trim() || '';
+      if (/^[a-zA-Z0-9_-]{8,128}$/.test(envToken)) {
+        mergedSeo.googleSiteVerification = envToken;
+      }
+    } catch {
+      // ignore in non-Vite runtimes
+    }
   }
 
   return {

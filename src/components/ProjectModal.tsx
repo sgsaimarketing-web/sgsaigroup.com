@@ -466,6 +466,9 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                         <img
                           src={activePoster}
                           alt={`${project.title} — ${project.categoryLabel}`}
+                          width={1200}
+                          height={900}
+                          decoding="async"
                           onError={handleImageError}
                           className={`h-full w-full select-none ${fitClass} ${focalClass}`}
                         />
@@ -572,6 +575,9 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                       key={`modal-img-${currentMedia.id || activeMediaIndex}-${getMediaDisplaySrc(currentMedia)}`}
                       src={getMediaDisplaySrc(currentMedia)}
                       alt={`${project.title} — ${currentMedia.caption || `Visual 0${activeMediaIndex + 1}`} (${project.categoryLabel})`}
+                      width={1200}
+                      height={900}
+                      decoding="async"
                       onError={handleImageError}
                       className={`h-full w-full select-none ${fitClass} ${focalClass}`}
                     />
@@ -651,6 +657,10 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                       key={`thumb-img-${thumb.id || idx}-${thumbImg}`}
                       src={thumbImg}
                       alt={`${project.title} — ${thumb.caption || `Thumbnail 0${idx + 1}`}`}
+                      width={112}
+                      height={198}
+                      loading="lazy"
+                      decoding="async"
                       onError={handleImageError}
                       className="h-full w-full object-cover"
                     />

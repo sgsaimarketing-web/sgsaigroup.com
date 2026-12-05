@@ -130,6 +130,17 @@ function WebsiteContent() {
       setMeta('meta[name="twitter:image"]', siteData.seo.ogImage);
     }
 
+    const verificationCode = siteData.seo?.googleSiteVerification?.trim();
+    if (verificationCode) {
+      let verificationMeta = document.querySelector('meta[name="google-site-verification"]');
+      if (!verificationMeta) {
+        verificationMeta = document.createElement('meta');
+        verificationMeta.setAttribute('name', 'google-site-verification');
+        document.head.appendChild(verificationMeta);
+      }
+      verificationMeta.setAttribute('content', verificationCode);
+    }
+
     const ldScript = document.querySelector('script[type="application/ld+json"]');
     if (ldScript) {
       ldScript.textContent = serializeJsonLd(buildStructuredDataGraph(siteData));
@@ -235,7 +246,7 @@ function WebsiteContent() {
 
         {/* Main Content Area matching Approved Mockup Layout */}
         <main id="main-content">
-          {/* 01 — Hero: Cinematic NIRA AI World Widescreen Teaser & Headlines */}
+          {/* 01 — Hero: Cinematic NIRAE AI Widescreen Teaser & Headlines */}
           <Hero
             onOpenShowreel={() => {
               trackConversionEvent('showreel_play', { placement: 'hero_cta' });

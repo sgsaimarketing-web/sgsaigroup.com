@@ -12,6 +12,7 @@ import {
   renderLlmsMarkdown,
   renderSitemapXml,
 } from './crawlerRenderer.ts';
+import { getPublishedSitemapEntries, PLANNED_SEO_ROUTES } from './seoRoutes.ts';
 
 const SAMPLE_INDEX_TEMPLATE = `<!doctype html>
 <html lang="en">
@@ -22,9 +23,11 @@ const SAMPLE_INDEX_TEMPLATE = `<!doctype html>
     <meta property="og:title" content="Placeholder OG Title" />
     <meta property="og:description" content="Placeholder OG Description" />
     <meta property="og:image" content="https://sgsaigroup.com/assets/placeholder.jpg" />
+    <meta property="og:image:alt" content="Placeholder Alt" />
     <meta name="twitter:title" content="Placeholder Twitter Title" />
     <meta name="twitter:description" content="Placeholder Twitter Description" />
     <meta name="twitter:image" content="https://sgsaigroup.com/assets/placeholder.jpg" />
+    <meta name="twitter:image:alt" content="Placeholder Alt" />
     <script type="application/ld+json">{}</script>
   </head>
   <body>
@@ -190,9 +193,10 @@ test('sanitizePublicUrl allows valid relative paths, https URLs, and safe hashes
   assert.equal(sanitizePublicUrl('/assets/a.png\n'), '');
 });
 
-test('injectPrerenderedRootHtml populates #root and syncs title and description metadata while preserving script tags', () => {
+test('injectPrerenderedRootHtml populates #root and syncs lang, title, description, and alt metadata while preserving script tags', () => {
   const rendered = injectPrerenderedRootHtml(SAMPLE_INDEX_TEMPLATE, DEFAULT_CRAWLER_SITE_DATA);
 
+  assert.ok(rendered.includes('<html lang="en-MY">'));
   assert.ok(rendered.includes('<div id="root">\n<div data-sgs-prerender="true"'));
   assert.ok(
     rendered.includes(
@@ -202,6 +206,11 @@ test('injectPrerenderedRootHtml populates #root and syncs title and description 
   assert.ok(
     rendered.includes(
       'content="SGS AI Marketing helps Malaysian businesses build stronger brands, websites and practical systems for campaigns, operations, documents and compliance."'
+    )
+  );
+  assert.ok(
+    rendered.includes(
+      'content="SGS AI Marketing — Brand Strategy, Creative Production and Practical Business Systems"'
     )
   );
   assert.ok(rendered.includes('<script type="module" src="/assets/index-test.js"></script>'));
@@ -225,10 +234,11 @@ test('buildStructuredDataGraph emits valid Schema.org graph, verified sameAs URL
   assert.equal(graph['@context'], 'https://schema.org');
   const org = graph['@graph'].find((n) => n['@type'] === 'Organization');
   const niraeBrand = graph['@graph'].find((n) => n['@type'] === 'Brand');
-  const niraeCompliance = graph['@graph'].find((n) => n['@type'] === 'Product');
+  const niraeCompliance = graph['@graph'].find((n) => n['@type'] === 'SoftwareApplication');
   const website = graph['@graph'].find((n) => n['@type'] === 'WebSite');
   const videos = graph['@graph'].filter((n) => n['@type'] === 'VideoObject');
   const images = graph['@graph'].filter((n) => n['@type'] === 'ImageObject');
+  const heroImageNode = images.find((n) => n['@id'] === 'https://sgsaigroup.com/#hero-visual');
 
   assert.ok(org);
   assert.equal(org.name, 'SGS AI Marketing');
@@ -239,7 +249,26 @@ test('buildStructuredDataGraph emits valid Schema.org graph, verified sameAs URL
     propertyID: 'SSM Registration No.',
     value: 'SA0658351-U',
   });
-  assert.equal(org.slogan, 'The New Way of Seeing Business');
+  assert.equal(org.slogan, 'A New Way of Seeing Business');
+  assert.deepEqual(org.areaServed, [
+    { '@type': 'Country', name: 'Malaysia' },
+    { '@type': 'Country', name: 'Singapore' },
+  ]);
+  assert.deepEqual(org.contactPoint, [
+    {
+      '@type': 'ContactPoint',
+      telephone: '+60-11-3944-0907',
+      contactType: 'sales',
+      email: 'marketing@sgsaigroup.com',
+      areaServed: ['MY', 'SG'],
+    },
+    {
+      '@type': 'ContactPoint',
+      telephone: '+60-17-270-8575',
+      contactType: 'appointments',
+      areaServed: ['MY', 'SG'],
+    },
+  ]);
   assert.deepEqual(org.sameAs, [
     'https://www.linkedin.com/company/sgs-ai-marketing',
     'https://www.facebook.com/sgsaimarketing',
@@ -261,26 +290,53 @@ test('buildStructuredDataGraph emits valid Schema.org graph, verified sameAs URL
   assert.ok(niraeBrand);
   assert.equal(niraeBrand['@id'], 'https://sgsaigroup.com/#nirae-ai');
   assert.equal(niraeBrand.name, 'NIRAE AI');
+  assert.equal(niraeBrand.alternateName, 'NIRAE');
   assert.equal(niraeBrand.slogan, 'Observe. Organise. Act.');
 
   assert.ok(niraeCompliance);
   assert.equal(niraeCompliance['@id'], 'https://sgsaigroup.com/#nirae-compliance');
   assert.equal(niraeCompliance.name, 'NIRAE Compliance');
+  assert.equal(niraeCompliance.applicationCategory, 'BusinessApplication');
+  assert.equal(niraeCompliance.applicationSubCategory, 'Compliance Management');
+  assert.equal(niraeCompliance.operatingSystem, 'Web');
   assert.deepEqual(niraeCompliance.brand, { '@id': 'https://sgsaigroup.com/#nirae-ai' });
-  assert.deepEqual(niraeCompliance.manufacturer, { '@id': 'https://sgsaigroup.com/#organization' });
+  assert.deepEqual(niraeCompliance.creator, { '@id': 'https://sgsaigroup.com/#organization' });
   assert.equal(niraeCompliance.offers, undefined);
   assert.equal(niraeCompliance.aggregateRating, undefined);
   assert.equal(niraeCompliance.review, undefined);
 
   assert.ok(website);
   assert.equal(website.url, 'https://sgsaigroup.com/');
-  assert.ok(images.length >= 1);
+  assert.equal(website.name, 'SGS AI Marketing');
+  assert.equal(website.alternateName, 'SGS AI Group');
+
+  assert.ok(heroImageNode);
+  assert.equal(String(heroImageNode.caption || '').includes('NIRA AI World'), false);
+  assert.ok(String(heroImageNode.caption || '').includes('NIRAE AI visual'));
+
+  assert.equal(images.length, 13, 'Must include #hero-visual plus all 12 distinct portfolio cover images');
   assert.ok(videos.length >= 1);
   assert.equal(
     videos.some((v) => String(v.contentUrl || '').includes('nirae-bg')),
     false,
     'Ambient NIRAE background loop must not be emitted as Schema.org VideoObject'
   );
+
+  // SSM Registration Number must never be accepted as legalName, brandName, or marketingBrandName
+  const ssmPolluted = hydrateCrawlerSiteData({
+    config: {
+      brandName: 'SA0658351-U',
+      marketingBrandName: 'SSM Registration No. SA0658351-U',
+      philosophy: 'The New Way of Seeing Business',
+    },
+    seo: {
+      legalName: 'SA0658351-U',
+    },
+  });
+  assert.equal(ssmPolluted.config.brandName, 'SGS AI Group');
+  assert.equal(ssmPolluted.config.marketingBrandName, 'SGS AI Marketing');
+  assert.equal(ssmPolluted.config.philosophy, 'A New Way of Seeing Business');
+  assert.equal(ssmPolluted.seo?.legalName, 'SGS AI Marketing');
 
   const customized = hydrateCrawlerSiteData({
     seo: {
@@ -325,7 +381,7 @@ test('renderLlmsMarkdown produces valid Markdown summary with all major sections
   assert.ok(md.startsWith('# SGS AI Group (SGS AI Marketing)\n'));
   assert.ok(md.includes('https://sgsaigroup.com/'));
   assert.ok(md.includes('SA0658351-U'));
-  assert.ok(md.includes('The New Way of Seeing Business'));
+  assert.ok(md.includes('A New Way of Seeing Business'));
   assert.ok(md.includes('## A NEW WAY OF SEEING BUSINESS'));
   assert.equal(md.includes('**01. '), false);
   assert.ok(md.includes('## WHO WE ARE'));
@@ -346,13 +402,24 @@ test('renderLlmsMarkdown produces valid Markdown summary with all major sections
   assert.ok(md.includes('Complimentary 2-Page Brand & Digital Presence Audit'));
 });
 
-test('renderSitemapXml formats valid ISO timestamps and falls back safely on invalid dates', () => {
+test('renderSitemapXml formats valid ISO timestamps, falls back safely on invalid dates, and keeps unpublished Phase 2 routes excluded', () => {
   const xmlLive = renderSitemapXml('2026-11-28T14:20:00.000Z');
   assert.ok(xmlLive.includes('<loc>https://sgsaigroup.com/</loc>'));
   assert.ok(xmlLive.includes('<lastmod>2026-11-28</lastmod>'));
 
   const xmlInvalid = renderSitemapXml('not-a-valid-date');
-  assert.ok(xmlInvalid.includes('<lastmod>2026-11-26</lastmod>'));
+  assert.ok(xmlInvalid.includes('<lastmod>2026-12-05</lastmod>'));
+
+  const publishedEntries = getPublishedSitemapEntries();
+  assert.deepEqual(
+    publishedEntries.map((entry) => entry.path),
+    ['/']
+  );
+  assert.ok(PLANNED_SEO_ROUTES.length >= 6);
+  assert.equal(
+    PLANNED_SEO_ROUTES.some((route) => route.published),
+    false
+  );
 });
 
 test('hydrateCrawlerSiteData upgrades untouched legacy defaults and strips removed placeholder studies while keeping custom admin edits', () => {

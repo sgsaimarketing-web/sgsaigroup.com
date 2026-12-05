@@ -18,13 +18,49 @@ import {
   COMPLIMENTARY_AUDIT_PUBLIC_NAME,
   DEFAULT_BRAND_AUDIT_CONTENT,
 } from './brandAudit.ts';
+import { getPublishedSitemapEntries } from './seoRoutes.ts';
 
 export const CANONICAL_ORIGIN = 'https://sgsaigroup.com';
 export const SEO_PAGE_TITLE = 'SGS AI Marketing Malaysia | Branding, Websites & Business Systems';
 export const SEO_META_DESCRIPTION =
   'SGS AI Marketing helps Malaysian businesses build stronger brands, websites and practical systems for campaigns, operations, documents and compliance.';
 export const DEFAULT_OG_IMAGE = 'https://sgsaigroup.com/assets/og-share.jpg';
-const DEFAULT_SITEMAP_LASTMOD = '2026-11-26';
+export const DEFAULT_OG_IMAGE_ALT =
+  'SGS AI Marketing — Brand Strategy, Creative Production and Practical Business Systems';
+const DEFAULT_SITEMAP_LASTMOD = '2026-12-05';
+const SSM_REGISTRATION_NUMBER = 'SA0658351-U';
+
+function readEnvVar(key: string): string {
+  try {
+    const metaEnv = (import.meta as { env?: Record<string, string | undefined> }).env;
+    if (metaEnv && typeof metaEnv[key] === 'string' && metaEnv[key]!.trim().length > 0) {
+      return metaEnv[key]!.trim();
+    }
+  } catch {
+    // ignore in non-Vite runtimes
+  }
+  try {
+    if (typeof process !== 'undefined' && process.env && typeof process.env[key] === 'string') {
+      return process.env[key]!.trim();
+    }
+  } catch {
+    // ignore
+  }
+  return '';
+}
+
+function sanitizeLegalEntityName(candidate: unknown, fallback: string): string {
+  if (typeof candidate !== 'string') return fallback;
+  const trimmed = candidate.trim();
+  if (!trimmed) return fallback;
+  if (
+    trimmed.toUpperCase() === SSM_REGISTRATION_NUMBER ||
+    /^SSM(\s+Registration)?(\s+No\.?)?:?\s*SA0658351-U$/i.test(trimmed)
+  ) {
+    return fallback;
+  }
+  return trimmed;
+}
 
 const REMOVED_PLACEHOLDER_CASE_IDS = new Set([
   'artisanal-fmcg-packaging',
@@ -45,6 +81,10 @@ const LEGACY_SEO_TITLES = new Set(['SGS AI Marketing Malaysia | SGS AI Group']);
 const LEGACY_SEO_DESCRIPTIONS = new Set([
   'SGS AI Marketing delivers brand strategy, AI video production, digital marketing and intelligent business solutions across Malaysia and Singapore.',
   'SGS AI Marketing helps Malaysian businesses build credible brands, websites and practical systems for field reporting, documents, workflow automation and compliance.',
+]);
+const LEGACY_PHILOSOPHY_SLOGANS = new Set([
+  'The New Way of Seeing Business',
+  'Human Thinking. Intelligent Execution.',
 ]);
 
 export const DEFAULT_CRAWLER_SITE_DATA: SiteData = {
@@ -154,11 +194,19 @@ export function hydrateCrawlerSiteData(raw: unknown): SiteData {
       ? SITE_CONFIG.copyright
       : rawCopyright;
 
+  const rawPhilosophy = asNonEmptyString(rawConfig.philosophy, SITE_CONFIG.philosophy);
+  const upgradedPhilosophy = LEGACY_PHILOSOPHY_SLOGANS.has(rawPhilosophy)
+    ? SITE_CONFIG.philosophy
+    : rawPhilosophy;
+
   const config = {
     ...DEFAULT_CRAWLER_SITE_DATA.config,
-    brandName: asNonEmptyString(rawConfig.brandName, SITE_CONFIG.brandName),
-    marketingBrandName: asNonEmptyString(rawConfig.marketingBrandName, SITE_CONFIG.marketingBrandName),
-    philosophy: asNonEmptyString(rawConfig.philosophy, SITE_CONFIG.philosophy),
+    brandName: sanitizeLegalEntityName(rawConfig.brandName, SITE_CONFIG.brandName),
+    marketingBrandName: sanitizeLegalEntityName(
+      rawConfig.marketingBrandName,
+      SITE_CONFIG.marketingBrandName
+    ),
+    philosophy: upgradedPhilosophy,
     positioning: asNonEmptyString(rawConfig.positioning, SITE_CONFIG.positioning),
     logoWhite: sanitizePublicUrl(rawConfig.logoWhite) || SITE_CONFIG.logoWhite,
     logoDark: sanitizePublicUrl(rawConfig.logoDark) || SITE_CONFIG.logoDark,
@@ -790,11 +838,13 @@ export function hydrateCrawlerSiteData(raw: unknown): SiteData {
       ? SEO_SETTINGS.description
       : rawSeoDescription,
     ogImage: sanitizePublicUrl(rawSeo.ogImage) || SEO_SETTINGS.ogImage,
-    legalName:
-      typeof rawSeo.legalName === 'string' && rawSeo.legalName.trim().length > 0
-        ? rawSeo.legalName.trim()
-        : SEO_SETTINGS.legalName || 'SGS AI Marketing',
-    googleSiteVerification: sanitizeVerificationToken(rawSeo.googleSiteVerification),
+    legalName: sanitizeLegalEntityName(
+      rawSeo.legalName,
+      SEO_SETTINGS.legalName || 'SGS AI Marketing'
+    ),
+    googleSiteVerification:
+      sanitizeVerificationToken(rawSeo.googleSiteVerification) ||
+      sanitizeVerificationToken(readEnvVar('VITE_GOOGLE_SITE_VERIFICATION')),
     bingSiteVerification: sanitizeVerificationToken(rawSeo.bingSiteVerification),
   };
 
@@ -862,7 +912,7 @@ export function renderCrawlerSemanticHtml(data: SiteData): string {
     .map((card) => {
       const imgUrl = sanitizePublicUrl(card.image);
       return `<article class="rounded-2xl border border-slate-200 bg-white overflow-hidden">
-            ${imgUrl ? `<img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(card.imageAlt || card.title)}" class="w-full h-56 object-cover" loading="lazy" />` : ''}
+            ${imgUrl ? `<img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(card.imageAlt || card.title)}" width="600" height="750" class="w-full h-56 object-cover" loading="lazy" />` : ''}
             <div class="p-6">
               <h3 class="text-xl font-bold text-slate-900 mb-2">${escapeHtml(card.title)}</h3>
               <p class="text-slate-600 text-sm leading-relaxed">${escapeHtml(card.subtitle)}</p>
@@ -885,7 +935,7 @@ export function renderCrawlerSemanticHtml(data: SiteData): string {
     .map((item) => {
       const imgUrl = sanitizePublicUrl(item.image);
       return `<article class="rounded-2xl border border-slate-200 bg-white overflow-hidden">
-            ${imgUrl ? `<img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(item.imageAlt || item.title)}" class="w-full h-48 object-cover" loading="lazy" />` : ''}
+            ${imgUrl ? `<img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(item.imageAlt || item.title)}" width="480" height="300" class="w-full h-48 object-cover" loading="lazy" />` : ''}
             <div class="p-6">
               <h3 class="text-lg font-bold text-slate-900 mb-2">${escapeHtml(item.title)}</h3>
               <p class="text-slate-600 text-sm leading-relaxed">${escapeHtml(item.description)}</p>
@@ -929,7 +979,7 @@ export function renderCrawlerSemanticHtml(data: SiteData): string {
             </div>
             <h3 class="text-2xl font-bold text-slate-900 mb-2">${escapeHtml(cs.title)}</h3>
             <p class="text-slate-600 mb-5 leading-relaxed">${escapeHtml(cs.subtitle)}</p>
-            ${coverUrl ? `<img src="${escapeHtml(coverUrl)}" alt="${escapeHtml(cs.title)} — ${escapeHtml(cs.categoryLabel)} (${escapeHtml(cs.sector)}) by ${escapeHtml(data.config.marketingBrandName)}" class="w-full max-h-96 object-cover rounded-xl mb-5" loading="lazy" />` : ''}
+            ${coverUrl ? `<img src="${escapeHtml(coverUrl)}" alt="${escapeHtml(cs.title)} — ${escapeHtml(cs.categoryLabel)} (${escapeHtml(cs.sector)}) by ${escapeHtml(data.config.marketingBrandName)}" width="540" height="960" class="w-full max-h-96 object-cover rounded-xl mb-5" loading="lazy" />` : ''}
             <dl class="grid md:grid-cols-2 gap-4 text-sm">
               <div><dt class="font-semibold text-slate-900">${usesDeliverableDossier ? 'Overview / Challenge' : 'Challenge'}</dt><dd class="text-slate-600 mt-1">${escapeHtml(cs.challenge)}</dd></div>
               <div><dt class="font-semibold text-slate-900">${usesDeliverableDossier ? 'Our Direction' : 'Approach'}</dt><dd class="text-slate-600 mt-1">${escapeHtml(cs.approach)}</dd></div>
@@ -963,7 +1013,7 @@ export function renderCrawlerSemanticHtml(data: SiteData): string {
       <header class="sticky top-0 z-40 border-b border-white/10 bg-[#0F1218]/95 backdrop-blur">
         <div class="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
           <a href="${CANONICAL_ORIGIN}/" class="flex items-center gap-3">
-            ${logoWhite ? `<img src="${escapeHtml(logoWhite)}" alt="${escapeHtml(data.config.brandName)}" class="h-8 w-auto" />` : ''}
+            ${logoWhite ? `<img src="${escapeHtml(logoWhite)}" alt="${escapeHtml(data.config.brandName)}" width="196" height="52" class="h-8 w-auto" />` : ''}
             <span class="font-bold tracking-tight text-white">${escapeHtml(data.config.brandName)}</span>
           </a>
           <nav aria-label="Primary Navigation" class="hidden md:flex items-center gap-6">
@@ -989,7 +1039,7 @@ export function renderCrawlerSemanticHtml(data: SiteData): string {
               </div>
             </div>
             <div class="lg:col-span-5">
-              ${heroPoster ? `<img src="${escapeHtml(heroPoster)}" alt="${escapeHtml(data.config.brandName)} — ${escapeHtml(data.config.positioning)}" class="w-full rounded-2xl border border-white/10 object-cover" />` : ''}
+              ${heroPoster ? `<img src="${escapeHtml(heroPoster)}" alt="${escapeHtml(data.config.brandName)} — ${escapeHtml(data.config.positioning)}" width="1920" height="1080" class="w-full rounded-2xl border border-white/10 object-cover" />` : ''}
               ${heroVideo ? `<p class="mt-2 text-xs text-slate-400">Featured showreel: <a href="${escapeHtml(heroVideo)}" class="underline">${escapeHtml(toAbsolutePublicUrl(heroVideo))}</a></p>` : ''}
             </div>
           </div>
@@ -1142,19 +1192,26 @@ export function buildStructuredDataGraph(data: SiteData): Record<string, unknown
     .map((url) => sanitizeOfficialSocialUrl(sanitizePublicUrl(url)))
     .filter((url) => url.startsWith('https://'));
 
-  const registeredOperatorName =
-    data.seo?.legalName?.trim() || data.config.marketingBrandName || 'SGS AI Marketing';
+  const registeredOperatorName = sanitizeLegalEntityName(
+    data.seo?.legalName || data.config.marketingBrandName,
+    'SGS AI Marketing'
+  );
+  const publicUmbrellaName = sanitizeLegalEntityName(data.config.brandName, 'SGS AI Group');
+  const serviceAreaCountries = [
+    { '@type': 'Country', name: 'Malaysia' },
+    { '@type': 'Country', name: 'Singapore' },
+  ];
 
   const organizationNode: Record<string, unknown> = {
     '@type': 'Organization',
     '@id': `${CANONICAL_ORIGIN}/#organization`,
     name: registeredOperatorName,
     legalName: registeredOperatorName,
-    alternateName: data.config.brandName || 'SGS AI Group',
+    alternateName: publicUmbrellaName,
     identifier: {
       '@type': 'PropertyValue',
       propertyID: 'SSM Registration No.',
-      value: 'SA0658351-U',
+      value: SSM_REGISTRATION_NUMBER,
     },
     url: `${CANONICAL_ORIGIN}/`,
     logo: {
@@ -1164,14 +1221,16 @@ export function buildStructuredDataGraph(data: SiteData): Record<string, unknown
       contentUrl: logoUrl,
       width: 1920,
       height: 509,
-      caption: `${data.config.brandName} · ${data.config.marketingBrandName} Official Logo`,
+      caption: `${publicUmbrellaName} · ${registeredOperatorName} Official Logo`,
     },
     image: ogImageUrl,
-    slogan: data.config.philosophy || 'The New Way of Seeing Business',
+    slogan: LEGACY_PHILOSOPHY_SLOGANS.has(data.config.philosophy)
+      ? 'A New Way of Seeing Business'
+      : data.config.philosophy || 'A New Way of Seeing Business',
     description: seoDescription,
     email: data.config.email || 'marketing@sgsaigroup.com',
     telephone: data.config.phoneTK || '+60 11-3944 0907',
-    areaServed: ['Malaysia', 'Singapore'],
+    areaServed: serviceAreaCountries,
     brand: { '@id': `${CANONICAL_ORIGIN}/#nirae-ai` },
     contactPoint: [
       {
@@ -1180,19 +1239,17 @@ export function buildStructuredDataGraph(data: SiteData): Record<string, unknown
         contactType: 'sales',
         email: data.config.email || 'marketing@sgsaigroup.com',
         areaServed: ['MY', 'SG'],
-        availableLanguage: ['English', 'Malay', 'Chinese'],
       },
       {
         '@type': 'ContactPoint',
         telephone: '+60-17-270-8575',
-        contactType: 'customer service',
+        contactType: 'appointments',
         areaServed: ['MY', 'SG'],
-        availableLanguage: ['English', 'Malay', 'Chinese'],
       },
     ],
     hasOfferCatalog: {
       '@type': 'OfferCatalog',
-      name: `${data.config.marketingBrandName} Capabilities`,
+      name: `${registeredOperatorName} Capabilities`,
       itemListElement: [
         ...data.expertise.capabilities.map((cap, idx) => ({
           '@type': 'Offer',
@@ -1203,7 +1260,7 @@ export function buildStructuredDataGraph(data: SiteData): Record<string, unknown
             serviceType: cap.title,
             description: cap.description,
             provider: { '@id': `${CANONICAL_ORIGIN}/#organization` },
-            areaServed: ['Malaysia', 'Singapore'],
+            areaServed: serviceAreaCountries,
           },
         })),
         {
@@ -1216,7 +1273,7 @@ export function buildStructuredDataGraph(data: SiteData): Record<string, unknown
             description:
               'A complimentary strategic review available to selected businesses after an initial assessment.',
             provider: { '@id': `${CANONICAL_ORIGIN}/#organization` },
-            areaServed: ['Malaysia', 'Singapore'],
+            areaServed: serviceAreaCountries,
           },
         },
       ],
@@ -1231,21 +1288,24 @@ export function buildStructuredDataGraph(data: SiteData): Record<string, unknown
     '@type': 'Brand',
     '@id': `${CANONICAL_ORIGIN}/#nirae-ai`,
     name: 'NIRAE AI',
+    alternateName: 'NIRAE',
     slogan: 'Observe. Organise. Act.',
     url: `${CANONICAL_ORIGIN}/#nirae-ai`,
     description:
-      'Technology and product-development brand operated under SGS AI Marketing focused on practical business systems for field completion, operations, and compliance.',
+      'NIRAE AI is the technology and product-development brand of SGS AI Group, focused on practical business systems for field operations, documents, automation and compliance.',
   };
 
   const niraeComplianceNode: Record<string, unknown> = {
-    '@type': 'Product',
+    '@type': 'SoftwareApplication',
     '@id': `${CANONICAL_ORIGIN}/#nirae-compliance`,
     name: 'NIRAE Compliance',
-    category: 'Compliance Software (In Development · Early Access)',
+    applicationCategory: 'BusinessApplication',
+    applicationSubCategory: 'Compliance Management',
+    operatingSystem: 'Web',
     description:
       'An in-development compliance workspace for organising obligations, evidence, reviews and follow-up actions.',
     brand: { '@id': `${CANONICAL_ORIGIN}/#nirae-ai` },
-    manufacturer: { '@id': `${CANONICAL_ORIGIN}/#organization` },
+    creator: { '@id': `${CANONICAL_ORIGIN}/#organization` },
     url: `${CANONICAL_ORIGIN}/#nirae-ai`,
     additionalProperty: [
       {
@@ -1260,8 +1320,8 @@ export function buildStructuredDataGraph(data: SiteData): Record<string, unknown
     '@type': 'WebSite',
     '@id': `${CANONICAL_ORIGIN}/#website`,
     url: `${CANONICAL_ORIGIN}/`,
-    name: data.config.brandName || 'SGS AI Group',
-    alternateName: data.config.marketingBrandName || 'SGS AI Marketing',
+    name: registeredOperatorName,
+    alternateName: publicUmbrellaName,
     description: seoDescription,
     headline: seoTitle,
     inLanguage: 'en-MY',
@@ -1280,12 +1340,13 @@ export function buildStructuredDataGraph(data: SiteData): Record<string, unknown
       '@id': `${CANONICAL_ORIGIN}/#hero-visual`,
       url: heroVisual,
       contentUrl: heroVisual,
-      name: `${data.config.marketingBrandName} — ${data.config.positioning}`,
-      caption: 'NIRA AI World visual representing SGS AI Group strategy and AI production.',
+      name: `NIRAE AI visual for ${registeredOperatorName}`,
+      caption:
+        'NIRAE AI visual representing SGS AI Group brand strategy, creative production and practical business technology.',
     });
   }
 
-  for (const cs of data.caseStudies.slice(0, 8)) {
+  for (const cs of data.caseStudies) {
     const imgAbs = toAbsolutePublicUrl(sanitizePublicUrl(cs.coverImage || cs.posterUrl));
     if (!imgAbs || seenImages.has(imgAbs)) continue;
     seenImages.add(imgAbs);
@@ -1295,7 +1356,7 @@ export function buildStructuredDataGraph(data: SiteData): Record<string, unknown
       url: imgAbs,
       contentUrl: imgAbs,
       name: cs.title,
-      caption: `${cs.title} — ${cs.categoryLabel} (${cs.sector}) by ${data.config.marketingBrandName}`,
+      caption: `${cs.title} — ${cs.categoryLabel} (${cs.sector}) by ${registeredOperatorName}`,
     });
   }
 
@@ -1371,6 +1432,7 @@ export function injectPrerenderedRootHtml(templateHtml: string, data: SiteData):
 
   let output = templateHtml;
 
+  output = output.replace(/<html(\s+[^>]*)lang=["']en["']/i, '<html$1lang="en-MY"');
   output = output.replace(/<title>[\s\S]*?<\/title>/i, `<title>${titleText}</title>`);
   output = output.replace(
     /<meta\s+name=["']description["'][\s\S]*?\/?>/i,
@@ -1389,6 +1451,10 @@ export function injectPrerenderedRootHtml(templateHtml: string, data: SiteData):
     `<meta property="og:image" content="${ogImageText}" />`
   );
   output = output.replace(
+    /<meta\s+property=["']og:image:alt["'][\s\S]*?\/?>/i,
+    `<meta property="og:image:alt" content="${escapeHtml(DEFAULT_OG_IMAGE_ALT)}" />`
+  );
+  output = output.replace(
     /<meta\s+name=["']twitter:title["'][\s\S]*?\/?>/i,
     `<meta name="twitter:title" content="${titleText}" />`
   );
@@ -1400,6 +1466,10 @@ export function injectPrerenderedRootHtml(templateHtml: string, data: SiteData):
     /<meta\s+name=["']twitter:image["'][\s\S]*?\/?>/i,
     `<meta name="twitter:image" content="${ogImageText}" />`
   );
+  output = output.replace(
+    /<meta\s+name=["']twitter:image:alt["'][\s\S]*?\/?>/i,
+    `<meta name="twitter:image:alt" content="${escapeHtml(DEFAULT_OG_IMAGE_ALT)}" />`
+  );
 
   const jsonLdPattern = /<script\s+type=["']application\/ld\+json["'][\s\S]*?<\/script>/i;
   if (jsonLdPattern.test(output)) {
@@ -1409,12 +1479,18 @@ export function injectPrerenderedRootHtml(templateHtml: string, data: SiteData):
   }
 
   const verificationTags: string[] = [];
-  if (data.seo?.googleSiteVerification) {
+  if (
+    data.seo?.googleSiteVerification &&
+    !/<meta\s+name=["']google-site-verification["']/i.test(output)
+  ) {
     verificationTags.push(
       `<meta name="google-site-verification" content="${escapeHtml(data.seo.googleSiteVerification)}" />`
     );
   }
-  if (data.seo?.bingSiteVerification) {
+  if (
+    data.seo?.bingSiteVerification &&
+    !/<meta\s+name=["']msvalidate\.01["']/i.test(output)
+  ) {
     verificationTags.push(
       `<meta name="msvalidate.01" content="${escapeHtml(data.seo.bingSiteVerification)}" />`
     );
@@ -1442,7 +1518,7 @@ export function renderLlmsMarkdown(data: SiteData): string {
   lines.push(`# ${data.config.brandName} (${data.config.marketingBrandName})`);
   lines.push('');
   lines.push(
-    `> ${data.config.philosophy || 'The New Way of Seeing Business'}. ${SEO_META_DESCRIPTION}`
+    `> ${data.config.philosophy || 'A New Way of Seeing Business'}. ${SEO_META_DESCRIPTION}`
   );
   lines.push('');
   lines.push(`- Official Website: ${CANONICAL_ORIGIN}/`);
@@ -1569,14 +1645,16 @@ export function renderSitemapXml(updatedAtIso?: string | null): string {
     }
   }
 
+  const urlNodes = getPublishedSitemapEntries()
+    .map((entry) => {
+      const loc = `${CANONICAL_ORIGIN}${entry.path === '/' ? '/' : entry.path}`;
+      return `  <url>\n    <loc>${loc}</loc>\n    <lastmod>${lastMod}</lastmod>\n    <changefreq>${entry.changefreq}</changefreq>\n    <priority>${entry.priority}</priority>\n  </url>`;
+    })
+    .join('\n');
+
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>${CANONICAL_ORIGIN}/</loc>
-    <lastmod>${lastMod}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>1.0</priority>
-  </url>
+${urlNodes}
 </urlset>
 `;
 }

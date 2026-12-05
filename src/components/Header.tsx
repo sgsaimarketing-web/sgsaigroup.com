@@ -185,7 +185,7 @@ export const Header: React.FC = () => {
               SGS AI Group · SGS AI Marketing
             </p>
             <p className="type-meta text-[#94A3B8] mt-1">
-              {config.philosophy || 'The New Way of Seeing Business'}
+              {config.philosophy || 'A New Way of Seeing Business'}
             </p>
           </div>
           <nav className="flex flex-col space-y-1" aria-label="Mobile Navigation">

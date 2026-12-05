@@ -51,12 +51,46 @@ export function isValidGoogleAdsId(val?: string): boolean {
   return typeof val === 'string' && /^AW-[0-9]{6,14}$/i.test(val.trim());
 }
 
+function readViteGaMeasurementId(): string {
+  try {
+    const metaEnv = (import.meta as { env?: Record<string, string | undefined> }).env;
+    const rawMeta = metaEnv?.VITE_GA_MEASUREMENT_ID;
+    if (typeof rawMeta === 'string' && isValidGa4Id(rawMeta)) {
+      return rawMeta.trim();
+    }
+  } catch {
+    // ignore in non-Vite runtimes
+  }
+  try {
+    if (typeof process !== 'undefined') {
+      const rawProc = process.env?.VITE_GA_MEASUREMENT_ID;
+      if (typeof rawProc === 'string' && isValidGa4Id(rawProc)) {
+        return rawProc.trim();
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return '';
+}
+
+export function resolveAnalyticsConfigWithEnv(config?: AnalyticsConfig): AnalyticsConfig {
+  const base: AnalyticsConfig = config ? { ...config } : {};
+  if (!isValidGa4Id(base.ga4MeasurementId)) {
+    const envGaId = readViteGaMeasurementId();
+    if (envGaId) {
+      base.ga4MeasurementId = envGaId;
+    }
+  }
+  return base;
+}
+
 export function hasConfiguredTrackingTags(config?: AnalyticsConfig): boolean {
-  if (!config) return false;
+  const resolved = resolveAnalyticsConfigWithEnv(config);
   return (
-    isValidGa4Id(config.ga4MeasurementId) ||
-    isValidGtmId(config.gtmContainerId) ||
-    isValidGoogleAdsId(config.googleAdsId)
+    isValidGa4Id(resolved.ga4MeasurementId) ||
+    isValidGtmId(resolved.gtmContainerId) ||
+    isValidGoogleAdsId(resolved.googleAdsId)
   );
 }
 
@@ -170,13 +204,14 @@ function appendScriptOnce(id: string, src: string): void {
  * and aligned with Google Consent Mode v2.
  */
 export function initializeAnalyticsTags(config?: AnalyticsConfig): void {
-  if (typeof window === 'undefined' || !config) return;
-  activeConfigSnapshot = config;
+  if (typeof window === 'undefined') return;
+  const resolved = resolveAnalyticsConfigWithEnv(config);
+  activeConfigSnapshot = resolved;
   captureAttributionFromUrl();
 
-  if (!hasConfiguredTrackingTags(config)) return;
+  if (!hasConfiguredTrackingTags(resolved)) return;
 
-  const consentRequired = config.consentBannerEnabled !== false;
+  const consentRequired = resolved.consentBannerEnabled !== false;
   const storedConsent = getStoredConsent();
   const effectiveConsent: ConsentChoice = consentRequired
     ? storedConsent || 'denied'
@@ -190,9 +225,9 @@ export function initializeAnalyticsTags(config?: AnalyticsConfig): void {
     ad_personalization: effectiveConsent,
   });
 
-  const ga4Id = isValidGa4Id(config.ga4MeasurementId) ? config.ga4MeasurementId!.trim() : '';
-  const adsId = isValidGoogleAdsId(config.googleAdsId) ? config.googleAdsId!.trim() : '';
-  const gtmId = isValidGtmId(config.gtmContainerId) ? config.gtmContainerId!.trim() : '';
+  const ga4Id = isValidGa4Id(resolved.ga4MeasurementId) ? resolved.ga4MeasurementId!.trim() : '';
+  const adsId = isValidGoogleAdsId(resolved.googleAdsId) ? resolved.googleAdsId!.trim() : '';
+  const gtmId = isValidGtmId(resolved.gtmContainerId) ? resolved.gtmContainerId!.trim() : '';
 
   const signature = `${ga4Id}|${adsId}|${gtmId}|${effectiveConsent}`;
   if (signature === initializedTagSignature) return;

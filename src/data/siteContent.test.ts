@@ -16,7 +16,7 @@ import { isImageAssetUrl, isVideoAssetUrl } from '../utils/responsiveMedia.ts';
 test('site config contains verified SGS AI Group contact details and branding', () => {
   assert.equal(SITE_CONFIG.brandName, 'SGS AI Group');
   assert.equal(SITE_CONFIG.marketingBrandName, 'SGS AI Marketing');
-  assert.equal(SITE_CONFIG.philosophy, 'The New Way of Seeing Business');
+  assert.equal(SITE_CONFIG.philosophy, 'A New Way of Seeing Business');
   assert.equal(SITE_CONFIG.email, 'marketing@sgsaigroup.com');
   assert.equal(SITE_CONFIG.phoneTK, '+60 11-3944 0907');
   assert.equal(SITE_CONFIG.phoneAppointments, '+60 17-270 8575');

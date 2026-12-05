@@ -33,6 +33,8 @@ interface WorkerEnv {
   TURNSTILE_SECRET_KEY?: string;
   RESEND_API_KEY?: string;
   ENQUIRY_NOTIFY_EMAIL?: string;
+  GOOGLE_SITE_VERIFICATION?: string;
+  VITE_GOOGLE_SITE_VERIFICATION?: string;
 }
 
 interface ExecutionContext {
@@ -188,9 +190,39 @@ async function loadLiveSiteContent(
   origin: string,
   templateHtml?: string
 ): Promise<LiveContentResult> {
+  const applyEnvVerification = (siteData: SiteData): SiteData => {
+    const envToken = (
+      env.GOOGLE_SITE_VERIFICATION ||
+      env.VITE_GOOGLE_SITE_VERIFICATION ||
+      ''
+    ).trim();
+    if (
+      envToken &&
+      /^[a-zA-Z0-9_-]{8,128}$/.test(envToken) &&
+      !siteData.seo?.googleSiteVerification
+    ) {
+      return {
+        ...siteData,
+        seo: {
+          title: siteData.seo?.title || DEFAULT_CRAWLER_SITE_DATA.seo!.title,
+          description: siteData.seo?.description || DEFAULT_CRAWLER_SITE_DATA.seo!.description,
+          ogImage: siteData.seo?.ogImage || DEFAULT_CRAWLER_SITE_DATA.seo!.ogImage,
+          legalName: siteData.seo?.legalName || 'SGS AI Marketing',
+          bingSiteVerification: siteData.seo?.bingSiteVerification || '',
+          googleSiteVerification: envToken,
+        },
+      };
+    }
+    return siteData;
+  };
+
   const config = await resolvePublicSupabaseConfig(env, origin, templateHtml);
   if (!config) {
-    return { siteData: DEFAULT_CRAWLER_SITE_DATA, updatedAt: null, source: 'default' };
+    return {
+      siteData: applyEnvVerification(DEFAULT_CRAWLER_SITE_DATA),
+      updatedAt: null,
+      source: 'default',
+    };
   }
 
   const controller = new AbortController();
@@ -209,22 +241,34 @@ async function loadLiveSiteContent(
     });
 
     if (!response.ok) {
-      return { siteData: DEFAULT_CRAWLER_SITE_DATA, updatedAt: null, source: 'default' };
+      return {
+        siteData: applyEnvVerification(DEFAULT_CRAWLER_SITE_DATA),
+        updatedAt: null,
+        source: 'default',
+      };
     }
 
     const rows = (await response.json()) as Array<{ data?: unknown; updated_at?: string | null }>;
     const liveRow = Array.isArray(rows) ? rows[0] : null;
     if (!liveRow?.data) {
-      return { siteData: DEFAULT_CRAWLER_SITE_DATA, updatedAt: null, source: 'default' };
+      return {
+        siteData: applyEnvVerification(DEFAULT_CRAWLER_SITE_DATA),
+        updatedAt: null,
+        source: 'default',
+      };
     }
 
     return {
-      siteData: hydrateCrawlerSiteData(liveRow.data),
+      siteData: applyEnvVerification(hydrateCrawlerSiteData(liveRow.data)),
       updatedAt: typeof liveRow.updated_at === 'string' ? liveRow.updated_at : null,
       source: 'supabase',
     };
   } catch {
-    return { siteData: DEFAULT_CRAWLER_SITE_DATA, updatedAt: null, source: 'default' };
+    return {
+      siteData: applyEnvVerification(DEFAULT_CRAWLER_SITE_DATA),
+      updatedAt: null,
+      source: 'default',
+    };
   } finally {
     clearTimeout(timeout);
   }

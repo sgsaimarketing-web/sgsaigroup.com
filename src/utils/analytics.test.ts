@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   initializeAnalyticsTags,
   resetAnalyticsDedupeForTests,
+  resolveAnalyticsConfigWithEnv,
   sanitizeAnalyticsParams,
   trackConversionEvent,
   updateConsentState,
@@ -197,5 +198,30 @@ test('trackConversionEvent gates on consent, emits Ads conversion ONLY for dedup
   } finally {
     resetAnalyticsDedupeForTests();
     env.restore();
+  }
+});
+
+test('resolveAnalyticsConfigWithEnv supports VITE_GA_MEASUREMENT_ID fallback without overriding explicit CMS GA4 ID', () => {
+  const prevEnvId = process.env.VITE_GA_MEASUREMENT_ID;
+  try {
+    process.env.VITE_GA_MEASUREMENT_ID = 'G-ENV1234567';
+    const fromEnv = resolveAnalyticsConfigWithEnv({ ga4MeasurementId: '', consentBannerEnabled: true });
+    assert.equal(fromEnv.ga4MeasurementId, 'G-ENV1234567');
+
+    const explicit = resolveAnalyticsConfigWithEnv({
+      ga4MeasurementId: 'G-CMS9999999',
+      consentBannerEnabled: true,
+    });
+    assert.equal(explicit.ga4MeasurementId, 'G-CMS9999999');
+
+    process.env.VITE_GA_MEASUREMENT_ID = 'invalid-token';
+    const rejectedInvalid = resolveAnalyticsConfigWithEnv({ ga4MeasurementId: '' });
+    assert.equal(rejectedInvalid.ga4MeasurementId, '');
+  } finally {
+    if (prevEnvId === undefined) {
+      delete process.env.VITE_GA_MEASUREMENT_ID;
+    } else {
+      process.env.VITE_GA_MEASUREMENT_ID = prevEnvId;
+    }
   }
 });

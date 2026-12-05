@@ -4,21 +4,45 @@ import fs from 'fs';
 import path from 'path';
 import { defineConfig, Plugin } from 'vite';
 
-function excludeNonPublicAssetsPlugin(): Plugin {
+function seoAndAssetsPlugin(): Plugin {
   return {
-    name: 'exclude-non-public-assets',
-    apply: 'build',
+    name: 'sgs-seo-and-assets',
+    transformIndexHtml(html) {
+      const token = (process.env.VITE_GOOGLE_SITE_VERIFICATION || '').trim();
+      if (
+        /^[a-zA-Z0-9_-]{8,128}$/.test(token) &&
+        !/<meta\s+name=["']google-site-verification["']/i.test(html)
+      ) {
+        return html.replace(
+          /<\/head>/i,
+          `    <meta name="google-site-verification" content="${token}" />\n  </head>`
+        );
+      }
+      return html;
+    },
     closeBundle() {
       const rootDir = import.meta.dirname;
       const distDir = path.resolve(rootDir, 'dist');
 
-      // 1. Never ship internal AI Studio prompt/diagnostic screenshots in production dist/
+      // 1. Refresh build-time lastmod in dist/sitemap.xml when present
+      const distSitemapPath = path.resolve(distDir, 'sitemap.xml');
+      if (fs.existsSync(distSitemapPath)) {
+        const buildIsoDate = new Date().toISOString().slice(0, 10);
+        const xml = fs.readFileSync(distSitemapPath, 'utf8');
+        const updatedXml = xml.replace(
+          /<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/g,
+          `<lastmod>${buildIsoDate}</lastmod>`
+        );
+        fs.writeFileSync(distSitemapPath, updatedXml, 'utf8');
+      }
+
+      // 2. Never ship internal AI Studio prompt/diagnostic screenshots in production dist/
       const distAiStudioDir = path.resolve(distDir, 'assets', 'aistudio');
       if (fs.existsSync(distAiStudioDir)) {
         fs.rmSync(distAiStudioDir, { recursive: true, force: true });
       }
 
-      // 2. Strip unreferenced local upload debug PNGs from production dist/
+      // 3. Strip unreferenced local upload debug PNGs from production dist/
       const distUploadsDir = path.resolve(distDir, 'assets', 'uploads');
       if (fs.existsSync(distUploadsDir)) {
         const siteContentPath = path.resolve(rootDir, 'src', 'data', 'siteContent.ts');
@@ -43,7 +67,7 @@ function excludeNonPublicAssetsPlugin(): Plugin {
 
 export default defineConfig(() => {
   return {
-    plugins: [react(), tailwindcss(), excludeNonPublicAssetsPlugin()],
+    plugins: [react(), tailwindcss(), seoAndAssetsPlugin()],
     build: {
       rollupOptions: {
         output: {

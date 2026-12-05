@@ -38,7 +38,8 @@ export function generateSiteContentTs(data: SiteData): string {
  * Visual Master: /public/assets/aistudio/SGS_AI_Group_Portfolio_Showcase_e406d3e2.png
  * Master Company: SGS AI Group (Creative Intelligence × AI Engineering)
  * Division: SGS AI Marketing (Creative and digital marketing company serving Malaysia and Singapore)
- * Brand Philosophy: Human Thinking. Intelligent Execution.
+ * Brand Philosophy: A New Way of Seeing Business
+ * Brand Positioning: Strategy-led. Human-led. AI-powered.
  * Generated via SGS AI Group Visual Content & Design Editor
  */
 
