@@ -14,19 +14,19 @@ const PROOF_PANELS = [
     eyebrow: 'DEPLOYED SYSTEM',
     title: 'Work Completion & Inspection',
     description:
-      'Photo-verified completion reporting and structured site inspection records built for commercial field teams.',
+      'Photo-verified reporting and structured inspection records for field teams.',
   },
   {
     eyebrow: 'CUSTOM BUSINESS TOOLS',
     title: 'Documents & Operations',
     description:
-      'Structured quotations, job documentation, purchase controls, and practical budget planning tools built around real workflows.',
+      'Quotations, job documents, purchase controls and budget tools.',
   },
   {
     eyebrow: 'IN DEVELOPMENT · EARLY ACCESS',
     title: 'NIRAE Compliance',
     description:
-      'An in-development compliance workspace for organising obligations, evidence, reviews and follow-up actions.',
+      'Organise obligations, evidence, reviews and follow-up actions.',
   },
 ] as const;
 
@@ -156,11 +156,11 @@ export const NiraeAi: React.FC<NiraeAiProps> = ({
           </h2>
 
           <p className="mt-4 sm:mt-5 type-lead text-[#CBD5E1] [text-wrap:pretty]">
-            The technology layer behind SGS AI Group’s practical business systems—helping teams observe, organise and act on operational information with greater clarity.
+            Practical systems that help teams organise operational information and act with greater clarity.
           </p>
 
           <p className="mt-4 type-label text-white/95 tracking-[0.01em] border-l-2 border-[#2563EB] pl-3.5">
-            Observe. Understand. Structure.
+            Observe. Organise. Act.
           </p>
 
           <div

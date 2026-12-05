@@ -84,10 +84,10 @@ function WebsiteContent() {
   const handleDiscussSimilarProject = (project: CaseStudy) => {
     const categoryObjectiveMap: Record<string, string> = {
       'brand-campaigns': 'Brand Strategy & Creative',
-      'packaging-experience': 'Packaging & Visual Systems',
-      'company-assets': 'Company Assets & Digital Presence',
-      'websites-commerce': 'Websites & Digital Commerce',
-      'ai-systems': 'Custom Applications',
+      'packaging-experience': 'Brand Strategy & Creative',
+      'company-assets': 'Brand Strategy & Creative',
+      'websites-commerce': 'Websites & Digital Experiences',
+      'ai-systems': 'AI Applications & Engineering',
     };
     const objective = categoryObjectiveMap[project.categoryId] || 'Brand Strategy & Creative';
     trackConversionEvent('consultation_cta_click', {
@@ -251,10 +251,7 @@ function WebsiteContent() {
           <Industries onSelectCategory={handleNavigateToWork} />
 
           {/* 04 — Our Expertise: All Six Core Categories in Clean Bento Grid */}
-          <Expertise
-            onExploreCategory={handleNavigateToWork}
-            onScopeObjective={handleNavigateToContact}
-          />
+          <Expertise onExploreCategory={handleNavigateToWork} />
 
           {/* 05 — NIRAE AI: Practical Business Technology & Optical Clarity */}
           <NiraeAi

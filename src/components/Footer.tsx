@@ -147,17 +147,10 @@ export const Footer: React.FC = () => {
                 height={48}
               />
             </a>
-
-            <p className="mt-4 sm:mt-5 max-w-sm type-body text-[#94A3B8]">
-              {contact.footerTagline}
-            </p>
           </div>
 
-          <div className="mt-6 sm:mt-8 pt-5 border-t border-white/[0.06]">
-            <p className="type-eyebrow text-[#2563EB]">
-              {config.philosophy}
-            </p>
-            <p className="mt-2 text-sm leading-relaxed text-[#94A3B8]">
+          <div className="mt-5 sm:mt-6 pt-5 border-t border-white/[0.06]">
+            <p className="text-sm leading-relaxed text-[#94A3B8]">
               <strong className="text-white font-semibold">{config.brandName}</strong> is the public umbrella brand of{' '}
               <strong className="text-white font-semibold">{config.marketingBrandName}</strong>.{' '}
               <strong className="text-white font-semibold">NIRAE AI</strong> is the technology and product-development brand.
@@ -264,11 +257,6 @@ export const Footer: React.FC = () => {
                 ? config.copyright
                 : `${config.copyright || '© 2026 SGS AI Marketing. All rights reserved.'} · SSM Registration No. SA0658351-U`}
             </p>
-            {contact.footerPrivacy && (
-              <p className="mt-1 type-meta text-[#94A3B8]">
-                {contact.footerPrivacy}
-              </p>
-            )}
           </div>
 
           <div className="flex items-center">

@@ -37,12 +37,12 @@ test('renderCrawlerSemanticHtml includes all core sections, 5 industries, 6 capa
   const html = renderCrawlerSemanticHtml(DEFAULT_CRAWLER_SITE_DATA);
 
   assert.ok(html.includes('WE BUILD BRANDS, CAMPAIGNS AND INTELLIGENT SYSTEMS.'));
-  assert.ok(html.includes('THE NEW WAY OF SEEING BUSINESS'));
-  assert.ok(html.includes('The New Way of Seeing Business'));
+  assert.ok(html.includes('A NEW WAY OF SEEING BUSINESS'));
+  assert.ok(html.includes('STRATEGY-LED. HUMAN-LED. AI-POWERED.'));
   assert.equal(html.includes('01 | '), false);
   assert.equal(html.includes('02 · '), false);
   assert.equal(html.includes('05 · '), false);
-  assert.ok(html.includes('One partner for brand growth.'));
+  assert.ok(html.includes('One partner for brand growth'));
   assert.ok(html.includes('Built around how your'));
   assert.ok(html.includes('business actually works.'));
   assert.ok(html.includes('From market presence to operational progress.'));
@@ -66,24 +66,24 @@ test('renderCrawlerSemanticHtml includes all core sections, 5 industries, 6 capa
   assert.ok(html.includes('Intelligence that brings business into focus.'));
   assert.ok(
     html.includes(
-      'The technology layer behind SGS AI Group’s practical business systems—helping teams observe, organise and act on operational information with greater clarity.'
+      'Practical systems that help teams organise operational information and act with greater clarity.'
     )
   );
-  assert.ok(html.includes('Observe. Understand. Structure.'));
+  assert.ok(html.includes('Observe. Organise. Act.'));
   assert.ok(html.includes('Work Completion &amp; Inspection'));
   assert.ok(html.includes('Documents &amp; Operations'));
   assert.ok(html.includes('NIRAE Compliance'));
   assert.ok(
     html.includes(
-      'An in-development compliance workspace for organising obligations, evidence, reviews and follow-up actions.'
+      'Organise obligations, evidence, reviews and follow-up actions.'
     )
   );
   assert.ok(html.includes('Support matched to your next stage.'));
   assert.ok(html.includes('Deployed Custom System'));
   assert.ok(html.includes('Custom-Built'));
-  assert.ok(html.includes('Mallora Wellness — E-commerce Setup &amp; Visual Launch'));
-  assert.ok(html.includes('Kantha Inflow Services — Corporate Profile &amp; Digital Presence'));
-  assert.ok(html.includes('Rasa Dunia Premium Food Packaging'));
+  assert.ok(html.includes('Mallora Wellness E-commerce Launch'));
+  assert.ok(html.includes('Kantha Inflow Services'));
+  assert.ok(html.includes('Rasa Dunia Packaging Collection'));
   assert.ok(html.includes('Smart Contact Capture &amp; WhatsApp Directory'));
   assert.ok(html.includes('START &amp; BUILD'));
   assert.ok(html.includes('GROW &amp; SCALE'));
@@ -99,6 +99,7 @@ test('renderCrawlerSemanticHtml includes all core sections, 5 industries, 6 capa
   const footerMatch = html.match(/<footer[\s\S]*?<\/footer>/);
   assert.ok(footerMatch?.[0], 'Missing footer element');
   assert.equal((footerMatch[0].match(/SA0658351-U/g) || []).length, 1);
+  assert.equal(footerMatch[0].includes('Details you share by email or phone'), false);
   assert.ok(
     footerMatch[0].includes(
       'SGS AI Group is the public umbrella brand of SGS AI Marketing. NIRAE AI is the technology and product-development brand.'
@@ -260,7 +261,7 @@ test('buildStructuredDataGraph emits valid Schema.org graph, verified sameAs URL
   assert.ok(niraeBrand);
   assert.equal(niraeBrand['@id'], 'https://sgsaigroup.com/#nirae-ai');
   assert.equal(niraeBrand.name, 'NIRAE AI');
-  assert.equal(niraeBrand.slogan, 'Observe. Understand. Structure.');
+  assert.equal(niraeBrand.slogan, 'Observe. Organise. Act.');
 
   assert.ok(niraeCompliance);
   assert.equal(niraeCompliance['@id'], 'https://sgsaigroup.com/#nirae-compliance');
@@ -325,14 +326,14 @@ test('renderLlmsMarkdown produces valid Markdown summary with all major sections
   assert.ok(md.includes('https://sgsaigroup.com/'));
   assert.ok(md.includes('SA0658351-U'));
   assert.ok(md.includes('The New Way of Seeing Business'));
-  assert.ok(md.includes('## THE NEW WAY OF SEEING BUSINESS'));
+  assert.ok(md.includes('## A NEW WAY OF SEEING BUSINESS'));
   assert.equal(md.includes('**01. '), false);
   assert.ok(md.includes('## WHO WE ARE'));
-  assert.ok(md.includes('## INDUSTRIES'));
+  assert.ok(md.includes('## INDUSTRIES WE SERVE'));
   assert.ok(md.includes('## OUR EXPERTISE'));
   assert.ok(md.includes('## NIRAE AI'));
   assert.ok(md.includes('Intelligence that brings business into focus.'));
-  assert.ok(md.includes('Observe. Understand. Structure.'));
+  assert.ok(md.includes('Observe. Organise. Act.'));
   assert.ok(md.includes('Work Completion & Inspection'));
   assert.ok(md.includes('NIRAE Compliance'));
   assert.ok(md.includes('## Selected Work & Case Studies'));
@@ -399,7 +400,7 @@ test('hydrateCrawlerSiteData upgrades untouched legacy defaults and strips remov
     'CAMPAIGNS AND',
     'INTELLIGENT SYSTEMS.',
   ]);
-  assert.equal(legacyUntouched.whoWeAre.headlineMain, 'One partner for brand growth.');
+  assert.equal(legacyUntouched.whoWeAre.headlineMain, 'One partner for brand growth');
   assert.equal(legacyUntouched.whoWeAre.pathways?.length, 3);
   assert.equal(legacyUntouched.caseStudies.length, 1);
   assert.equal(legacyUntouched.caseStudies[0].id, 'nelson-trading-launch');
@@ -500,6 +501,6 @@ test('hydrateCrawlerSiteData upgrades untouched legacy defaults and strips remov
   assert.equal(legacyAiMigration.contact.brandAudit?.headline, 'Start with a clearer view.');
   assert.equal(
     legacyAiMigration.contact.brandAudit?.ctaLabel,
-    'Request My Complimentary Audit'
+    'Request Complimentary Audit'
   );
 });

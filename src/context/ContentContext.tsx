@@ -43,7 +43,7 @@ import {
   SUPABASE_SITE_ROW_ID,
 } from '../lib/supabase.ts';
 
-export const CODEBASE_CONTENT_VERSION = '2026-12-05-v11-controlled-positioning-refinement';
+export const CODEBASE_CONTENT_VERSION = '2026-12-05-v12-concise-copy-refinement';
 const DRAFT_STORAGE_KEY = 'sgs_site_content_draft_v5';
 const DRAFT_DIRTY_FLAG_KEY = 'sgs_site_content_dirty_v1';
 const PUBLIC_LIVE_CACHE_KEY = 'sgs_public_live_cache_v1';
@@ -75,11 +75,15 @@ const LEGACY_NON_VIDEO_CASE_IDS = new Set([
   'connected-intelligence-dashboard',
 ]);
 
+const LEGACY_HERO_EYEBROWS = new Set(['THE NEW WAY OF SEEING BUSINESS']);
+
 const LEGACY_HERO_SUPPORT_PARAGRAPHS = new Set([
   'Blending human imagination, strategic brand craft, and AI engineering to drive meaningful growth.',
   'Combining human creativity, brand strategy and AI engineering to build stronger brands and smarter businesses.',
   'From emerging businesses to established enterprises, SGS AI Marketing delivers creative marketing, AI-powered media and intelligent business solutions across Malaysia and Singapore.',
   'SGS AI Group brings together creative strategy and practical business technology—helping Malaysian businesses strengthen their presence, reach the right customers and simplify how work gets done.',
+  'We bring creative strategy and practical business technology together—helping Malaysian businesses strengthen their market presence and simplify how work gets done.',
+  'We bring brand strategy, content and custom AI solutions together—helping businesses across Malaysia and Singapore build demand and reduce repetitive work.',
 ]);
 
 const LEGACY_PORTFOLIO_CATEGORY_ID = 'corporate-solutions';
@@ -87,6 +91,7 @@ const NEW_PORTFOLIO_CATEGORY_IDS = new Set(['company-assets', 'websites-commerce
 const LEGACY_MALLORA_TITLES = new Set([
   'Mallora Wellness Packaging System',
   'Mallora Wellness — Packaging & E-Commerce Foundation',
+  'Mallora Wellness — E-commerce Setup & Visual Launch',
 ]);
 const LEGACY_STOCK_WELLNESS_IMAGES = new Set([
   '/assets/work/luxury-fragrance.webp',
@@ -131,28 +136,72 @@ const LEGACY_FOOTER_TAGLINES = new Set([
   'Strategy-led. Human-led. AI-powered. Driven by NIRA™ — SGS AI Group’s commercial AI media engine.',
   "Strategy-led. Human-led. AI-powered. Driven by NIRA™ — SGS AI Group's commercial AI media engine.",
   'Strategy-led. Human-led. AI-powered. Operated by SGS AI Marketing (SSM Reg. No. SA0658351-U) alongside business technology brand NIRAE AI.',
+  'We build the brand customers see—and the systems their teams use.',
+  'Creative intelligence, commercial production, and custom AI engineering—built to move Malaysia and Singapore businesses forward.',
+]);
+const LEGACY_FOOTER_PRIVACY = new Set([
+  'Information shared here is used strictly to respond to your enquiry.',
 ]);
 const LEGACY_WHO_DESCRIPTIONS = new Set([
   'SGS AI Group is the public umbrella identity operated by SGS AI Marketing (SSM Registration No. SA0658351-U), a Malaysian creative and technology business. Alongside NIRAE AI, our technology and product-development brand, we pair strategic brand building with practical systems built around real operational work.',
+  'SGS AI Group is the public umbrella brand operated by SGS AI Marketing, a Malaysian creative and technology business. Alongside NIRAE AI, our technology and product-development brand, we pair strategic brand building with practical systems built around real operational work.',
 ]);
-const LEGACY_WHO_BASELINES = new Set(['CREATE · CONNECT · ENGINEER']);
+const LEGACY_WHO_BASELINES = new Set([
+  'CREATE · CONNECT · ENGINEER',
+  'STRATEGY-LED · HUMAN-LED · AI-POWERED',
+  'STRATEGY-LED. HUMAN-LED. AI-POWERED.',
+  '— STRATEGY-LED. HUMAN-LED. AI-POWERED.',
+]);
 const LEGACY_WHO_CARD_SUBTITLES = new Set([
   'Brand strategy, visual identity, packaging and campaign direction crafted for lasting market trust.',
   'Websites, digital commerce and focused search visibility shaped to turn attention into enquiries.',
   'Custom applications, workflow automation and compliance systems under NIRAE AI—using AI selectively where it improves clarity and control.',
+  'Brand strategy, visual identity and campaigns built for stronger recognition.',
+  'Campaigns, websites and digital experiences that help your business attract attention and convert enquiries.',
+  'Practical applications and automation designed around how your team works.',
 ]);
 const LEGACY_WHO_PATHWAY_SUMMARIES = new Set([
   'Foundational identity, visual systems and an essential digital presence built to establish credibility.',
   'Coordinated campaigns, packaging design and digital commerce structured for steady commercial growth.',
   'Custom field systems, business document workflows and compliance tools developed through NIRAE AI.',
+  'Establish a credible brand, digital presence and sales foundation.',
+  'Strengthen campaigns, content, commerce and customer acquisition.',
+  'Improve operations through custom systems, automation and NIRAE technology.',
+]);
+const LEGACY_INDUSTRIES_DESCRIPTIONS = new Set([
+  'Different industries need different creative and technology responses. We shape the solution around the customers, workflows and priorities that matter.',
+  'Every industry has different customers, workflows and growth challenges. We combine relevant creative thinking with practical digital and AI solutions suited to each business.',
+]);
+const LEGACY_EXPERTISE_CAPABILITY_TITLES_V11 = [
+  'Brand Strategy & Creative',
+  'Content & Campaigns',
+  'Websites & Digital Commerce',
+  'Custom Applications',
+  'Workflow Automation',
+  'Compliance Systems',
+];
+const LEGACY_EXPERTISE_CAPABILITY_DESCS_V10 = new Set([
+  'Brand positioning, visual identity and campaign systems designed to improve recognition, consistency and commercial relevance.',
+  'Targeted social content, paid campaigns and conversion journeys focused on meaningful enquiries and measurable business outcomes.',
+  'Commercial reels, product photography, campaign assets and sound design created for today’s digital platforms.',
+  'Custom AI-powered applications, internal tools and dashboards designed around your business needs and existing workflows.',
+  'Automated reporting, data entry, file handling and operational workflows that reduce repetitive work and improve visibility.',
+  'Fast, mobile-first corporate websites and digital experiences designed to present your business clearly and generate enquiries.',
 ]);
 const LEGACY_CONTACT_HEADLINES = new Set(["Let's build what's next."]);
 const LEGACY_CONTACT_INTROS = new Set([
   'Begin a conversation around brand strategy, websites, or practical NIRAE AI business systems and compliance tools across Malaysia and Singapore.',
+  'Share your priority—whether it is brand positioning, websites and content, or practical NIRAE AI systems—and our team will respond directly.',
+  'Tell us what you want to improve—brand visibility, content, enquiries or repetitive work. We aim to respond within one business day.',
 ]);
-const LEGACY_CONTACT_CARD_TITLES = new Set(['Request a consultation']);
+const LEGACY_CONTACT_CARD_TITLES = new Set([
+  'Request a consultation',
+  'Choose how we can help',
+]);
 const LEGACY_CONTACT_CARD_INTROS = new Set([
   'Share your objectives below, or connect directly via WhatsApp or email.',
+  'Send your brief below, or connect with TK directly via WhatsApp or email.',
+  'Share your brief below, or contact TK directly by WhatsApp or email. Your enquiry will be reviewed, and we aim to respond within one business day.',
 ]);
 const LEGACY_COPYRIGHTS = new Set(['© 2026 SGS AI Group. All rights reserved.']);
 
@@ -161,16 +210,29 @@ function upgradeLegacyWorkCategories(categories?: WorkCategory[]): WorkCategory[
     return DEFAULT_SITE_DATA.workCategories;
   }
 
+  const defaultById = new Map(DEFAULT_SITE_DATA.workCategories.map((c) => [c.id, c]));
   const ids = new Set(categories.map((category) => category.id));
   const alreadyUpgraded = Array.from(NEW_PORTFOLIO_CATEGORY_IDS).every((id) => ids.has(id));
   if (alreadyUpgraded || !ids.has(LEGACY_PORTFOLIO_CATEGORY_ID)) {
-    return categories;
+    return categories.map((cat) => {
+      const def = defaultById.get(cat.id);
+      if (def?.shortLabel && !cat.shortLabel) {
+        return { ...cat, shortLabel: def.shortLabel };
+      }
+      return cat;
+    });
   }
 
   const existingById = new Map(categories.map((category) => [category.id, category]));
-  return DEFAULT_SITE_DATA.workCategories.map(
-    (category) => existingById.get(category.id) || category
-  );
+  return DEFAULT_SITE_DATA.workCategories.map((category) => {
+    const existing = existingById.get(category.id);
+    if (!existing) return category;
+    return {
+      ...category,
+      ...existing,
+      shortLabel: existing.shortLabel || category.shortLabel,
+    };
+  });
 }
 
 function upgradeLegacyCaseStudies(
@@ -231,6 +293,7 @@ function upgradeLegacyCaseStudies(
       )!;
       const isLegacyRasa =
         project.title === 'Rasa Dunia Signature Packaging' ||
+        project.title === 'Rasa Dunia Premium Food Packaging' ||
         LEGACY_STOCK_WELLNESS_IMAGES.has(project.coverImage);
       mapped.push(
         isLegacyRasa
@@ -238,6 +301,44 @@ function upgradeLegacyCaseStudies(
           : {
               ...project,
             }
+      );
+      continue;
+    }
+
+    if (project.id === 'kantha-inflow-corporate-presence') {
+      const latestKantha = DEFAULT_SITE_DATA.caseStudies.find(
+        (item) => item.id === 'kantha-inflow-corporate-presence'
+      )!;
+      const isLegacyKanthaTitle =
+        project.title === 'Kantha Inflow Services — Corporate Profile & Digital Presence';
+      mapped.push(
+        isLegacyKanthaTitle
+          ? {
+              ...project,
+              title: latestKantha.title,
+              subtitle: latestKantha.subtitle,
+            }
+          : project
+      );
+      continue;
+    }
+
+    if (project.id === 'kld-corporate-identity') {
+      const latestKld = DEFAULT_SITE_DATA.caseStudies.find(
+        (item) => item.id === 'kld-corporate-identity'
+      )!;
+      const isLegacyKldTitle =
+        project.title === 'KLD Construction & Sewerage — Corporate Profile & Identity System' ||
+        project.title === 'KLD Construction & Sewerage — Corporate Identity' ||
+        project.title === 'KLD Construction & Sewerage Company — Corporate Identity System';
+      mapped.push(
+        isLegacyKldTitle
+          ? {
+              ...project,
+              title: latestKld.title,
+              subtitle: latestKld.subtitle,
+            }
+          : project
       );
       continue;
     }
@@ -250,8 +351,58 @@ function upgradeLegacyCaseStudies(
         project.coverImage?.includes('kantha-') ||
         project.posterUrl?.includes('kantha-') ||
         project.thumbnails?.some((t) => t.includes('kantha-'));
-      mapped.push(usesKanthaAsset ? latestBss : project);
+      if (usesKanthaAsset) {
+        mapped.push(latestBss);
+        continue;
+      }
+      if (
+        project.subtitle ===
+        'Custom web and field system for Berjaya Sewerage Services Sdn. Bhd. enabling technicians to submit completed work photos, job remarks, supervisor verification and digital inspection records.'
+      ) {
+        mapped.push({
+          ...project,
+          subtitle: latestBss.subtitle,
+        });
+        continue;
+      }
+      mapped.push(project);
       continue;
+    }
+
+    if (project.id === 'business-document-operations-system') {
+      const latestDocOps = DEFAULT_SITE_DATA.caseStudies.find(
+        (item) => item.id === 'business-document-operations-system'
+      )!;
+      if (
+        project.title === 'Business Document & Operations System' ||
+        project.subtitle ===
+          'Integrated quotations, job records, purchase orders, vendor tracking and approval workflows built to keep daily operations structured and traceable.'
+      ) {
+        mapped.push({
+          ...project,
+          title: latestDocOps.title,
+          subtitle: latestDocOps.subtitle,
+        });
+        continue;
+      }
+    }
+
+    if (project.id === 'smart-contact-capture-directory') {
+      const latestContactDir = DEFAULT_SITE_DATA.caseStudies.find(
+        (item) => item.id === 'smart-contact-capture-directory'
+      )!;
+      if (
+        project.subtitle ===
+          'Structured contact capture from business cards and direct WhatsApp workflow integration.' ||
+        project.subtitle ===
+          'Structured business card and contact intake system that organises supplier, client and partner details with one-tap WhatsApp follow-up.'
+      ) {
+        mapped.push({
+          ...project,
+          subtitle: latestContactDir.subtitle,
+        });
+        continue;
+      }
     }
 
     mapped.push(project);
@@ -454,6 +605,9 @@ export function hydrateSiteData(
     : [];
 
   // Upgrade only exact untouched legacy Hero / WhoWeAre / Industries / Expertise defaults; custom admin values remain untouched
+  if (typeof rawHero.eyebrow === 'string' && LEGACY_HERO_EYEBROWS.has(rawHero.eyebrow.trim())) {
+    rawHero.eyebrow = DEFAULT_SITE_DATA.hero.eyebrow;
+  }
   if (
     Array.isArray(rawHero.headlineLines) &&
     rawHero.headlineLines.join(' ').trim() === 'WE BUILD WHAT MOVES BUSINESS FORWARD.'
@@ -492,7 +646,9 @@ export function hydrateSiteData(
   const incomingWho = incoming.whoWeAre;
   const isUntouchedLegacyWhoHeadline =
     incomingWho?.headlineMain?.trim() === 'Creative by instinct.' ||
-    incomingWho?.headlineAccent?.trim() === 'Intelligent by design.';
+    incomingWho?.headlineAccent?.trim() === 'Intelligent by design.' ||
+    (incomingWho?.headlineMain?.trim() === 'One partner for brand growth.' &&
+      incomingWho?.headlineAccent?.trim() === 'And business technology.');
   const isLegacyWhoDescription =
     !incomingWho?.description?.trim() ||
     LEGACY_WHO_DESCRIPTIONS.has(incomingWho.description.trim());
@@ -541,27 +697,69 @@ export function hydrateSiteData(
   const isLegacyIndustriesCopy =
     incomingIndustries?.headlineMain?.trim() === 'Different industries.' &&
     incomingIndustries?.headlineAccent?.trim() === 'A smarter tomorrow.';
+  const isLegacyIndustriesEyebrow = incomingIndustries?.eyebrow?.trim() === 'INDUSTRIES';
+  const isLegacyIndustriesDescription =
+    typeof incomingIndustries?.description === 'string' &&
+    LEGACY_INDUSTRIES_DESCRIPTIONS.has(incomingIndustries.description.trim());
+  const defaultIndustryById = new Map(DEFAULT_SITE_DATA.industries.items.map((item) => [item.id, item]));
+  const mergedIndustriesItems =
+    Array.isArray(incomingIndustries?.items) && incomingIndustries.items.length > 0
+      ? incomingIndustries.items.map((item) => {
+          const defItem = defaultIndustryById.get(item.id);
+          if (defItem && isLegacyIndustriesDescription) {
+            return {
+              ...item,
+              title:
+                item.id === 'retail' && item.title?.trim() === 'Retail & Commerce'
+                  ? defItem.title
+                  : item.title,
+              description: defItem.description,
+            };
+          }
+          return item;
+        })
+      : DEFAULT_SITE_DATA.industries.items;
   const mergedIndustries: IndustriesContent = {
     ...DEFAULT_SITE_DATA.industries,
     ...(incomingIndustries || {}),
+    eyebrow:
+      !incomingIndustries?.eyebrow?.trim() || isLegacyIndustriesEyebrow
+        ? DEFAULT_SITE_DATA.industries.eyebrow
+        : incomingIndustries.eyebrow,
     ...(isLegacyIndustriesCopy
       ? {
           headlineMain: DEFAULT_SITE_DATA.industries.headlineMain,
           headlineAccent: DEFAULT_SITE_DATA.industries.headlineAccent,
           description: DEFAULT_SITE_DATA.industries.description,
         }
+      : isLegacyIndustriesDescription
+      ? { description: DEFAULT_SITE_DATA.industries.description }
       : {}),
+    items: mergedIndustriesItems,
   };
 
   const incomingExpertise = incoming.expertise;
   const isLegacyExpertiseHeadline =
     Array.isArray(incomingExpertise?.headlineLines) &&
     incomingExpertise.headlineLines.join(' ').trim() === 'Good ideas need great execution.';
+  const isUntouchedV11ExpertiseCaps =
+    Array.isArray(incomingExpertise?.capabilities) &&
+    ((incomingExpertise.capabilities.length === LEGACY_EXPERTISE_CAPABILITY_TITLES_V11.length &&
+      incomingExpertise.capabilities.every(
+        (cap, idx) => cap.title?.trim() === LEGACY_EXPERTISE_CAPABILITY_TITLES_V11[idx]
+      )) ||
+      (incomingExpertise.capabilities.length === DEFAULT_SITE_DATA.expertise.capabilities.length &&
+        incomingExpertise.capabilities.every((cap) =>
+          LEGACY_EXPERTISE_CAPABILITY_DESCS_V10.has(cap.description?.trim() || '')
+        )));
   const mergedExpertise: ExpertiseContent = {
     ...DEFAULT_SITE_DATA.expertise,
     ...(incomingExpertise || {}),
     ...(isLegacyExpertiseHeadline
       ? { headlineLines: [...DEFAULT_SITE_DATA.expertise.headlineLines] }
+      : {}),
+    ...(isUntouchedV11ExpertiseCaps
+      ? { capabilities: [...DEFAULT_SITE_DATA.expertise.capabilities] }
       : {}),
   };
 
@@ -623,6 +821,12 @@ export function hydrateSiteData(
   ) {
     mergedContact.footerTagline = DEFAULT_SITE_DATA.contact.footerTagline;
   }
+  if (
+    typeof mergedContact.footerPrivacy === 'string' &&
+    LEGACY_FOOTER_PRIVACY.has(mergedContact.footerPrivacy.trim())
+  ) {
+    mergedContact.footerPrivacy = DEFAULT_SITE_DATA.contact.footerPrivacy;
+  }
 
   const defaultBrandAudit = DEFAULT_SITE_DATA.contact.brandAudit!;
   const incomingAudit = incoming.contact?.brandAudit;
@@ -633,16 +837,27 @@ export function hydrateSiteData(
     incomingAudit?.headline?.trim() === 'See what may be holding your brand back.' ||
     incomingAudit?.ctaLabel?.trim() === 'Request My 2-Page Audit';
 
+  const incomingAuditDesc = incomingAudit?.description?.trim();
+  const isV11AuditDesc =
+    incomingAuditDesc ===
+    'Request a complimentary two-page Brand & Digital Presence Audit. We will review how your business currently appears, identify priority gaps and outline practical next steps.';
+  const incomingAuditCta = incomingAudit?.ctaLabel?.trim();
+  const isV11AuditCta = incomingAuditCta === 'Request My Complimentary Audit';
+
   mergedContact.brandAudit = isLegacyAudit
     ? { ...defaultBrandAudit }
     : {
         eyebrow: cleanAuditText(incomingAudit?.eyebrow, defaultBrandAudit.eyebrow, 100),
         headline: cleanAuditText(incomingAudit?.headline, defaultBrandAudit.headline, 180),
-        description: cleanAuditText(incomingAudit?.description, defaultBrandAudit.description, 500),
+        description: isV11AuditDesc
+          ? defaultBrandAudit.description
+          : cleanAuditText(incomingAudit?.description, defaultBrandAudit.description, 500),
         deliverables: Array.isArray(incomingAudit?.deliverables)
           ? incomingAudit.deliverables
           : defaultBrandAudit.deliverables,
-        ctaLabel: cleanAuditText(incomingAudit?.ctaLabel, defaultBrandAudit.ctaLabel, 80),
+        ctaLabel: isV11AuditCta
+          ? defaultBrandAudit.ctaLabel
+          : cleanAuditText(incomingAudit?.ctaLabel, defaultBrandAudit.ctaLabel, 80),
         qualificationNote: cleanAuditText(
           incomingAudit?.qualificationNote,
           defaultBrandAudit.qualificationNote,

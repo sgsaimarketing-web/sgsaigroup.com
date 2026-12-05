@@ -205,10 +205,13 @@ export const SelectedWork: React.FC<SelectedWorkProps> = ({
             >
               {workCategories.map((cat) => {
                 const isActive = activeCategory === cat.id;
+                const tabText = cat.shortLabel || cat.label;
                 return (
                   <button
                     key={cat.id}
                     type="button"
+                    aria-label={cat.label}
+                    title={cat.label}
                     onClick={() => {
                       setCategory(cat.id);
                       setCarouselIndex(0);
@@ -219,7 +222,7 @@ export const SelectedWork: React.FC<SelectedWorkProps> = ({
                         : 'bg-[#F1F5F9] text-[#64748B] hover:bg-[#E2E8F0] hover:text-[#101318]'
                     }`}
                   >
-                    {cat.label}
+                    {tabText}
                   </button>
                 );
               })}
@@ -229,7 +232,8 @@ export const SelectedWork: React.FC<SelectedWorkProps> = ({
           {/* Carousel Header & Arrow Controls */}
           <div className="flex items-center justify-between pt-6 sm:pt-8 pb-3 sm:pb-4 gap-3">
             <p className="type-eyebrow text-[#64748B] truncate">
-              {workCategories.find((c) => c.id === activeCategory)?.label} · {filteredProjects.length} Projects
+              {workCategories.find((c) => c.id === activeCategory)?.label} · {filteredProjects.length}{' '}
+              {filteredProjects.length === 1 ? 'Project' : 'Projects'}
             </p>
 
             {showCarouselTrack && (

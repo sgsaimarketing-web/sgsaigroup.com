@@ -116,11 +116,15 @@ export const Industries: React.FC<IndustriesProps> = ({ onSelectCategory }) => {
             <div
               className={`${
                 device === 'laptop' ? 'col-span-6' : ''
-              } flex flex-col sm:flex-row items-start sm:items-end justify-between gap-5 sm:gap-6`}
+              } flex flex-col sm:flex-row items-start sm:items-end ${
+                industries.description?.trim() ? 'justify-between' : 'sm:justify-end'
+              } gap-5 sm:gap-6`}
             >
-              <p className="type-lead text-[#64748B] [text-wrap:pretty]">
-                {industries.description}
-              </p>
+              {Boolean(industries.description?.trim()) && (
+                <p className="type-lead text-[#64748B] [text-wrap:pretty]">
+                  {industries.description}
+                </p>
+              )}
 
               {/* Slider Navigation Buttons */}
               <div className="flex items-center gap-3 shrink-0">

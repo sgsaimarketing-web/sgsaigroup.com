@@ -493,7 +493,7 @@ export const Hero: React.FC<HeroProps> = ({
             } flex border-t border-white/[0.1]`}
           >
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2 type-eyebrow text-[#CBD5E1]">
-              <span>Strategy-led. Human-led. AI-powered.</span>
+              <span>STRATEGY-LED. HUMAN-LED. AI-POWERED.</span>
               {!isSecondaryShowreel && (
                 <button
                   type="button"

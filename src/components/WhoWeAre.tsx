@@ -64,11 +64,13 @@ export const WhoWeAre: React.FC = () => {
                 {whoWeAre.description}
               </p>
 
-              <div className="mt-6 sm:mt-8 pt-5 sm:pt-6 border-t border-black/[0.08]">
-                <p className="type-eyebrow text-[#101318]">
-                  {whoWeAre.baseline}
-                </p>
-              </div>
+              {Boolean(whoWeAre.baseline?.trim()) && (
+                <div className="mt-6 sm:mt-8 pt-5 sm:pt-6 border-t border-black/[0.08]">
+                  <p className="type-eyebrow text-[#101318]">
+                    {whoWeAre.baseline}
+                  </p>
+                </div>
+              )}
             </div>
 
             {/* Right Column: 3 Discipline Photo Cards adapted per device */}

@@ -115,7 +115,7 @@ export const ExpertiseEditor: React.FC = () => {
                 lines[0] = e.target.value;
                 updateExpertise({ headlineLines: lines });
               }}
-              placeholder="Line 1 (e.g. Good ideas)"
+              placeholder="Line 1 (e.g. From market presence)"
               className="w-full rounded-lg border border-white/10 bg-black/50 px-3 py-1.5 text-xs text-white focus:border-[#2563EB] focus:outline-none"
             />
             <input
@@ -126,7 +126,7 @@ export const ExpertiseEditor: React.FC = () => {
                 lines[1] = e.target.value;
                 updateExpertise({ headlineLines: lines });
               }}
-              placeholder="Line 2 (e.g. need great)"
+              placeholder="Line 2 (e.g. to operational)"
               className="w-full rounded-lg border border-white/10 bg-black/50 px-3 py-1.5 text-xs text-white focus:border-[#2563EB] focus:outline-none"
             />
             <input
@@ -137,7 +137,7 @@ export const ExpertiseEditor: React.FC = () => {
                 lines[2] = e.target.value;
                 updateExpertise({ headlineLines: lines });
               }}
-              placeholder="Line 3 (e.g. execution.)"
+              placeholder="Line 3 (e.g. progress.)"
               className="w-full rounded-lg border border-white/10 bg-black/50 px-3 py-1.5 text-xs text-white focus:border-[#2563EB] focus:outline-none"
             />
           </div>

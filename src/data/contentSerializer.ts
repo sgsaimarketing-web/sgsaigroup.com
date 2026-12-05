@@ -150,6 +150,7 @@ export interface CaseStudy {
 export interface WorkCategory {
   id: string;
   label: string;
+  shortLabel?: string;
 }
 
 export interface ContactDetail {

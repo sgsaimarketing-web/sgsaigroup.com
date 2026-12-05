@@ -704,33 +704,52 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                   device === 'tablet' ? 'grid grid-cols-2 gap-5' : 'space-y-4'
                 }`}
               >
-                <div>
-                  <h4 className="type-eyebrow text-white mb-1">
-                    {usesDeliverableDossier ? 'Overview / Challenge' : 'The Challenge'}
-                  </h4>
-                  <p className="type-body text-[#94A3B8]">{project.challenge}</p>
-                </div>
+                {[
+                  {
+                    heading: usesDeliverableDossier ? 'Overview / Challenge' : 'The Challenge',
+                    text: project.challenge,
+                  },
+                  {
+                    heading: usesDeliverableDossier ? 'Our Direction' : 'Our Approach',
+                    text: project.approach,
+                  },
+                  {
+                    heading: usesDeliverableDossier ? 'Delivered' : 'The Execution',
+                    text: project.execution,
+                  },
+                  {
+                    heading: usesDeliverableDossier ? 'Business Value' : 'The Outcome',
+                    text: project.outcome,
+                  },
+                ].map(({ heading, text }) => {
+                  const explicitLines = String(text || '')
+                    .split(/\n+/)
+                    .map((line) => line.trim())
+                    .filter(Boolean);
+                  const paragraphs =
+                    explicitLines.length > 1
+                      ? explicitLines
+                      : String(text || '').includes('; ') && String(text || '').length > 110
+                      ? String(text || '')
+                          .split(/;\s+/)
+                          .map((part) => part.trim())
+                          .filter(Boolean)
+                          .map((part) => (/[\.\!\?]$/.test(part) ? part : `${part}.`))
+                      : explicitLines;
 
-                <div>
-                  <h4 className="type-eyebrow text-white mb-1">
-                    {usesDeliverableDossier ? 'Our Direction' : 'Our Approach'}
-                  </h4>
-                  <p className="type-body text-[#94A3B8]">{project.approach}</p>
-                </div>
-
-                <div>
-                  <h4 className="type-eyebrow text-white mb-1">
-                    {usesDeliverableDossier ? 'Delivered' : 'The Execution'}
-                  </h4>
-                  <p className="type-body text-[#94A3B8]">{project.execution}</p>
-                </div>
-
-                <div>
-                  <h4 className="type-eyebrow text-white mb-1">
-                    {usesDeliverableDossier ? 'Business Value' : 'The Outcome'}
-                  </h4>
-                  <p className="type-body text-[#94A3B8]">{project.outcome}</p>
-                </div>
+                  return (
+                    <div key={heading}>
+                      <h4 className="type-eyebrow text-white mb-1">{heading}</h4>
+                      <div className="space-y-2">
+                        {paragraphs.map((paragraph, pIdx) => (
+                          <p key={pIdx} className="type-body text-[#94A3B8]">
+                            {paragraph}
+                          </p>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
 

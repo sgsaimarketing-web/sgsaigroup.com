@@ -7,7 +7,6 @@ import { getSectionPaddingClass, resolveSectionLayoutForDevice } from '../utils/
 
 interface ExpertiseProps {
   onExploreCategory?: (categoryId?: string) => void;
-  onScopeObjective?: (objective?: string) => void;
 }
 
 const CAPABILITY_ROUTING: Record<string, { categoryId: string; objective: string }> = {
@@ -15,25 +14,25 @@ const CAPABILITY_ROUTING: Record<string, { categoryId: string; objective: string
     categoryId: 'brand-campaigns',
     objective: 'Brand Strategy & Creative',
   },
-  'Content & Campaigns': {
+  'Digital Marketing': {
     categoryId: 'brand-campaigns',
-    objective: 'Content & Campaigns',
+    objective: 'Digital Marketing',
   },
-  'Websites & Digital Commerce': {
+  'Content & Media Production': {
+    categoryId: 'brand-campaigns',
+    objective: 'Content & Media Production',
+  },
+  'AI Applications & Engineering': {
+    categoryId: 'ai-systems',
+    objective: 'AI Applications & Engineering',
+  },
+  'Business Process Automation': {
+    categoryId: 'ai-systems',
+    objective: 'Business Process Automation',
+  },
+  'Websites & Digital Experiences': {
     categoryId: 'websites-commerce',
-    objective: 'Websites & Digital Commerce',
-  },
-  'Custom Applications': {
-    categoryId: 'ai-systems',
-    objective: 'Custom Applications',
-  },
-  'Workflow Automation': {
-    categoryId: 'ai-systems',
-    objective: 'Workflow Automation',
-  },
-  'Compliance Systems': {
-    categoryId: 'ai-systems',
-    objective: 'NIRAE Compliance',
+    objective: 'Websites & Digital Experiences',
   },
 };
 
@@ -49,7 +48,6 @@ const ICON_CATEGORY_MAP: Record<string, string> = {
 
 export const Expertise: React.FC<ExpertiseProps> = ({
   onExploreCategory,
-  onScopeObjective,
 }) => {
   const { siteData } = useSiteContent();
   const device = useEffectiveDevice();
@@ -169,20 +167,6 @@ export const Expertise: React.FC<ExpertiseProps> = ({
             >
               <span>View Selected Work</span>
               <ArrowRight className="size-4 shrink-0 opacity-75" aria-hidden="true" />
-            </a>
-
-            <a
-              href="#contact"
-              onClick={(e) => {
-                if (onScopeObjective) {
-                  e.preventDefault();
-                  onScopeObjective();
-                }
-              }}
-              className="inline-flex items-center justify-center gap-2 rounded-md bg-[#2563EB] hover:bg-[#1D4ED8] px-5 py-2.5 min-h-[44px] w-full sm:w-auto type-btn text-white transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8] focus-visible:ring-offset-2 focus-visible:ring-offset-[#101318] whitespace-nowrap"
-            >
-              <span>Discuss Your Project</span>
-              <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
             </a>
           </div>
         </div>

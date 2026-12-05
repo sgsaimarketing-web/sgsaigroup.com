@@ -400,7 +400,7 @@ describe('Contact Form Direct Routing & Media CMS Verification', () => {
 
     assert.strictEqual(mallora?.categoryId, 'websites-commerce');
     assert.strictEqual(mallora?.categoryLabel, 'Websites & Digital Commerce');
-    assert.strictEqual(mallora?.title, 'Mallora Wellness — E-commerce Setup & Visual Launch');
+    assert.strictEqual(mallora?.title, 'Mallora Wellness E-commerce Launch');
   });
 
   it('upgrades removed placeholder case studies to factual NIRAE AI projects without wiping custom entries', () => {
@@ -446,11 +446,45 @@ describe('Contact Form Direct Routing & Media CMS Verification', () => {
     const hydratedDefault = hydrateSiteData({});
     assert.strictEqual(hydratedDefault.contact.brandAudit?.eyebrow, 'COMPLIMENTARY REVIEW');
     assert.strictEqual(hydratedDefault.contact.brandAudit?.headline, 'Start with a clearer view.');
-    assert.strictEqual(hydratedDefault.contact.brandAudit?.ctaLabel, 'Request My Complimentary Audit');
+    assert.strictEqual(hydratedDefault.contact.brandAudit?.ctaLabel, 'Request Complimentary Audit');
     assert.strictEqual(hydratedDefault.contact.brandAudit?.deliverables?.length ?? 0, 0);
 
     const hydratedLegacyUpgrade = hydrateSiteData({
+      hero: {
+        eyebrow: 'THE NEW WAY OF SEEING BUSINESS',
+        headlineLines: ['WE BUILD BRANDS,', 'CAMPAIGNS AND', 'INTELLIGENT SYSTEMS.'],
+        supportParagraph:
+          'SGS AI Group brings together creative strategy and practical business technology—helping Malaysian businesses strengthen their presence, reach the right customers and simplify how work gets done.',
+        primaryCta: { label: 'Discuss Your Project', href: '#contact' },
+        secondaryCta: { label: 'Discover NIRAE AI', href: '#nirae-ai' },
+        niraBadge: { title: 'NIRAE AI', subtitle: 'HUMAN-GUIDED BUSINESS TECHNOLOGY.' },
+      },
+      whoWeAre: {
+        num: '02',
+        eyebrow: 'WHO WE ARE',
+        headlineMain: 'One partner for brand growth.',
+        headlineAccent: 'And business technology.',
+        description:
+          'SGS AI Group is the public umbrella brand operated by SGS AI Marketing, a Malaysian creative and technology business. Alongside NIRAE AI, our technology and product-development brand, we pair strategic brand building with practical systems built around real operational work.',
+        baseline: 'STRATEGY-LED · HUMAN-LED · AI-POWERED',
+        cards: [],
+      },
+      expertise: {
+        num: '04',
+        eyebrow: 'OUR EXPERTISE',
+        headlineLines: ['From market presence', 'to operational', 'progress.'],
+        capabilities: [
+          { num: '01', title: 'Brand Strategy & Creative', description: 'Old 1', iconName: 'lightbulb' },
+          { num: '02', title: 'Content & Campaigns', description: 'Old 2', iconName: 'chart' },
+          { num: '03', title: 'Websites & Digital Commerce', description: 'Old 3', iconName: 'video' },
+          { num: '04', title: 'Custom Applications', description: 'Old 4', iconName: 'cpu' },
+          { num: '05', title: 'Workflow Automation', description: 'Old 5', iconName: 'settings' },
+          { num: '06', title: 'Compliance Systems', description: 'Old 6', iconName: 'monitor' },
+        ],
+      },
       contact: {
+        cardTitle: 'Choose how we can help',
+        footerTagline: 'We build the brand customers see—and the systems their teams use.',
         brandAudit: {
           eyebrow: 'COMPLIMENTARY STRATEGIC REVIEW',
           headline: 'See what may be holding your brand back.',
@@ -462,10 +496,16 @@ describe('Contact Form Direct Routing & Media CMS Verification', () => {
         },
       } as never,
     });
+    assert.strictEqual(hydratedLegacyUpgrade.hero.eyebrow, 'A NEW WAY OF SEEING BUSINESS');
+    assert.strictEqual(hydratedLegacyUpgrade.whoWeAre.baseline, '');
+    assert.strictEqual(hydratedLegacyUpgrade.expertise.capabilities[1].title, 'Digital Marketing');
+    assert.strictEqual(hydratedLegacyUpgrade.expertise.capabilities[5].title, 'Websites & Digital Experiences');
+    assert.strictEqual(hydratedLegacyUpgrade.contact.cardTitle, 'Start a conversation');
+    assert.strictEqual(hydratedLegacyUpgrade.contact.footerTagline, '');
     assert.strictEqual(hydratedLegacyUpgrade.contact.brandAudit?.headline, 'Start with a clearer view.');
     assert.strictEqual(
       hydratedLegacyUpgrade.contact.brandAudit?.ctaLabel,
-      'Request My Complimentary Audit'
+      'Request Complimentary Audit'
     );
 
     const hydratedCustom = hydrateSiteData({

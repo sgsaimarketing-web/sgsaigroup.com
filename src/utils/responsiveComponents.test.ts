@@ -34,11 +34,11 @@ test('Expertise removes repeated per-card CTAs, preserves accessible cards, and 
   assert.ok(html.includes('>06<'));
   assert.equal(html.includes('size-10 items-center justify-center rounded-md bg-white/[0.04]'), false);
 
-  // Exactly one shared CTA row with exact labels and destinations
+  // Exactly one shared View Selected Work CTA link
   const viewSelectedWorkMatches = html.match(/href="#our-work"[^>]*><span>View Selected Work<\/span>/g) || [];
   const discussProjectMatches = html.match(/href="#contact"[^>]*><span>Discuss Your Project<\/span>/g) || [];
   assert.equal(viewSelectedWorkMatches.length, 1);
-  assert.equal(discussProjectMatches.length, 1);
+  assert.equal(discussProjectMatches.length, 0);
   assert.ok(html.includes('aria-label="Expertise section actions"'));
 });
 
@@ -154,7 +154,7 @@ test('Mobile carousels, header menu, consent banner, footer, and modals standard
   assert.equal(workSrc.includes('View Project Dossier'), false);
   assert.equal(workSrc.includes('Tap card for dossier'), false);
   assert.equal(contactSrc.includes('Direct Enquiry'), false);
-  assert.ok(heroSrc.includes('Strategy-led. Human-led. AI-powered.'));
+  assert.ok(heroSrc.includes('STRATEGY-LED. HUMAN-LED. AI-POWERED.'));
 
   // 44px touch targets across mobile triggers, filters, banner, footer, and modals
   assert.ok(heroSrc.includes('min-h-[44px]'));
@@ -306,6 +306,7 @@ test('ShowreelModal supports manual hero.showreelVideos playlist and gates autho
   );
   assert.ok(footerHtml.includes('is the public umbrella brand of'));
   assert.ok(footerHtml.includes('is the technology and product-development brand.'));
+  assert.equal(footerHtml.includes('Details you share by email or phone'), false);
   assert.equal((footerHtml.match(/SA0658351-U/g) || []).length, 1);
 
   // hydrateSiteData keeps valid manual videos and strips dead blobs or invalid URLs
@@ -359,14 +360,14 @@ test('NiraeAi section renders #070A11 optical video on desktop, static poster on
   assert.ok(niraeHtml.includes('id="nirae-ai"'));
   assert.ok(niraeHtml.includes('bg-[#070A11]'));
   assert.ok(niraeHtml.includes('Intelligence that brings business into focus.'));
-  assert.ok(niraeHtml.includes('Observe. Understand. Structure.'));
+  assert.ok(niraeHtml.includes('Observe. Organise. Act.'));
   assert.ok(niraeHtml.includes('Work Completion &amp; Inspection'));
   assert.ok(niraeHtml.includes('Documents &amp; Operations'));
   assert.ok(niraeHtml.includes('NIRAE Compliance'));
   assert.ok(niraeHtml.includes('IN DEVELOPMENT · EARLY ACCESS'));
   assert.ok(
     niraeHtml.includes(
-      'An in-development compliance workspace for organising obligations, evidence, reviews and follow-up actions.'
+      'Organise obligations, evidence, reviews and follow-up actions.'
     )
   );
   assert.ok(niraeHtml.includes('Explore NIRAE Systems'));
@@ -439,13 +440,13 @@ test('Contact renders restrained Complimentary Brand & Digital Audit card cleanl
   assert.ok(defaultHtml.includes('Start with a clearer view.'));
   assert.ok(
     defaultHtml.includes(
-      'Request a complimentary two-page Brand &amp; Digital Presence Audit. We will review how your business currently appears, identify priority gaps and outline practical next steps.'
+      'Request a complimentary two-page Brand &amp; Digital Presence Audit highlighting priority gaps and practical next steps.'
     )
   );
   assert.equal(defaultHtml.includes('DELIVERABLE 01'), false);
   assert.equal(defaultHtml.includes('DELIVERABLE 02'), false);
   assert.ok(defaultHtml.includes('href="#contact-enquiry-form"'));
-  assert.ok(defaultHtml.includes('Request My Complimentary Audit'));
+  assert.ok(defaultHtml.includes('Request Complimentary Audit'));
   assert.ok(defaultHtml.includes('Available to selected Malaysian SMEs and growing brands. No obligation.'));
   assert.equal(/\bfree brand audit\b|\bfree 2-page audit\b/i.test(defaultHtml), false);
 

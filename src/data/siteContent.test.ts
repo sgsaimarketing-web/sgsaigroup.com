@@ -29,7 +29,7 @@ test('navigation contains exactly the 5 links from the approved mockup', () => {
 });
 
 test('hero content matches approved growth CTA hierarchy and retains showreel source', () => {
-  assert.equal(HERO_CONTENT.eyebrow, 'THE NEW WAY OF SEEING BUSINESS');
+  assert.equal(HERO_CONTENT.eyebrow, 'A NEW WAY OF SEEING BUSINESS');
   assert.deepEqual(HERO_CONTENT.headlineLines, [
     'WE BUILD BRANDS,',
     'CAMPAIGNS AND',
@@ -41,18 +41,15 @@ test('hero content matches approved growth CTA hierarchy and retains showreel so
   assert.equal(HERO_CONTENT.secondaryCta.href, '#nirae-ai');
   assert.equal(HERO_CONTENT.niraBadge.title, 'NIRAE AI');
   assert.equal(HERO_CONTENT.niraBadge.subtitle, 'HUMAN-GUIDED BUSINESS TECHNOLOGY.');
-  assert.ok(HERO_CONTENT.supportParagraph.includes('Malaysian businesses'));
-  assert.equal(
-    CONTACT_CONTENT.footerTagline,
-    'We build the brand customers see—and the systems their teams use.'
-  );
+  assert.ok(HERO_CONTENT.supportParagraph.includes('Malaysia and Singapore'));
+  assert.equal(CONTACT_CONTENT.footerTagline, '');
   assert.ok(HERO_CONTENT.showreelVideo && isVideoAssetUrl(HERO_CONTENT.showreelVideo));
 });
 
 test('who we are contains 3 core discipline cards and 3 engagement pathways', () => {
-  assert.equal(WHO_WE_ARE_CONTENT.headlineMain, 'One partner for brand growth.');
-  assert.equal(WHO_WE_ARE_CONTENT.headlineAccent, 'And business technology.');
-  assert.equal(WHO_WE_ARE_CONTENT.baseline, 'STRATEGY-LED · HUMAN-LED · AI-POWERED');
+  assert.equal(WHO_WE_ARE_CONTENT.headlineMain, 'One partner for brand growth');
+  assert.equal(WHO_WE_ARE_CONTENT.headlineAccent, 'and business technology.');
+  assert.equal(WHO_WE_ARE_CONTENT.baseline, '');
   assert.equal(WHO_WE_ARE_CONTENT.cards.length, 3);
   assert.equal(WHO_WE_ARE_CONTENT.cards[0].title, 'CREATE');
   assert.equal(WHO_WE_ARE_CONTENT.cards[1].title, 'CONNECT');
@@ -87,11 +84,11 @@ test('expertise section contains headline progression and all 6 core capabilitie
     EXPERTISE_CONTENT.capabilities.map((c) => c.title),
     [
       'Brand Strategy & Creative',
-      'Content & Campaigns',
-      'Websites & Digital Commerce',
-      'Custom Applications',
-      'Workflow Automation',
-      'Compliance Systems',
+      'Digital Marketing',
+      'Content & Media Production',
+      'AI Applications & Engineering',
+      'Business Process Automation',
+      'Websites & Digital Experiences',
     ]
   );
 });

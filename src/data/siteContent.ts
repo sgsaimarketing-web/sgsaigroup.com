@@ -115,6 +115,7 @@ export interface CaseStudy {
 export interface WorkCategory {
   id: string;
   label: string;
+  shortLabel?: string;
 }
 
 export interface ContactDetail {
@@ -333,13 +334,13 @@ export const NAV_LINKS: NavItem[] = [
 ];
 
 export const HERO_CONTENT: HeroContent = {
-  "eyebrow": "THE NEW WAY OF SEEING BUSINESS",
+  "eyebrow": "A NEW WAY OF SEEING BUSINESS",
   "headlineLines": [
     "WE BUILD BRANDS,",
     "CAMPAIGNS AND",
     "INTELLIGENT SYSTEMS."
   ],
-  "supportParagraph": "We bring creative strategy and practical business technology together—helping Malaysian businesses strengthen their market presence and simplify how work gets done.",
+  "supportParagraph": "We combine brand strategy, content and practical AI systems to help businesses across Malaysia and Singapore build demand and reduce repetitive work.",
   "primaryCta": {
     "label": "Discuss Your Project",
     "href": "#contact"
@@ -383,10 +384,10 @@ export const HERO_CONTENT: HeroContent = {
 export const WHO_WE_ARE_CONTENT: WhoWeAreContent = {
   "num": "02",
   "eyebrow": "WHO WE ARE",
-  "headlineMain": "One partner for brand growth.",
-  "headlineAccent": "And business technology.",
-  "description": "SGS AI Marketing helps growing businesses build the brand customers see and the systems their teams use. Through SGS AI Group and NIRAE AI, we connect strategy, content, websites and practical technology in one accountable partnership.",
-  "baseline": "STRATEGY-LED · HUMAN-LED · AI-POWERED",
+  "headlineMain": "One partner for brand growth",
+  "headlineAccent": "and business technology.",
+  "description": "We build the brand customers see and the systems their teams use—connecting strategy, content, websites and practical technology through one accountable partner.",
+  "baseline": "",
   "cards": [
     {
       "title": "CREATE",
@@ -396,7 +397,7 @@ export const WHO_WE_ARE_CONTENT: WhoWeAreContent = {
     },
     {
       "title": "CONNECT",
-      "subtitle": "Content, websites and campaigns that turn attention into meaningful enquiries.",
+      "subtitle": "Content and digital experiences that turn attention into meaningful enquiries.",
       "image": "/assets/who-we-are/connect.webp",
       "imageAlt": "Business leaders connecting regional strategy across Malaysia and Singapore"
     },
@@ -411,19 +412,19 @@ export const WHO_WE_ARE_CONTENT: WhoWeAreContent = {
     {
       "id": "Start & Build",
       "title": "START & BUILD",
-      "audience": "Founders · Emerging Ventures · Specialist Brands",
+      "audience": "New Ventures · Specialist Brands",
       "summary": "Establish a credible brand, digital presence and sales foundation."
     },
     {
       "id": "Grow & Scale",
       "title": "GROW & SCALE",
-      "audience": "Established SMEs · Regional B2B & Consumer Brands",
+      "audience": "SMEs · Regional Brands",
       "summary": "Strengthen campaigns, content, commerce and customer acquisition."
     },
     {
       "id": "Transform & Lead",
       "title": "TRANSFORM & LEAD",
-      "audience": "Service Operations · Growing Organisations",
+      "audience": "Operations · Growing Organisations",
       "summary": "Improve operations through custom systems, automation and NIRAE technology."
     }
   ]
@@ -431,16 +432,16 @@ export const WHO_WE_ARE_CONTENT: WhoWeAreContent = {
 
 export const INDUSTRIES_CONTENT: IndustriesContent = {
   "num": "03",
-  "eyebrow": "INDUSTRIES",
+  "eyebrow": "INDUSTRIES WE SERVE",
   "headlineMain": "Built around how your",
   "headlineAccent": "business actually works.",
-  "description": "Different industries need different creative and technology responses. We shape the solution around the customers, workflows and priorities that matter.",
+  "description": "",
   "items": [
     {
       "id": "fmcg",
       "num": "01",
       "title": "FMCG & Consumer Brands",
-      "description": "Packaging systems, festive campaigns and retail launch assets built for everyday shelf visibility.",
+      "description": "Strengthen shelf presence through packaging, product storytelling and focused campaigns.",
       "image": "/assets/industry-fmcg.webp",
       "imageAlt": "FMCG consumer packaged goods and artisanal food bottles showcased on retail shelves"
     },
@@ -448,7 +449,7 @@ export const INDUSTRIES_CONTENT: IndustriesContent = {
       "id": "industrial",
       "num": "02",
       "title": "Industrial & Essential Services",
-      "description": "Company profiles, tender credentials and field completion systems tailored for engineering and sewerage teams.",
+      "description": "Clarify complex services and improve reporting, communication and field workflows.",
       "image": "/assets/industry-industrial.webp",
       "imageAlt": "Industrial and essential services facility illuminated at dusk"
     },
@@ -456,7 +457,7 @@ export const INDUSTRIES_CONTENT: IndustriesContent = {
       "id": "retail",
       "num": "03",
       "title": "Retail & Digital Commerce",
-      "description": "Product presentation, campaign visuals and practical e-commerce foundations designed for modern buyers.",
+      "description": "Improve digital and in-store experiences that drive enquiries and repeat purchases.",
       "image": "/assets/industry-retail.webp",
       "imageAlt": "Modern luxury retail store and merchandising lighting experience"
     },
@@ -464,7 +465,7 @@ export const INDUSTRIES_CONTENT: IndustriesContent = {
       "id": "sme",
       "num": "04",
       "title": "SMEs & Professional Services",
-      "description": "Clear corporate websites, identity systems and document workflows that simplify how growing teams operate.",
+      "description": "Build credibility, improve lead handling and adopt practical business tools.",
       "image": "/assets/industry-sme.webp",
       "imageAlt": "Corporate and professional services executives reviewing strategic direction"
     },
@@ -472,7 +473,7 @@ export const INDUSTRIES_CONTENT: IndustriesContent = {
       "id": "distribution",
       "num": "05",
       "title": "Distribution & Supply Chain",
-      "description": "Structured contact directories, trade communications and operational tools built for multi-site coordination.",
+      "description": "Simplify sales, stock, dispatch and dealer communication.",
       "image": "/assets/industry-logistics.webp",
       "imageAlt": "Commercial trading fleet and distribution operations terminal"
     }
@@ -491,38 +492,38 @@ export const EXPERTISE_CONTENT: ExpertiseContent = {
     {
       "num": "01",
       "title": "Brand Strategy & Creative",
-      "description": "Brand positioning, corporate identity, company profiles and packaging design built for commercial credibility.",
+      "description": "Positioning, identity and campaign systems built for recognition and consistency.",
       "iconName": "lightbulb"
     },
     {
       "num": "02",
-      "title": "Content & Campaigns",
-      "description": "Commercial reels, festive campaigns, product visuals and search visibility designed to earn qualified enquiries.",
-      "iconName": "video"
+      "title": "Digital Marketing",
+      "description": "Social content, paid campaigns and conversion journeys focused on qualified enquiries.",
+      "iconName": "chart"
     },
     {
       "num": "03",
-      "title": "Websites & Digital Commerce",
-      "description": "Fast, structured corporate websites and focused e-commerce storefronts built for trust and discoverability.",
-      "iconName": "monitor"
+      "title": "Content & Media Production",
+      "description": "Commercial reels, product photography and campaign assets for digital platforms.",
+      "iconName": "video"
     },
     {
       "num": "04",
-      "title": "Custom Applications",
-      "description": "Practical web and field applications under NIRAE AI tailored around real operational reporting and team oversight.",
+      "title": "AI Applications & Engineering",
+      "description": "Custom applications, internal tools and dashboards built around real workflows.",
       "iconName": "cpu"
     },
     {
       "num": "05",
-      "title": "Workflow Automation",
-      "description": "Quotations, job records, budget tools and structured directories built to cut manual re-keying without unnecessary complexity.",
+      "title": "Business Process Automation",
+      "description": "Automated reporting, data entry and file handling that reduce repetitive work.",
       "iconName": "settings"
     },
     {
       "num": "06",
-      "title": "Compliance Systems",
-      "description": "Structured obligations tracking, inspection logs and human-reviewed audit trails led by NIRAE Compliance.",
-      "iconName": "shield"
+      "title": "Websites & Digital Experiences",
+      "description": "Fast, mobile-first websites that explain your business and generate enquiries.",
+      "iconName": "monitor"
     }
   ]
 };
@@ -530,23 +531,28 @@ export const EXPERTISE_CONTENT: ExpertiseContent = {
 export const WORK_CATEGORIES: WorkCategory[] = [
   {
     "id": "brand-campaigns",
-    "label": "Brand & Campaigns"
+    "label": "Brand & Campaigns",
+    "shortLabel": "Brand & Campaigns"
   },
   {
     "id": "packaging-experience",
-    "label": "Packaging & Product Experience"
+    "label": "Packaging & Product Experience",
+    "shortLabel": "Packaging"
   },
   {
     "id": "company-assets",
-    "label": "Company Assets & Digital Presence"
+    "label": "Company Assets & Digital Presence",
+    "shortLabel": "Company Assets"
   },
   {
     "id": "websites-commerce",
-    "label": "Websites & Digital Commerce"
+    "label": "Websites & Digital Commerce",
+    "shortLabel": "Websites & Commerce"
   },
   {
     "id": "ai-systems",
-    "label": "AI Systems & Business Automation"
+    "label": "AI Systems & Business Automation",
+    "shortLabel": "AI Systems"
   }
 ];
 
@@ -816,8 +822,8 @@ export const CASE_STUDIES: CaseStudy[] = [
       "projectType": "client",
       "index": "01",
       "total": "01",
-      "title": "Mallora Wellness — E-commerce Setup & Visual Launch",
-      "subtitle": "Initial packaging design direction, e-commerce storefront setup and coordinated visual launch foundations for an emerging wellness brand.",
+      "title": "Mallora Wellness E-commerce Launch",
+      "subtitle": "Packaging, e-commerce setup and launch visuals for an emerging wellness brand.",
       "coverImage": "/assets/who-we-are/create.webp",
       "posterUrl": "/assets/who-we-are/create.webp",
       "thumbnails": [
@@ -867,8 +873,8 @@ export const CASE_STUDIES: CaseStudy[] = [
       "projectType": "client",
       "index": "01",
       "total": "01",
-      "title": "Rasa Dunia Premium Food Packaging",
-      "subtitle": "Packaging concepts and product presentation for Uzbekistan premium nuts, dates and Grade A ikan bilis.",
+      "title": "Rasa Dunia Packaging Collection",
+      "subtitle": "Premium packaging direction for nuts, dates and Grade A ikan bilis.",
       "coverImage": "/assets/industry-fmcg.webp",
       "posterUrl": "/assets/industry-fmcg.webp",
       "thumbnails": [
@@ -917,8 +923,8 @@ export const CASE_STUDIES: CaseStudy[] = [
       "projectType": "client",
       "index": "01",
       "total": "02",
-      "title": "Kantha Inflow Services — Corporate Profile & Digital Presence",
-      "subtitle": "A structured company profile and Google Business presence that presents specialist services with greater clarity and corporate credibility.",
+      "title": "Kantha Inflow Services",
+      "subtitle": "A company profile and Google Business presence built for clarity and credibility.",
       "coverImage": "/assets/work/kantha-corporate-profile-cover.webp",
       "posterUrl": "/assets/work/kantha-corporate-profile-cover.webp",
       "coverFit": "cover",
@@ -981,8 +987,8 @@ export const CASE_STUDIES: CaseStudy[] = [
       "projectType": "client",
       "index": "02",
       "total": "02",
-      "title": "KLD Construction & Sewerage Company — Corporate Identity System",
-      "subtitle": "A practical corporate toolkit covering the company profile, business cards and essential presentation assets.",
+      "title": "KLD Corporate Identity",
+      "subtitle": "Company profile, business cards and essential presentation assets.",
       "coverImage": "/assets/work/kld-corporate-identity.webp",
       "posterUrl": "/assets/work/kld-corporate-identity.webp",
       "coverFit": "cover",
@@ -1024,7 +1030,7 @@ export const CASE_STUDIES: CaseStudy[] = [
       "index": "01",
       "total": "04",
       "title": "Work Completion & Inspection System",
-      "subtitle": "Custom web and field system for Berjaya Sewerage Services Sdn. Bhd. enabling technicians to submit completed work photos, job remarks, supervisor verification and digital inspection records.",
+      "subtitle": "Photo-verified reporting, supervisor approval and digital inspection records for field teams.",
       "coverImage": "/assets/industry-industrial.webp",
       "posterUrl": "/assets/industry-industrial.webp",
       "thumbnails": [
@@ -1076,7 +1082,7 @@ export const CASE_STUDIES: CaseStudy[] = [
       "index": "02",
       "total": "04",
       "title": "Business Documents & Operations System",
-      "subtitle": "Integrated quotations, job records, purchase orders, vendor tracking and approval workflows built to keep daily operations structured and traceable.",
+      "subtitle": "Quotations, job records, purchase orders, vendor tracking and approvals in one structured system.",
       "coverImage": "/assets/who-we-are/engineer.webp",
       "posterUrl": "/assets/who-we-are/engineer.webp",
       "thumbnails": [
@@ -1180,7 +1186,7 @@ export const CASE_STUDIES: CaseStudy[] = [
       "index": "04",
       "total": "04",
       "title": "Smart Contact Capture & WhatsApp Directory",
-      "subtitle": "Structured business card and contact intake system that organises supplier, client and partner details with one-tap WhatsApp follow-up.",
+      "subtitle": "Captures business-card contacts and enables one-tap WhatsApp follow-up.",
       "coverImage": "/assets/who-we-are/connect.webp",
       "posterUrl": "/assets/who-we-are/connect.webp",
       "thumbnails": [
@@ -1228,7 +1234,7 @@ export const CONTACT_CONTENT: ContactContent = {
   "num": "06",
   "eyebrow": "CONTACT",
   "headline": "Tell us what needs to move forward.",
-  "intro": "Whether you need a stronger brand, a better digital presence or a practical business system, tell us what you are trying to improve.",
+  "intro": "Share the priority—brand visibility, content, enquiries or repetitive work. We respond within one business day.",
   "details": [
     {
       "label": "Phone & WhatsApp · TK",
@@ -1255,17 +1261,17 @@ export const CONTACT_CONTENT: ContactContent = {
       "type": "text"
     }
   ],
-  "cardTitle": "Choose how we can help",
-  "cardIntro": "Request a project consultation, complimentary audit or NIRAE Compliance early access, then share a short brief.",
+  "cardTitle": "Start a conversation",
+  "cardIntro": "Share a short brief below, or contact TK by WhatsApp or email.",
   "successMessage": "Your enquiry has been received. Our team will review your brief and follow up via email or WhatsApp.",
-  "footerTagline": "We build the brand customers see—and the systems their teams use.",
-  "footerPrivacy": "Information shared here is used strictly to respond to your enquiry.",
+  "footerTagline": "",
+  "footerPrivacy": "Details you share by email or phone are used only to respond to your enquiry.",
   "brandAudit": {
     "eyebrow": "COMPLIMENTARY REVIEW",
     "headline": "Start with a clearer view.",
-    "description": "Request a complimentary two-page Brand & Digital Presence Audit. We will review how your business currently appears, identify priority gaps and outline practical next steps.",
+    "description": "Request a complimentary two-page Brand & Digital Presence Audit highlighting priority gaps and practical next steps.",
     "deliverables": [],
-    "ctaLabel": "Request My Complimentary Audit",
+    "ctaLabel": "Request Complimentary Audit",
     "qualificationNote": "Available to selected Malaysian SMEs and growing brands. No obligation."
   }
 };

@@ -203,7 +203,10 @@ export function hydrateCrawlerSiteData(raw: unknown): SiteData {
     'Combining human creativity, brand strategy and AI engineering to build stronger brands and smarter businesses.',
     'From emerging businesses to established enterprises, SGS AI Marketing delivers creative marketing, AI-powered media and intelligent business solutions across Malaysia and Singapore.',
     'SGS AI Group brings together creative strategy and practical business technology—helping Malaysian businesses strengthen their presence, reach the right customers and simplify how work gets done.',
+    'We bring creative strategy and practical business technology together—helping Malaysian businesses strengthen their market presence and simplify how work gets done.',
+    'We bring brand strategy, content and custom AI solutions together—helping businesses across Malaysia and Singapore build demand and reduce repetitive work.',
   ]);
+  const rawHeroEyebrow = asNonEmptyString(rawHero.eyebrow, HERO_CONTENT.eyebrow);
   const rawPrimaryLabel = asNonEmptyString(rawPrimaryCta.label, HERO_CONTENT.primaryCta.label);
   const rawPrimaryHref =
     sanitizePublicUrl(rawPrimaryCta.href, { allowHash: true }) || HERO_CONTENT.primaryCta.href;
@@ -231,7 +234,7 @@ export function hydrateCrawlerSiteData(raw: unknown): SiteData {
 
   const hero = {
     ...HERO_CONTENT,
-    eyebrow: asNonEmptyString(rawHero.eyebrow, HERO_CONTENT.eyebrow),
+    eyebrow: rawHeroEyebrow === 'THE NEW WAY OF SEEING BUSINESS' ? HERO_CONTENT.eyebrow : rawHeroEyebrow,
     headlineLines: upgradedHeadlineLines,
     supportParagraph:
       LEGACY_SUPPORT_PARAGRAPHS.has(rawSupportParagraph) ||
@@ -317,24 +320,40 @@ export function hydrateCrawlerSiteData(raw: unknown): SiteData {
   const rawWhoBaseline = asNonEmptyString(rawWho.baseline, WHO_WE_ARE_CONTENT.baseline);
   const isUntouchedLegacyWhoHeadline =
     rawWhoHeadlineMain === 'Creative by instinct.' ||
-    rawWhoHeadlineAccent === 'Intelligent by design.';
-  const isLegacyWhoDesc =
-    rawWhoDescription ===
-    'SGS AI Group is the public umbrella identity operated by SGS AI Marketing (SSM Registration No. SA0658351-U), a Malaysian creative and technology business. Alongside NIRAE AI, our technology and product-development brand, we pair strategic brand building with practical systems built around real operational work.';
+    rawWhoHeadlineAccent === 'Intelligent by design.' ||
+    (rawWhoHeadlineMain === 'One partner for brand growth.' &&
+      rawWhoHeadlineAccent === 'And business technology.');
+  const LEGACY_WHO_DESCS = new Set([
+    'SGS AI Group is the public umbrella identity operated by SGS AI Marketing (SSM Registration No. SA0658351-U), a Malaysian creative and technology business. Alongside NIRAE AI, our technology and product-development brand, we pair strategic brand building with practical systems built around real operational work.',
+    'SGS AI Group is the public umbrella brand operated by SGS AI Marketing, a Malaysian creative and technology business. Alongside NIRAE AI, our technology and product-development brand, we pair strategic brand building with practical systems built around real operational work.',
+  ]);
+  const isLegacyWhoDesc = LEGACY_WHO_DESCS.has(rawWhoDescription);
   const LEGACY_WHO_CARD_SUBS = new Set([
     'Brand strategy, visual identity, packaging and campaign direction crafted for lasting market trust.',
     'Websites, digital commerce and focused search visibility shaped to turn attention into enquiries.',
     'Custom applications, workflow automation and compliance systems under NIRAE AI—using AI selectively where it improves clarity and control.',
+    'Brand strategy, visual identity and campaigns built for stronger recognition.',
+    'Campaigns, websites and digital experiences that help your business attract attention and convert enquiries.',
+    'Practical applications and automation designed around how your team works.',
   ]);
   const LEGACY_WHO_PATHWAY_SUMS = new Set([
     'Foundational identity, visual systems and an essential digital presence built to establish credibility.',
     'Coordinated campaigns, packaging design and digital commerce structured for steady commercial growth.',
     'Custom field systems, business document workflows and compliance tools developed through NIRAE AI.',
+    'Establish a credible brand, digital presence and sales foundation.',
+    'Strengthen campaigns, content, commerce and customer acquisition.',
+    'Improve operations through custom systems, automation and NIRAE technology.',
   ]);
   const isLegacyWhoCards =
     whoCards.length > 0 && whoCards.every((c) => LEGACY_WHO_CARD_SUBS.has(c.subtitle));
   const isLegacyWhoPathways =
     whoPathways.length > 0 && whoPathways.every((p) => LEGACY_WHO_PATHWAY_SUMS.has(p.summary));
+  const LEGACY_WHO_BASELINES_SET = new Set([
+    'CREATE · CONNECT · ENGINEER',
+    'STRATEGY-LED · HUMAN-LED · AI-POWERED',
+    'STRATEGY-LED. HUMAN-LED. AI-POWERED.',
+    '— STRATEGY-LED. HUMAN-LED. AI-POWERED.',
+  ]);
 
   const whoWeAre = {
     ...WHO_WE_ARE_CONTENT,
@@ -346,10 +365,9 @@ export function hydrateCrawlerSiteData(raw: unknown): SiteData {
       isUntouchedLegacyWhoHeadline || isLegacyWhoDesc
         ? WHO_WE_ARE_CONTENT.description
         : rawWhoDescription,
-    baseline:
-      rawWhoBaseline === 'CREATE · CONNECT · ENGINEER'
-        ? WHO_WE_ARE_CONTENT.baseline
-        : rawWhoBaseline,
+    baseline: LEGACY_WHO_BASELINES_SET.has(rawWhoBaseline)
+      ? WHO_WE_ARE_CONTENT.baseline
+      : rawWhoBaseline,
     cards:
       isUntouchedLegacyWhoHeadline || isLegacyWhoCards || whoCards.length === 0
         ? WHO_WE_ARE_CONTENT.cards
@@ -360,17 +378,35 @@ export function hydrateCrawlerSiteData(raw: unknown): SiteData {
         : WHO_WE_ARE_CONTENT.pathways,
   };
 
+  const LEGACY_INDUSTRY_DESCS_SET = new Set([
+    'Different industries need different creative and technology responses. We shape the solution around the customers, workflows and priorities that matter.',
+    'Every industry has different customers, workflows and growth challenges. We combine relevant creative thinking with practical digital and AI solutions suited to each business.',
+  ]);
+  const isLegacyIndustryDescription =
+    typeof rawIndustries.description === 'string' &&
+    LEGACY_INDUSTRY_DESCS_SET.has(rawIndustries.description.trim());
+  const defaultCrawlerIndustryById = new Map(INDUSTRIES_CONTENT.items.map((item) => [item.id, item]));
+
   const industryItems =
     Array.isArray(rawIndustries.items) && rawIndustries.items.length > 0
       ? rawIndustries.items
           .filter(isPlainObject)
           .map((item, idx) => {
             const fallbackItem = INDUSTRIES_CONTENT.items[idx];
+            const id = asNonEmptyString(item.id, fallbackItem?.id || `industry-${idx + 1}`);
+            const defById = defaultCrawlerIndustryById.get(id);
+            const rawTitle = asNonEmptyString(item.title, fallbackItem?.title || '');
             return {
-              id: asNonEmptyString(item.id, fallbackItem?.id || `industry-${idx + 1}`),
+              id,
               num: asNonEmptyString(item.num, fallbackItem?.num || String(idx + 1).padStart(2, '0')),
-              title: asNonEmptyString(item.title, fallbackItem?.title || ''),
-              description: asNonEmptyString(item.description, fallbackItem?.description || ''),
+              title:
+                isLegacyIndustryDescription && defById && id === 'retail' && rawTitle === 'Retail & Commerce'
+                  ? defById.title
+                  : rawTitle,
+              description:
+                isLegacyIndustryDescription && defById
+                  ? defById.description
+                  : asNonEmptyString(item.description, fallbackItem?.description || ''),
               image: sanitizePublicUrl(item.image) || fallbackItem?.image || '',
               imageAlt: asNonEmptyString(item.imageAlt, fallbackItem?.imageAlt || ''),
             };
@@ -380,22 +416,41 @@ export function hydrateCrawlerSiteData(raw: unknown): SiteData {
 
   const rawIndustriesMain = asNonEmptyString(rawIndustries.headlineMain, INDUSTRIES_CONTENT.headlineMain);
   const rawIndustriesAccent = asNonEmptyString(rawIndustries.headlineAccent, INDUSTRIES_CONTENT.headlineAccent);
+  const rawIndustriesEyebrow = asNonEmptyString(rawIndustries.eyebrow, INDUSTRIES_CONTENT.eyebrow);
   const isLegacyIndustriesCopy =
     rawIndustriesMain === 'Different industries.' && rawIndustriesAccent === 'A smarter tomorrow.';
 
   const industries = {
     ...INDUSTRIES_CONTENT,
     num: asNonEmptyString(rawIndustries.num, INDUSTRIES_CONTENT.num),
-    eyebrow: asNonEmptyString(rawIndustries.eyebrow, INDUSTRIES_CONTENT.eyebrow),
+    eyebrow:
+      rawIndustriesEyebrow === 'INDUSTRIES' ? INDUSTRIES_CONTENT.eyebrow : rawIndustriesEyebrow,
     headlineMain: isLegacyIndustriesCopy ? INDUSTRIES_CONTENT.headlineMain : rawIndustriesMain,
     headlineAccent: isLegacyIndustriesCopy ? INDUSTRIES_CONTENT.headlineAccent : rawIndustriesAccent,
-    description: isLegacyIndustriesCopy
-      ? INDUSTRIES_CONTENT.description
-      : asNonEmptyString(rawIndustries.description, INDUSTRIES_CONTENT.description),
+    description:
+      isLegacyIndustriesCopy || isLegacyIndustryDescription
+        ? INDUSTRIES_CONTENT.description
+        : asNonEmptyString(rawIndustries.description, INDUSTRIES_CONTENT.description),
     items: industryItems.length > 0 ? industryItems : INDUSTRIES_CONTENT.items,
   };
 
-  const capabilities =
+  const LEGACY_V11_EXPERTISE_TITLES = [
+    'Brand Strategy & Creative',
+    'Content & Campaigns',
+    'Websites & Digital Commerce',
+    'Custom Applications',
+    'Workflow Automation',
+    'Compliance Systems',
+  ];
+  const LEGACY_V10_EXPERTISE_DESCS = new Set([
+    'Brand positioning, visual identity and campaign systems designed to improve recognition, consistency and commercial relevance.',
+    'Targeted social content, paid campaigns and conversion journeys focused on meaningful enquiries and measurable business outcomes.',
+    'Commercial reels, product photography, campaign assets and sound design created for today’s digital platforms.',
+    'Custom AI-powered applications, internal tools and dashboards designed around your business needs and existing workflows.',
+    'Automated reporting, data entry, file handling and operational workflows that reduce repetitive work and improve visibility.',
+    'Fast, mobile-first corporate websites and digital experiences designed to present your business clearly and generate enquiries.',
+  ]);
+  const rawCapabilities =
     Array.isArray(rawExpertise.capabilities) && rawExpertise.capabilities.length > 0
       ? rawExpertise.capabilities
           .filter(isPlainObject)
@@ -410,6 +465,12 @@ export function hydrateCrawlerSiteData(raw: unknown): SiteData {
           })
           .filter((cap) => cap.title && cap.description)
       : EXPERTISE_CONTENT.capabilities;
+  const isUntouchedV11Caps =
+    (rawCapabilities.length === LEGACY_V11_EXPERTISE_TITLES.length &&
+      rawCapabilities.every((cap, idx) => cap.title === LEGACY_V11_EXPERTISE_TITLES[idx])) ||
+    (rawCapabilities.length === EXPERTISE_CONTENT.capabilities.length &&
+      rawCapabilities.every((cap) => LEGACY_V10_EXPERTISE_DESCS.has(cap.description)));
+  const capabilities = isUntouchedV11Caps ? EXPERTISE_CONTENT.capabilities : rawCapabilities;
 
   const rawExpertiseLines = asStringArray(rawExpertise.headlineLines, EXPERTISE_CONTENT.headlineLines);
   const upgradedExpertiseLines =
@@ -425,14 +486,24 @@ export function hydrateCrawlerSiteData(raw: unknown): SiteData {
     capabilities: capabilities.length > 0 ? capabilities : EXPERTISE_CONTENT.capabilities,
   };
 
+  const defaultCategoryById = new Map(WORK_CATEGORIES.map((c) => [c.id, c]));
   const workCategories =
     Array.isArray(raw.workCategories) && raw.workCategories.length > 0
       ? raw.workCategories
           .filter(isPlainObject)
-          .map((cat, idx) => ({
-            id: asNonEmptyString(cat.id, `category-${idx + 1}`),
-            label: asNonEmptyString(cat.label, ''),
-          }))
+          .map((cat, idx) => {
+            const id = asNonEmptyString(cat.id, `category-${idx + 1}`);
+            const defCat = defaultCategoryById.get(id);
+            const shortLabel =
+              typeof cat.shortLabel === 'string' && cat.shortLabel.trim()
+                ? cat.shortLabel.trim()
+                : defCat?.shortLabel;
+            return {
+              id,
+              label: asNonEmptyString(cat.label, ''),
+              ...(shortLabel ? { shortLabel } : {}),
+            };
+          })
           .filter((cat) => cat.label)
       : WORK_CATEGORIES;
 
@@ -482,6 +553,68 @@ export function hydrateCrawlerSiteData(raw: unknown): SiteData {
                 (typeof cs.hasVideo === 'boolean' ? cs.hasVideo : matchedFallback?.hasVideo) &&
                 resolvedVideoUrl
             );
+            const LEGACY_MALLORA_CASE_TITLES = new Set([
+              'Mallora Wellness',
+              'Mallora Wellness — Packaging & E-Commerce Foundation',
+              'Mallora Wellness — E-commerce Setup & Visual Launch',
+            ]);
+            const LEGACY_RASA_CASE_TITLES = new Set([
+              'Rasa Dunia Signature Packaging',
+              'Rasa Dunia Premium Food Packaging',
+            ]);
+            const LEGACY_KANTHA_CASE_TITLES = new Set([
+              'Kantha Inflow Services — Corporate Profile & Digital Presence',
+            ]);
+            const LEGACY_KLD_CASE_TITLES = new Set([
+              'KLD Construction & Sewerage — Corporate Profile & Identity System',
+              'KLD Construction & Sewerage — Corporate Identity',
+              'KLD Construction & Sewerage Company — Corporate Identity System',
+            ]);
+
+            const rawTitle = asNonEmptyString(cs.title, matchedFallback?.title || '');
+            const rawSubtitle = asNonEmptyString(cs.subtitle, matchedFallback?.subtitle || '');
+
+            let resolvedTitle = rawTitle;
+            let resolvedSubtitle = rawSubtitle;
+            if (resolvedId === 'mallora-wellness-packaging' && matchedFallback && LEGACY_MALLORA_CASE_TITLES.has(rawTitle)) {
+              resolvedTitle = matchedFallback.title;
+              resolvedSubtitle = matchedFallback.subtitle;
+            } else if (resolvedId === 'rasa-dunia-packaging' && matchedFallback && LEGACY_RASA_CASE_TITLES.has(rawTitle)) {
+              resolvedTitle = matchedFallback.title;
+              resolvedSubtitle = matchedFallback.subtitle;
+            } else if (resolvedId === 'kantha-inflow-corporate-presence' && matchedFallback && LEGACY_KANTHA_CASE_TITLES.has(rawTitle)) {
+              resolvedTitle = matchedFallback.title;
+              resolvedSubtitle = matchedFallback.subtitle;
+            } else if (resolvedId === 'kld-corporate-identity' && matchedFallback && LEGACY_KLD_CASE_TITLES.has(rawTitle)) {
+              resolvedTitle = matchedFallback.title;
+              resolvedSubtitle = matchedFallback.subtitle;
+            } else if (
+              resolvedId === 'work-completion-inspection-system' &&
+              matchedFallback &&
+              rawSubtitle ===
+                'Custom web and field system for Berjaya Sewerage Services Sdn. Bhd. enabling technicians to submit completed work photos, job remarks, supervisor verification and digital inspection records.'
+            ) {
+              resolvedSubtitle = matchedFallback.subtitle;
+            } else if (
+              resolvedId === 'business-document-operations-system' &&
+              matchedFallback &&
+              (rawTitle === 'Business Document & Operations System' ||
+                rawSubtitle ===
+                  'Integrated quotations, job records, purchase orders, vendor tracking and approval workflows built to keep daily operations structured and traceable.')
+            ) {
+              resolvedTitle = matchedFallback.title;
+              resolvedSubtitle = matchedFallback.subtitle;
+            } else if (
+              resolvedId === 'smart-contact-capture-directory' &&
+              matchedFallback &&
+              (rawSubtitle ===
+                'Structured contact capture from business cards and direct WhatsApp workflow integration.' ||
+                rawSubtitle ===
+                  'Structured business card and contact intake system that organises supplier, client and partner details with one-tap WhatsApp follow-up.')
+            ) {
+              resolvedSubtitle = matchedFallback.subtitle;
+            }
+
             return {
               id: resolvedId,
               categoryId: asNonEmptyString(cs.categoryId, matchedFallback?.categoryId || 'brand-campaigns'),
@@ -491,8 +624,8 @@ export function hydrateCrawlerSiteData(raw: unknown): SiteData {
               ...(resolvedStatusLabel ? { statusLabel: resolvedStatusLabel } : {}),
               index: asNonEmptyString(cs.index, matchedFallback?.index || String(idx + 1).padStart(2, '0')),
               total: asNonEmptyString(cs.total, matchedFallback?.total || ''),
-              title: asNonEmptyString(cs.title, matchedFallback?.title || ''),
-              subtitle: asNonEmptyString(cs.subtitle, matchedFallback?.subtitle || ''),
+              title: resolvedTitle,
+              subtitle: resolvedSubtitle,
               coverImage: sanitizePublicUrl(cs.coverImage) || matchedFallback?.coverImage || '',
               posterUrl: sanitizePublicUrl(cs.posterUrl) || matchedFallback?.posterUrl,
               videoUrl: resolvedHasVideo ? resolvedVideoUrl : undefined,
@@ -564,37 +697,69 @@ export function hydrateCrawlerSiteData(raw: unknown): SiteData {
   const rawCardTitle = asNonEmptyString(rawContact.cardTitle, CONTACT_CONTENT.cardTitle);
   const rawCardIntro = asNonEmptyString(rawContact.cardIntro, CONTACT_CONTENT.cardIntro);
   const rawFooterTagline = asNonEmptyString(rawContact.footerTagline, CONTACT_CONTENT.footerTagline);
+  const rawFooterPrivacy = asNonEmptyString(rawContact.footerPrivacy, CONTACT_CONTENT.footerPrivacy);
+
+  const LEGACY_CONTACT_INTROS_SET = new Set([
+    'Begin a conversation around brand strategy, websites, or practical NIRAE AI business systems and compliance tools across Malaysia and Singapore.',
+    'Share your priority—whether it is brand positioning, websites and content, or practical NIRAE AI systems—and our team will respond directly.',
+    'Tell us what you want to improve—brand visibility, content, enquiries or repetitive work. We aim to respond within one business day.',
+  ]);
+  const LEGACY_CARD_TITLES_SET = new Set(['Request a consultation', 'Choose how we can help']);
+  const LEGACY_CARD_INTROS_SET = new Set([
+    'Share your objectives below, or connect directly via WhatsApp or email.',
+    'Send your brief below, or connect with TK directly via WhatsApp or email.',
+    'Share your brief below, or contact TK directly by WhatsApp or email. Your enquiry will be reviewed, and we aim to respond within one business day.',
+  ]);
+  const LEGACY_FOOTER_TAGLINES_SET = new Set([
+    'Strategy-led. Human-led. AI-powered. Operated by SGS AI Marketing (SSM Reg. No. SA0658351-U) alongside business technology brand NIRAE AI.',
+    'We build the brand customers see—and the systems their teams use.',
+    'Creative intelligence, commercial production, and custom AI engineering—built to move Malaysia and Singapore businesses forward.',
+  ]);
+
+  const rawBrandAuditDesc = asNonEmptyString(
+    rawBrandAudit.description,
+    DEFAULT_BRAND_AUDIT_CONTENT.description
+  );
+  const rawBrandAuditCta = asNonEmptyString(
+    rawBrandAudit.ctaLabel,
+    DEFAULT_BRAND_AUDIT_CONTENT.ctaLabel
+  );
 
   // Deliberately omit recipientEmail from public pre-rendered output
   const contact = {
     num: asNonEmptyString(rawContact.num, CONTACT_CONTENT.num),
     eyebrow: asNonEmptyString(rawContact.eyebrow, CONTACT_CONTENT.eyebrow),
     headline: rawContactHeadline === "Let's build what's next." ? CONTACT_CONTENT.headline : rawContactHeadline,
-    intro:
-      rawContactIntro ===
-      'Begin a conversation around brand strategy, websites, or practical NIRAE AI business systems and compliance tools across Malaysia and Singapore.'
-        ? CONTACT_CONTENT.intro
-        : rawContactIntro,
+    intro: LEGACY_CONTACT_INTROS_SET.has(rawContactIntro)
+      ? CONTACT_CONTENT.intro
+      : rawContactIntro,
     details: contactDetails.length > 0 ? contactDetails : CONTACT_CONTENT.details,
-    cardTitle: rawCardTitle === 'Request a consultation' ? CONTACT_CONTENT.cardTitle : rawCardTitle,
-    cardIntro:
-      rawCardIntro === 'Share your objectives below, or connect directly via WhatsApp or email.'
-        ? CONTACT_CONTENT.cardIntro
-        : rawCardIntro,
-    footerTagline:
-      rawFooterTagline ===
-      'Strategy-led. Human-led. AI-powered. Operated by SGS AI Marketing (SSM Reg. No. SA0658351-U) alongside business technology brand NIRAE AI.'
-        ? CONTACT_CONTENT.footerTagline
-        : rawFooterTagline,
-    footerPrivacy: asNonEmptyString(rawContact.footerPrivacy, CONTACT_CONTENT.footerPrivacy),
+    cardTitle: LEGACY_CARD_TITLES_SET.has(rawCardTitle) ? CONTACT_CONTENT.cardTitle : rawCardTitle,
+    cardIntro: LEGACY_CARD_INTROS_SET.has(rawCardIntro)
+      ? CONTACT_CONTENT.cardIntro
+      : rawCardIntro,
+    footerTagline: LEGACY_FOOTER_TAGLINES_SET.has(rawFooterTagline)
+      ? CONTACT_CONTENT.footerTagline
+      : rawFooterTagline,
+    footerPrivacy:
+      rawFooterPrivacy === 'Information shared here is used strictly to respond to your enquiry.'
+        ? CONTACT_CONTENT.footerPrivacy
+        : rawFooterPrivacy,
     brandAudit: isLegacyBrandAudit
       ? { ...DEFAULT_BRAND_AUDIT_CONTENT }
       : {
           eyebrow: asNonEmptyString(rawBrandAudit.eyebrow, DEFAULT_BRAND_AUDIT_CONTENT.eyebrow),
           headline: asNonEmptyString(rawBrandAudit.headline, DEFAULT_BRAND_AUDIT_CONTENT.headline),
-          description: asNonEmptyString(rawBrandAudit.description, DEFAULT_BRAND_AUDIT_CONTENT.description),
+          description:
+            rawBrandAuditDesc ===
+            'Request a complimentary two-page Brand & Digital Presence Audit. We will review how your business currently appears, identify priority gaps and outline practical next steps.'
+              ? DEFAULT_BRAND_AUDIT_CONTENT.description
+              : rawBrandAuditDesc,
           deliverables: Array.isArray(rawBrandAudit.deliverables) ? [] : DEFAULT_BRAND_AUDIT_CONTENT.deliverables,
-          ctaLabel: asNonEmptyString(rawBrandAudit.ctaLabel, DEFAULT_BRAND_AUDIT_CONTENT.ctaLabel),
+          ctaLabel:
+            rawBrandAuditCta === 'Request My Complimentary Audit'
+              ? DEFAULT_BRAND_AUDIT_CONTENT.ctaLabel
+              : rawBrandAuditCta,
           qualificationNote: asNonEmptyString(
             rawBrandAudit.qualificationNote,
             DEFAULT_BRAND_AUDIT_CONTENT.qualificationNote
@@ -820,7 +985,7 @@ export function renderCrawlerSemanticHtml(data: SiteData): string {
                 <a href="${escapeHtml(secondaryCtaHref)}" class="rounded-lg border border-white/25 px-6 py-3 text-sm font-semibold text-white">${escapeHtml(data.hero.secondaryCta.label)}</a>
               </div>
               <div class="text-xs tracking-wider text-slate-300">
-                <strong class="text-white">${escapeHtml(data.hero.niraBadge.title)}</strong> — ${escapeHtml(data.hero.niraBadge.subtitle)} · ${escapeHtml(data.config.positioning)}
+                <strong class="text-white">${escapeHtml(data.hero.niraBadge.title)}</strong> — ${escapeHtml(data.hero.niraBadge.subtitle)} · STRATEGY-LED. HUMAN-LED. AI-POWERED.
               </div>
             </div>
             <div class="lg:col-span-5">
@@ -834,8 +999,8 @@ export function renderCrawlerSemanticHtml(data: SiteData): string {
           <div class="mx-auto max-w-7xl">
             <p class="text-xs font-semibold uppercase tracking-[0.2em] text-blue-600 mb-3">${escapeHtml(data.whoWeAre.eyebrow)}</p>
             <h2 class="text-3xl md:text-5xl font-extrabold tracking-tight mb-4">${escapeHtml(data.whoWeAre.headlineMain)} <span class="text-blue-600">${escapeHtml(data.whoWeAre.headlineAccent)}</span></h2>
-            <p class="text-lg text-slate-600 max-w-3xl mb-3 leading-relaxed">${escapeHtml(data.whoWeAre.description)}</p>
-            <p class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 mb-10">${escapeHtml(data.whoWeAre.baseline)}</p>
+            <p class="text-lg text-slate-600 max-w-3xl mb-10 leading-relaxed">${escapeHtml(data.whoWeAre.description)}</p>
+            ${data.whoWeAre.baseline?.trim() ? `<p class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 mb-10">${escapeHtml(data.whoWeAre.baseline)}</p>` : ''}
             <div class="grid md:grid-cols-3 gap-6">
           ${whoCardsHtml}
             </div>
@@ -846,8 +1011,8 @@ export function renderCrawlerSemanticHtml(data: SiteData): string {
         <section id="industries" class="bg-white text-slate-900 px-6 py-20 border-t border-slate-200">
           <div class="mx-auto max-w-7xl">
             <p class="text-xs font-semibold uppercase tracking-[0.2em] text-blue-600 mb-3">${escapeHtml(data.industries.eyebrow)}</p>
-            <h2 class="text-3xl md:text-5xl font-extrabold tracking-tight mb-4">${escapeHtml(data.industries.headlineMain)} <span class="text-blue-600">${escapeHtml(data.industries.headlineAccent)}</span></h2>
-            <p class="text-lg text-slate-600 max-w-3xl mb-10 leading-relaxed">${escapeHtml(data.industries.description)}</p>
+            <h2 class="text-3xl md:text-5xl font-extrabold tracking-tight ${data.industries.description?.trim() ? 'mb-4' : 'mb-10'}">${escapeHtml(data.industries.headlineMain)} <span class="text-blue-600">${escapeHtml(data.industries.headlineAccent)}</span></h2>
+            ${data.industries.description?.trim() ? `<p class="text-lg text-slate-600 max-w-3xl mb-10 leading-relaxed">${escapeHtml(data.industries.description)}</p>` : ''}
             <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
           ${industriesHtml}
             </div>
@@ -868,8 +1033,8 @@ export function renderCrawlerSemanticHtml(data: SiteData): string {
           <div class="mx-auto max-w-7xl">
             <p class="text-xs font-semibold uppercase tracking-[0.2em] text-sky-400 mb-3">NIRAE AI · TECHNOLOGY BY ${escapeHtml(data.config.brandName.toUpperCase())}</p>
             <h2 class="text-3xl md:text-5xl font-extrabold tracking-tight mb-4">Intelligence that brings business into focus.</h2>
-            <p class="text-lg text-slate-300 max-w-3xl mb-3 leading-relaxed">The technology layer behind SGS AI Group’s practical business systems—helping teams observe, organise and act on operational information with greater clarity.</p>
-            <p class="text-sm font-semibold text-white/90 mb-8">Observe. Understand. Structure.</p>
+            <p class="text-lg text-slate-300 max-w-3xl mb-3 leading-relaxed">Practical systems that help teams organise operational information and act with greater clarity.</p>
+            <p class="text-sm font-semibold text-white/90 mb-8">Observe. Organise. Act.</p>
             <div class="flex flex-wrap gap-3 mb-10">
               <a href="#our-work" class="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white">Explore NIRAE Systems</a>
               <a href="#contact" class="rounded-lg border border-white/25 px-5 py-2.5 text-sm font-semibold text-white">Request Compliance Early Access</a>
@@ -878,17 +1043,17 @@ export function renderCrawlerSemanticHtml(data: SiteData): string {
               <article class="rounded-xl border border-white/10 bg-white/5 p-6">
                 <p class="text-xs font-semibold uppercase tracking-wider text-blue-400">DEPLOYED SYSTEM</p>
                 <h3 class="text-lg font-bold text-white mt-2">Work Completion &amp; Inspection</h3>
-                <p class="text-sm text-slate-300 mt-2 leading-relaxed">Photo-verified completion reporting and structured site inspection records built for commercial field teams.</p>
+                <p class="text-sm text-slate-300 mt-2 leading-relaxed">Photo-verified reporting and structured inspection records for field teams.</p>
               </article>
               <article class="rounded-xl border border-white/10 bg-white/5 p-6">
                 <p class="text-xs font-semibold uppercase tracking-wider text-blue-400">CUSTOM BUSINESS TOOLS</p>
                 <h3 class="text-lg font-bold text-white mt-2">Documents &amp; Operations</h3>
-                <p class="text-sm text-slate-300 mt-2 leading-relaxed">Structured quotations, job documentation, purchase controls, and practical budget planning tools built around real workflows.</p>
+                <p class="text-sm text-slate-300 mt-2 leading-relaxed">Quotations, job documents, purchase controls and budget tools.</p>
               </article>
               <article class="rounded-xl border border-sky-400/30 bg-[#0B1424] p-6">
                 <p class="text-xs font-semibold uppercase tracking-wider text-sky-400">IN DEVELOPMENT · EARLY ACCESS</p>
                 <h3 class="text-lg font-bold text-white mt-2">NIRAE Compliance</h3>
-                <p class="text-sm text-slate-300 mt-2 leading-relaxed">An in-development compliance workspace for organising obligations, evidence, reviews and follow-up actions.</p>
+                <p class="text-sm text-slate-300 mt-2 leading-relaxed">Organise obligations, evidence, reviews and follow-up actions.</p>
               </article>
             </div>
           </div>
@@ -932,6 +1097,7 @@ export function renderCrawlerSemanticHtml(data: SiteData): string {
                   ${whatsappUrl ? `<a href="${escapeHtml(whatsappUrl)}" class="rounded-lg bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white">Chat on WhatsApp (${escapeHtml(data.config.phoneTK)})</a>` : ''}
                   ${emailHref ? `<a href="${escapeHtml(emailHref)}" class="rounded-lg border border-white/25 px-5 py-2.5 text-sm font-semibold text-white">Email ${escapeHtml(data.config.email)}</a>` : ''}
                 </div>
+                ${data.contact.footerPrivacy?.trim() ? `<p class="text-xs text-slate-400 mt-4">${escapeHtml(data.contact.footerPrivacy)}</p>` : ''}
               </div>
             </div>
           </div>
@@ -942,8 +1108,6 @@ export function renderCrawlerSemanticHtml(data: SiteData): string {
         <div class="mx-auto max-w-7xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div>
             <p class="font-bold text-white">${escapeHtml(data.config.brandName)} is the public umbrella brand of ${escapeHtml(data.config.marketingBrandName)}. NIRAE AI is the technology and product-development brand.</p>
-            <p class="text-xs text-slate-400 mt-1">${escapeHtml(data.config.philosophy)} — ${escapeHtml(data.contact.footerTagline)}</p>
-            <p class="text-xs text-slate-500 mt-1">${escapeHtml(data.contact.footerPrivacy)}</p>
           </div>
           <div class="text-xs text-slate-400">
             <p>${escapeHtml(data.config.regions)}</p>
@@ -1067,7 +1231,7 @@ export function buildStructuredDataGraph(data: SiteData): Record<string, unknown
     '@type': 'Brand',
     '@id': `${CANONICAL_ORIGIN}/#nirae-ai`,
     name: 'NIRAE AI',
-    slogan: 'Observe. Understand. Structure.',
+    slogan: 'Observe. Organise. Act.',
     url: `${CANONICAL_ORIGIN}/#nirae-ai`,
     description:
       'Technology and product-development brand operated under SGS AI Marketing focused on practical business systems for field completion, operations, and compliance.',
@@ -1313,8 +1477,10 @@ export function renderLlmsMarkdown(data: SiteData): string {
   lines.push('');
 
   lines.push(`## ${data.industries.eyebrow}`);
-  lines.push(data.industries.description);
-  lines.push('');
+  if (data.industries.description?.trim()) {
+    lines.push(data.industries.description);
+    lines.push('');
+  }
   for (const item of data.industries.items) {
     lines.push(`- **${item.title}**: ${item.description}`);
   }
@@ -1330,17 +1496,17 @@ export function renderLlmsMarkdown(data: SiteData): string {
   lines.push('**Intelligence that brings business into focus.**');
   lines.push('');
   lines.push(
-    'The technology layer behind SGS AI Group’s practical business systems—helping teams observe, organise and act on operational information with greater clarity. Observe. Understand. Structure.'
+    'Practical systems that help teams organise operational information and act with greater clarity. Observe. Organise. Act.'
   );
   lines.push('');
   lines.push(
-    '- **Work Completion & Inspection (Deployed System)**: Photo-verified completion reporting and structured site inspection records built for commercial field teams.'
+    '- **Work Completion & Inspection (Deployed System)**: Photo-verified reporting and structured inspection records for field teams.'
   );
   lines.push(
-    '- **Documents & Operations (Custom Business Tools)**: Structured quotations, job documentation, purchase controls, and practical budget planning tools built around real workflows.'
+    '- **Documents & Operations (Custom Business Tools)**: Quotations, job documents, purchase controls and budget tools.'
   );
   lines.push(
-    '- **NIRAE Compliance (In Development · Early Access)**: An in-development compliance workspace for organising obligations, evidence, reviews and follow-up actions.'
+    '- **NIRAE Compliance (In Development · Early Access)**: Organise obligations, evidence, reviews and follow-up actions.'
   );
   lines.push('');
 
