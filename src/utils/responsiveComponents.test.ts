@@ -295,9 +295,18 @@ test('ShowreelModal supports manual hero.showreelVideos playlist and gates autho
   );
 
   // Public visitors see showreel player & switcher but never admin Add Video controls
-  assert.ok(publicHtml.includes('NIRA'));
+  assert.ok(publicHtml.includes('NIRAE AI'));
   assert.equal(publicHtml.includes('Add Videos to Showreel'), false);
   assert.equal(publicHtml.includes('>Add Video<'), false);
+
+  // Footer renders brand hierarchy and SA0658351-U strictly once
+  const { Footer } = await import('../components/Footer.tsx');
+  const footerHtml = renderToStaticMarkup(
+    React.createElement(ContentProvider, null, React.createElement(Footer, {}))
+  );
+  assert.ok(footerHtml.includes('is the public umbrella brand of'));
+  assert.ok(footerHtml.includes('is the technology and product-development brand.'));
+  assert.equal((footerHtml.match(/SA0658351-U/g) || []).length, 1);
 
   // hydrateSiteData keeps valid manual videos and strips dead blobs or invalid URLs
   const hydrated = hydrateSiteData({
@@ -419,6 +428,101 @@ test('NiraeAi section renders #070A11 optical video on desktop, static poster on
   assert.ok(contactHtml.includes('<option value="NIRAE Compliance" selected="">NIRAE Compliance</option>'));
   assert.ok(contactHtml.includes('Requesting early access updates for NIRAE Compliance.'));
 });
+
+test('Contact renders restrained Complimentary Brand & Digital Audit card cleanly, keeps unified brief form, and preserves coordinates and responsive accessibility', () => {
+  const defaultHtml = renderToStaticMarkup(
+    React.createElement(ContentProvider, null, React.createElement(Contact, {}))
+  );
+
+  // Restrained audit offer card copy inside #contact without 2 deliverable boxes
+  assert.ok(defaultHtml.includes('COMPLIMENTARY REVIEW'));
+  assert.ok(defaultHtml.includes('Start with a clearer view.'));
+  assert.ok(
+    defaultHtml.includes(
+      'Request a complimentary two-page Brand &amp; Digital Presence Audit. We will review how your business currently appears, identify priority gaps and outline practical next steps.'
+    )
+  );
+  assert.equal(defaultHtml.includes('DELIVERABLE 01'), false);
+  assert.equal(defaultHtml.includes('DELIVERABLE 02'), false);
+  assert.ok(defaultHtml.includes('href="#contact-enquiry-form"'));
+  assert.ok(defaultHtml.includes('Request My Complimentary Audit'));
+  assert.ok(defaultHtml.includes('Available to selected Malaysian SMEs and growing brands. No obligation.'));
+  assert.equal(/\bfree brand audit\b|\bfree 2-page audit\b/i.test(defaultHtml), false);
+
+  // Service dropdown preserves existing options and appends Complimentary Brand & Digital Audit cleanly once
+  const auditOptionMatches = defaultHtml.match(/value="Complimentary Brand &amp; Digital Audit"/g) || [];
+  assert.equal(auditOptionMatches.length, 1);
+  assert.ok(defaultHtml.includes('value="Brand Strategy &amp; Creative"'));
+  assert.ok(defaultHtml.includes('value="NIRAE Compliance"'));
+
+  // Standard view keeps unified #message brief, optional phoneOrWhatsapp, and avoids 5 extra audit inputs
+  assert.ok(defaultHtml.includes('id="message"'));
+  assert.ok(defaultHtml.includes('Project Brief *'));
+  assert.ok(defaultHtml.includes('WhatsApp / Phone'));
+  assert.ok(defaultHtml.includes('(Optional)'));
+  assert.ok(defaultHtml.includes('Submit Project Enquiry'));
+  assert.equal(defaultHtml.includes('id="companyName"'), false);
+  assert.equal(defaultHtml.includes('id="publicBrandUrl"'), false);
+  assert.equal(defaultHtml.includes('id="auditChallenge"'), false);
+  assert.equal(defaultHtml.includes('id="auditOutcome"'), false);
+  assert.equal(defaultHtml.includes('id="auditConsent"'), false);
+
+  // Existing verified coordinates preserved
+  assert.ok(defaultHtml.includes('+60 11-3944 0907'));
+  assert.ok(defaultHtml.includes('+60 17-270 8575'));
+  assert.ok(defaultHtml.includes('marketing@sgsaigroup.com'));
+
+  // When Complimentary Brand & Digital Audit is active, #service selects it, #engagementPathway defaults to Advisory / Not Sure Yet, and unified #message brief updates label/CTA
+  const auditActiveHtml = renderToStaticMarkup(
+    React.createElement(
+      ContentProvider,
+      null,
+      React.createElement(Contact, {
+        preselectedObjective: 'Complimentary Brand & Digital Audit',
+        preselectionVersion: 2,
+      })
+    )
+  );
+
+  assert.ok(
+    auditActiveHtml.includes(
+      '<option value="Complimentary Brand &amp; Digital Audit" selected="">Complimentary Brand &amp; Digital Audit</option>'
+    )
+  );
+  assert.ok(
+    auditActiveHtml.includes(
+      '<option value="Advisory / Not Sure Yet" selected="">Advisory / Not Sure Yet</option>'
+    )
+  );
+  assert.ok(auditActiveHtml.includes('id="message"'));
+  assert.ok(auditActiveHtml.includes('Business, Website &amp; Social Links *'));
+  assert.ok(auditActiveHtml.includes('Submit Audit Request'));
+  assert.equal(auditActiveHtml.includes('id="companyName"'), false);
+  assert.equal(auditActiveHtml.includes('sm:grid-cols-2'), false);
+  assert.equal(auditActiveHtml.includes('sm:text-sm'), false);
+
+  const fieldMatch = auditActiveHtml.match(/<textarea[^>]+id="message"[^>]*>/);
+  assert.ok(fieldMatch?.[0], 'Expected rendered #message textarea when audit selected');
+  assert.ok(fieldMatch[0].includes('type-control'), '#message must use type-control (1rem)');
+
+  // Audit success copy and non-guaranteed acceptance phrasing verified in source
+  const contactSrc = readFileSync(resolve(process.cwd(), 'src/components/Contact.tsx'), 'utf8');
+  assert.ok(contactSrc.includes('Your audit request has been received.'));
+  assert.ok(
+    contactSrc.includes(
+      'Thank you. Our team will review your brand information and contact you if the business is suitable for the complimentary two-page audit.'
+    )
+  );
+  assert.ok(
+    contactSrc.includes(
+      'Submission does not guarantee acceptance. Please allow us time to conduct the initial review.'
+    )
+  );
+  assert.ok(contactSrc.includes('>Chat on WhatsApp<'));
+  assert.ok(contactSrc.includes('>Return to Website<'));
+  assert.equal(contactSrc.includes('recipientEmail'), false, 'Contact.tsx must never read or render private internal recipientEmail');
+});
+
 
 
 

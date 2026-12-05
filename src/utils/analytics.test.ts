@@ -64,7 +64,7 @@ function setupBrowserGlobals() {
   };
 }
 
-test('sanitizeAnalyticsParams strips all PII keys while preserving non-PII parameters', () => {
+test('sanitizeAnalyticsParams strips all PII keys including audit company/URL/challenge fields while preserving non-PII parameters', () => {
   const clean = sanitizeAnalyticsParams({
     name: 'Aiman',
     full_name: 'Aiman Hakim',
@@ -77,21 +77,31 @@ test('sanitizeAnalyticsParams strips all PII keys while preserving non-PII param
     brief: 'Another brief',
     notes: 'Private notes',
     companyWebsite: 'https://example.com',
-    service_category: 'Brand Strategy & Creative',
-    engagement_pathway: 'Grow & Scale',
+    companyName: 'Heritage Foods Sdn Bhd',
+    company_name: 'Heritage Foods Sdn Bhd',
+    publicBrandUrl: 'https://heritagefoods.my',
+    public_brand_url: 'https://heritagefoods.my',
+    websiteUrl: 'https://heritagefoods.my',
+    auditChallenge: 'Positioning challenge',
+    auditOutcome: 'Stronger B2B conversions',
+    desiredOutcome: 'Growth',
+    service_category: 'complimentary_brand_audit',
+    lead_type: 'complimentary_brand_audit',
+    engagement_pathway: 'start_and_build',
     enquiry_id: '550e8400-e29b-41d4-a716-446655440000',
     placement: 'contact_form_persisted',
   });
 
   assert.deepEqual(clean, {
-    service_category: 'Brand Strategy & Creative',
-    engagement_pathway: 'Grow & Scale',
+    service_category: 'complimentary_brand_audit',
+    lead_type: 'complimentary_brand_audit',
+    engagement_pathway: 'start_and_build',
     enquiry_id: '550e8400-e29b-41d4-a716-446655440000',
     placement: 'contact_form_persisted',
   });
 });
 
-test('trackConversionEvent gates on consent, emits Ads conversion ONLY for deduplicated generate_lead, and drops PII', () => {
+test('trackConversionEvent gates on consent, emits Ads conversion ONLY for deduplicated generate_lead, supports brand audit funnel events, and drops PII', () => {
   const env = setupBrowserGlobals();
   resetAnalyticsDedupeForTests();
 
@@ -103,22 +113,39 @@ test('trackConversionEvent gates on consent, emits Ads conversion ONLY for dedup
       consentBannerEnabled: true,
     });
 
-    // Without consent granted, no conversion fires
+    // Without consent granted, no conversion or audit event fires
     const blocked = trackConversionEvent('generate_lead', {
       enquiry_id: 'lead-before-consent',
       service_category: 'Digital Marketing',
     });
     assert.equal(blocked, false);
+    assert.equal(
+      trackConversionEvent('brand_audit_cta_click', { placement: 'contact_audit_panel' }),
+      false
+    );
 
     updateConsentState('granted');
     env.gtagCalls.length = 0;
 
-    // Engagement events must NEVER trigger Google Ads 'conversion'
+    // Engagement & audit funnel events must NEVER trigger Google Ads 'conversion'
     const engaged = trackConversionEvent('contact_brief_prepared', {
       service_category: 'Digital Marketing',
       placement: 'contact_fallback_handoff',
     });
     assert.equal(engaged, true);
+    assert.equal(
+      trackConversionEvent('brand_audit_cta_click', {
+        placement: 'contact_audit_panel',
+        service_category: 'complimentary_brand_audit',
+      }),
+      true
+    );
+    assert.equal(
+      trackConversionEvent('brand_audit_form_started', {
+        service_category: 'complimentary_brand_audit',
+      }),
+      true
+    );
     assert.equal(trackConversionEvent('whatsapp_enquiry_click', { placement: 'hero' }), true);
     assert.equal(trackConversionEvent('email_enquiry_click', { placement: 'contact' }), true);
     assert.equal(trackConversionEvent('consultation_cta_click', { placement: 'hero' }), true);
@@ -130,13 +157,17 @@ test('trackConversionEvent gates on consent, emits Ads conversion ONLY for dedup
 
     env.gtagCalls.length = 0;
 
-    // Persisted generate_lead triggers both GA4 event (without PII) and Google Ads conversion once
+    // Persisted audit generate_lead triggers both GA4 event (without PII) and Google Ads conversion once
     const leadSent = trackConversionEvent('generate_lead', {
       enquiry_id: '550e8400-e29b-41d4-a716-446655440000',
-      service_category: 'AI Applications & Engineering',
-      engagement_pathway: 'Transform & Lead',
+      lead_type: 'complimentary_brand_audit',
+      engagement_pathway: 'start_and_build',
+      service_category: 'complimentary_brand_audit',
       email: 'should-be-stripped@example.com',
       name: 'Should Be Stripped',
+      companyName: 'Should Be Stripped Co',
+      publicBrandUrl: 'https://should-be-stripped.example',
+      auditChallenge: 'Should Be Stripped challenge',
     });
     assert.equal(leadSent, true);
 
@@ -145,7 +176,12 @@ test('trackConversionEvent gates on consent, emits Ads conversion ONLY for dedup
     const leadPayload = leadEvent[2] as Record<string, unknown>;
     assert.equal(leadPayload.email, undefined);
     assert.equal(leadPayload.name, undefined);
-    assert.equal(leadPayload.service_category, 'AI Applications & Engineering');
+    assert.equal(leadPayload.companyName, undefined);
+    assert.equal(leadPayload.publicBrandUrl, undefined);
+    assert.equal(leadPayload.auditChallenge, undefined);
+    assert.equal(leadPayload.lead_type, 'complimentary_brand_audit');
+    assert.equal(leadPayload.engagement_pathway, 'start_and_build');
+    assert.equal(leadPayload.service_category, 'complimentary_brand_audit');
     assert.equal(leadPayload.utm_source, 'google');
 
     const adsConv = env.gtagCalls.filter((args) => args[0] === 'event' && args[1] === 'conversion');
@@ -155,7 +191,7 @@ test('trackConversionEvent gates on consent, emits Ads conversion ONLY for dedup
     // Duplicate generate_lead for the same enquiry_id must be rejected
     const duplicateLead = trackConversionEvent('generate_lead', {
       enquiry_id: '550e8400-e29b-41d4-a716-446655440000',
-      service_category: 'AI Applications & Engineering',
+      service_category: 'complimentary_brand_audit',
     });
     assert.equal(duplicateLead, false);
   } finally {

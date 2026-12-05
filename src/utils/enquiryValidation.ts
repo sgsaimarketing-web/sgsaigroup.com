@@ -1,3 +1,12 @@
+import {
+  COMPLIMENTARY_AUDIT_PATHWAY,
+  COMPLIMENTARY_AUDIT_SERVICE_LABEL,
+  COMPLIMENTARY_AUDIT_SOURCE_PAGE,
+  formatBrandAuditSummary,
+  isValidPhoneOrWhatsapp,
+  normalizePublicBrandPageUrl,
+} from './brandAudit.ts';
+
 export interface RawEnquiryPayload {
   name?: unknown;
   email?: unknown;
@@ -5,6 +14,11 @@ export interface RawEnquiryPayload {
   engagementPathway?: unknown;
   service?: unknown;
   message?: unknown;
+  companyName?: unknown;
+  publicBrandUrl?: unknown;
+  auditChallenge?: unknown;
+  auditOutcome?: unknown;
+  auditConsent?: unknown;
   sourcePage?: unknown;
   utmSource?: unknown;
   utmMedium?: unknown;
@@ -114,16 +128,55 @@ export function validateEnquiryPayload(
     fieldErrors.service = 'Please select a primary objective or service area.';
   }
 
-  const message = cleanOptionalText(body.message, 4000) || '';
-  if (!message || message.length < 10) {
-    fieldErrors.message = 'Please provide a short project brief (at least 10 characters).';
-  }
-
-  const phoneOrWhatsapp = cleanOptionalText(body.phoneOrWhatsapp, 40);
+  const isBrandAudit = service === COMPLIMENTARY_AUDIT_SERVICE_LABEL;
+  const phoneOrWhatsappRaw = cleanOptionalText(body.phoneOrWhatsapp, 40);
 
   const pathwayRaw = cleanOptionalText(body.engagementPathway, 60);
-  const engagementPathway =
+  let engagementPathway =
     pathwayRaw && ALLOWED_ENGAGEMENT_PATHWAYS.has(pathwayRaw) ? pathwayRaw : null;
+
+  let finalMessage = cleanOptionalText(body.message, 4000) || '';
+
+  if (isBrandAudit) {
+    if (phoneOrWhatsappRaw && !isValidPhoneOrWhatsapp(phoneOrWhatsappRaw)) {
+      fieldErrors.phoneOrWhatsapp = 'Please enter a valid WhatsApp or phone number.';
+    }
+
+    const companyName = cleanOptionalText(body.companyName, 160);
+    const normalizedUrl = body.publicBrandUrl
+      ? normalizePublicBrandPageUrl(body.publicBrandUrl)
+      : null;
+    const auditChallenge = cleanOptionalText(body.auditChallenge, 600);
+    const auditOutcome = cleanOptionalText(body.auditOutcome, 600);
+
+    // Support structured audit fields when supplied, otherwise validate the unified #message brief
+    if (!finalMessage && companyName && normalizedUrl && auditChallenge) {
+      if (!engagementPathway) {
+        engagementPathway = COMPLIMENTARY_AUDIT_PATHWAY;
+      }
+      finalMessage = formatBrandAuditSummary({
+        contactName: name,
+        companyName,
+        email,
+        phoneOrWhatsapp: phoneOrWhatsappRaw || 'Not provided',
+        publicBrandUrl: normalizedUrl,
+        mainChallenge: auditChallenge,
+        desiredOutcome: auditOutcome,
+        engagementPathway,
+        sourcePage: COMPLIMENTARY_AUDIT_SOURCE_PAGE,
+      });
+    } else if (!finalMessage || finalMessage.length < 10) {
+      fieldErrors.message =
+        'Please share your business details, website or social links (at least 10 characters).';
+    }
+  } else {
+    if (phoneOrWhatsappRaw && !isValidPhoneOrWhatsapp(phoneOrWhatsappRaw)) {
+      fieldErrors.phoneOrWhatsapp = 'Please enter a valid WhatsApp or phone number.';
+    }
+    if (!finalMessage || finalMessage.length < 10) {
+      fieldErrors.message = 'Please provide a short project brief (at least 10 characters).';
+    }
+  }
 
   if (Object.keys(fieldErrors).length > 0) {
     return {
@@ -150,10 +203,10 @@ export function validateEnquiryPayload(
     record: {
       name,
       email,
-      phone_or_whatsapp: phoneOrWhatsapp,
+      phone_or_whatsapp: phoneOrWhatsappRaw,
       engagement_pathway: engagementPathway,
       service_category: service,
-      message,
+      message: finalMessage,
       source_page: safeSourcePage,
       utm_source: allowAttribution ? cleanOptionalText(body.utmSource, 120) : null,
       utm_medium: allowAttribution ? cleanOptionalText(body.utmMedium, 120) : null,

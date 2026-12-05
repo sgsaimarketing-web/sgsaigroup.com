@@ -43,10 +43,11 @@ test('renderCrawlerSemanticHtml includes all core sections, 5 industries, 6 capa
   assert.equal(html.includes('02 · '), false);
   assert.equal(html.includes('05 · '), false);
   assert.ok(html.includes('One partner for brand growth.'));
-  assert.ok(html.includes('Different industries.'));
-  assert.ok(html.includes('Good ideas need great execution.'));
+  assert.ok(html.includes('Built around how your'));
+  assert.ok(html.includes('business actually works.'));
+  assert.ok(html.includes('From market presence to operational progress.'));
   assert.ok(html.includes('Work built around real business needs.'));
-  assert.ok(html.includes('Let&#39;s build what&#39;s next.'));
+  assert.ok(html.includes('Tell us what needs to move forward.'));
 
   for (const industry of DEFAULT_CRAWLER_SITE_DATA.industries.items) {
     assert.ok(html.includes(escapeHtml(industry.title)), `Missing industry ${industry.title}`);
@@ -63,6 +64,11 @@ test('renderCrawlerSemanticHtml includes all core sections, 5 industries, 6 capa
   }
   assert.ok(html.includes('<section id="nirae-ai"'));
   assert.ok(html.includes('Intelligence that brings business into focus.'));
+  assert.ok(
+    html.includes(
+      'The technology layer behind SGS AI Group’s practical business systems—helping teams observe, organise and act on operational information with greater clarity.'
+    )
+  );
   assert.ok(html.includes('Observe. Understand. Structure.'));
   assert.ok(html.includes('Work Completion &amp; Inspection'));
   assert.ok(html.includes('Documents &amp; Operations'));
@@ -72,7 +78,7 @@ test('renderCrawlerSemanticHtml includes all core sections, 5 industries, 6 capa
       'An in-development compliance workspace for organising obligations, evidence, reviews and follow-up actions.'
     )
   );
-  assert.ok(html.includes('SA0658351-U'));
+  assert.ok(html.includes('Support matched to your next stage.'));
   assert.ok(html.includes('Deployed Custom System'));
   assert.ok(html.includes('Custom-Built'));
   assert.ok(html.includes('Mallora Wellness — E-commerce Setup &amp; Visual Launch'));
@@ -86,6 +92,18 @@ test('renderCrawlerSemanticHtml includes all core sections, 5 industries, 6 capa
   assert.ok(html.includes('+60 11-3944 0907'));
   assert.ok(html.includes('marketing@sgsaigroup.com'));
   assert.ok(html.includes('https://wa.me/601139440907'));
+  assert.ok(html.includes('Complimentary 2-Page Brand &amp; Digital Presence Audit'));
+  assert.ok(html.includes('Start with a clearer view.'));
+  assert.ok(html.includes('Available to selected Malaysian SMEs and growing brands. No obligation.'));
+
+  const footerMatch = html.match(/<footer[\s\S]*?<\/footer>/);
+  assert.ok(footerMatch?.[0], 'Missing footer element');
+  assert.equal((footerMatch[0].match(/SA0658351-U/g) || []).length, 1);
+  assert.ok(
+    footerMatch[0].includes(
+      'SGS AI Group is the public umbrella brand of SGS AI Marketing. NIRAE AI is the technology and product-development brand.'
+    )
+  );
 });
 
 test('crawler output never exposes CMS admin internals or private recipientEmail', () => {
@@ -182,20 +200,18 @@ test('injectPrerenderedRootHtml populates #root and syncs title and description 
   );
   assert.ok(
     rendered.includes(
-      'content="SGS AI Marketing helps Malaysian businesses build credible brands, websites and practical systems for field reporting, documents, workflow automation and compliance."'
+      'content="SGS AI Marketing helps Malaysian businesses build stronger brands, websites and practical systems for campaigns, operations, documents and compliance."'
     )
   );
   assert.ok(rendered.includes('<script type="module" src="/assets/index-test.js"></script>'));
   assert.ok(rendered.includes('WE BUILD BRANDS, CAMPAIGNS AND INTELLIGENT SYSTEMS.'));
   assert.ok(
     rendered.includes(
-      'Registered Operator: SGS AI Marketing (SSM Reg. No. SA0658351-U) · Public Umbrella: SGS AI Group · Technology Brand: NIRAE AI'
+      'SGS AI Group is the public umbrella brand of SGS AI Marketing. NIRAE AI is the technology and product-development brand.'
     )
   );
   assert.ok(
-    rendered.includes(
-      'SGS AI Group is an umbrella brand operated by SGS AI Marketing. NIRAE AI is its technology and product-development brand. (SSM Reg. No. SA0658351-U)'
-    )
+    rendered.includes('© 2026 SGS AI Marketing. All rights reserved. · SSM Registration No. SA0658351-U')
   );
 });
 
@@ -229,6 +245,17 @@ test('buildStructuredDataGraph emits valid Schema.org graph, verified sameAs URL
     'https://www.tiktok.com/@sgsaimarketing',
   ]);
   assert.ok(org.hasOfferCatalog);
+  const offerCatalog = org.hasOfferCatalog as { itemListElement: Array<Record<string, unknown>> };
+  const brandAuditOffer = offerCatalog.itemListElement.find(
+    (item) => (item.itemOffered as Record<string, unknown>)?.['@id'] === 'https://sgsaigroup.com/#service-brand-audit'
+  );
+  assert.ok(brandAuditOffer, 'Organization.hasOfferCatalog must include #service-brand-audit Service offer');
+  assert.equal((brandAuditOffer?.itemOffered as Record<string, unknown>)?.['@type'], 'Service');
+  assert.equal(
+    (brandAuditOffer?.itemOffered as Record<string, unknown>)?.name,
+    'Complimentary 2-Page Brand & Digital Presence Audit'
+  );
+  assert.equal(brandAuditOffer?.price, undefined);
 
   assert.ok(niraeBrand);
   assert.equal(niraeBrand['@id'], 'https://sgsaigroup.com/#nirae-ai');
@@ -315,6 +342,7 @@ test('renderLlmsMarkdown produces valid Markdown summary with all major sections
   assert.ok(md.includes('START & BUILD'));
   assert.ok(md.includes('https://sgsaigroup.com/assets/work/nelson-diamond.webp'));
   assert.ok(md.includes('## Contact & Inquiries'));
+  assert.ok(md.includes('Complimentary 2-Page Brand & Digital Presence Audit'));
 });
 
 test('renderSitemapXml formats valid ISO timestamps and falls back safely on invalid dates', () => {
@@ -434,6 +462,21 @@ test('hydrateCrawlerSiteData upgrades untouched legacy defaults and strips remov
       { id: 'enterprise-workflow-automation', title: 'Old Fictional Engine' },
       { id: 'connected-intelligence-dashboard', title: 'Old Fictional Matrix' },
     ],
+    seo: {
+      description:
+        'SGS AI Marketing helps Malaysian businesses build credible brands, websites and practical systems for field reporting, documents, workflow automation and compliance.',
+    },
+    expertise: {
+      headlineLines: ['Good ideas need', 'great execution.'],
+    },
+    contact: {
+      headline: "Let's build what's next.",
+      brandAudit: {
+        eyebrow: 'COMPLIMENTARY STRATEGIC REVIEW',
+        headline: 'See what may be holding your brand back.',
+        ctaLabel: 'Request My 2-Page Audit',
+      },
+    },
   });
   assert.deepEqual(
     legacyAiMigration.caseStudies.map((c) => c.id),
@@ -443,5 +486,20 @@ test('hydrateCrawlerSiteData upgrades untouched legacy defaults and strips remov
       'budget-planning-tools',
       'smart-contact-capture-directory',
     ]
+  );
+  assert.equal(
+    legacyAiMigration.seo?.description,
+    'SGS AI Marketing helps Malaysian businesses build stronger brands, websites and practical systems for campaigns, operations, documents and compliance.'
+  );
+  assert.deepEqual(legacyAiMigration.expertise.headlineLines, [
+    'From market presence',
+    'to operational',
+    'progress.',
+  ]);
+  assert.equal(legacyAiMigration.contact.headline, 'Tell us what needs to move forward.');
+  assert.equal(legacyAiMigration.contact.brandAudit?.headline, 'Start with a clearer view.');
+  assert.equal(
+    legacyAiMigration.contact.brandAudit?.ctaLabel,
+    'Request My Complimentary Audit'
   );
 });

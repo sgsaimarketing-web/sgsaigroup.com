@@ -68,11 +68,6 @@ export const WhoWeAre: React.FC = () => {
                 <p className="type-eyebrow text-[#101318]">
                   {whoWeAre.baseline}
                 </p>
-                <p className="mt-2 type-meta text-[#64748B]">
-                  {siteData.config.philosophy || 'The New Way of Seeing Business'} · Registered Operator:{' '}
-                  <strong className="font-semibold text-[#101318]">{siteData.config.marketingBrandName}</strong> (SSM Reg. No. SA0658351-U) · Public Umbrella:{' '}
-                  <strong className="font-semibold text-[#101318]">{siteData.config.brandName}</strong> · Technology Brand: NIRAE AI
-                </p>
               </div>
             </div>
 
@@ -156,7 +151,7 @@ export const WhoWeAre: React.FC = () => {
                 <div>
                   <p className="type-eyebrow text-[#64748B]">HOW WE ENGAGE</p>
                   <h3 className="mt-2 type-h3 text-[#101318]">
-                    Engagement aligned to every stage of scale.
+                    Support matched to your next stage.
                   </h3>
                 </div>
               </div>

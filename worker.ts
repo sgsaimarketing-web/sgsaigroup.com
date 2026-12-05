@@ -15,6 +15,7 @@ import {
   sanitizeSingleLineHeader,
   validateEnquiryPayload,
 } from './src/utils/enquiryValidation.ts';
+import { buildEnquiryNotificationSubject } from './src/utils/brandAudit.ts';
 
 interface AssetsBinding {
   fetch(input: Request | URL | string): Promise<Response>;
@@ -305,7 +306,7 @@ async function sendEnquiryNotificationAndRecord(params: {
   const attemptAt = new Date().toISOString();
   const nextAttempts = (enquiry.notification_attempts ?? 0) + 1;
   const safeSubject = sanitizeSingleLineHeader(
-    `New Website Enquiry: ${enquiry.service_category} (${enquiry.name})`,
+    buildEnquiryNotificationSubject(enquiry),
     160
   );
   const safeReplyTo = sanitizeSingleLineHeader(enquiry.email, 254);

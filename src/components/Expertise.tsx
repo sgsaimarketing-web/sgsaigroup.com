@@ -88,9 +88,9 @@ export const Expertise: React.FC<ExpertiseProps> = ({
               <p className="type-eyebrow text-[#94A3B8]">{expertise.eyebrow}</p>
 
               <h2 className="mt-5 sm:mt-6 type-h2 text-white">
-                <span className="block">{expertise.headlineLines[0] || 'Good ideas'}</span>
-                <span className="block">{expertise.headlineLines[1] || 'need great'}</span>
-                <span className="block">{expertise.headlineLines[2] || 'execution.'}</span>
+                <span className="block">{expertise.headlineLines[0] || 'From market presence'}</span>
+                <span className="block">{expertise.headlineLines[1] || 'to operational'}</span>
+                <span className="block">{expertise.headlineLines[2] || 'progress.'}</span>
               </h2>
             </div>
 

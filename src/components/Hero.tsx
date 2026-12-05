@@ -260,10 +260,10 @@ export const Hero: React.FC<HeroProps> = ({
       return (
         <div
           className="flex h-full w-full flex-col items-center justify-center bg-[#151922] p-8 text-center text-[#94A3B8]"
-          aria-label="NIRA visual fallback"
+          aria-label="NIRAE AI visual fallback"
         >
           <ImageOff className="size-12 text-[#2563EB]/50 mb-3" />
-          <p className="type-label text-white">NIRA Showcase Reel</p>
+          <p className="type-label text-white">NIRAE AI Showcase Reel</p>
         </div>
       );
     }

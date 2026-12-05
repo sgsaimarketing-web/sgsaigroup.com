@@ -9,6 +9,15 @@ import {
   sanitizeSingleLineHeader,
   validateEnquiryPayload,
 } from './enquiryValidation.ts';
+import {
+  COMPLIMENTARY_AUDIT_PATHWAY,
+  COMPLIMENTARY_AUDIT_SERVICE_LABEL,
+  buildAuditEmailSubject,
+  buildAuditWhatsAppMessage,
+  buildEnquiryNotificationSubject,
+  formatBrandAuditSummary,
+  normalizePublicBrandPageUrl,
+} from './brandAudit.ts';
 
 test('validateEnquiryPayload accepts clean enquiry data and respects consent-gated UTM attribution', () => {
   const now = 1_750_000_000_000;
@@ -108,6 +117,142 @@ test('validateEnquiryPayload rejects honeypot traps, rapid automated posts, and 
     assert.ok(badFields.fieldErrors?.email);
     assert.ok(badFields.fieldErrors?.message);
   }
+});
+
+test('validateEnquiryPayload validates unified Complimentary Brand & Digital Audit requests with optional phone and preserves legacy structured fallback', () => {
+  const now = 1_750_000_000_000;
+
+  const invalidAudit = validateEnquiryPayload(
+    {
+      name: 'Nurul Izzah',
+      email: 'nurul@heritagefoods.com.my',
+      service: COMPLIMENTARY_AUDIT_SERVICE_LABEL,
+      phoneOrWhatsapp: 'not-a-phone',
+      message: 'short',
+      formLoadedAt: now - 5000,
+    },
+    now
+  );
+
+  assert.equal(invalidAudit.ok, false);
+  if (!invalidAudit.ok) {
+    assert.equal(invalidAudit.code, 'VALIDATION_ERROR');
+    assert.ok(invalidAudit.fieldErrors?.phoneOrWhatsapp);
+    assert.ok(invalidAudit.fieldErrors?.message);
+  }
+
+  const unifiedAuditWithoutPhone = validateEnquiryPayload(
+    {
+      name: 'Nurul Izzah',
+      email: 'Nurul@HeritageFoods.com.my',
+      phoneOrWhatsapp: '',
+      engagementPathway: COMPLIMENTARY_AUDIT_PATHWAY,
+      service: COMPLIMENTARY_AUDIT_SERVICE_LABEL,
+      message:
+        'Heritage Foods Sdn Bhd — https://heritagefoods.com.my and https://tiktok.com/@heritagefoodsmy. Looking to align retail packaging and digital discovery.',
+      formLoadedAt: now - 5000,
+    },
+    now
+  );
+
+  assert.equal(unifiedAuditWithoutPhone.ok, true);
+  if (!unifiedAuditWithoutPhone.ok) return;
+  assert.equal(unifiedAuditWithoutPhone.record.service_category, 'Complimentary Brand & Digital Audit');
+  assert.equal(unifiedAuditWithoutPhone.record.engagement_pathway, COMPLIMENTARY_AUDIT_PATHWAY);
+  assert.equal(unifiedAuditWithoutPhone.record.phone_or_whatsapp, null);
+  assert.ok(unifiedAuditWithoutPhone.record.message.includes('Heritage Foods Sdn Bhd'));
+
+  const validLegacyStructuredAudit = validateEnquiryPayload(
+    {
+      name: 'Nurul Izzah',
+      email: 'Nurul@HeritageFoods.com.my',
+      phoneOrWhatsapp: '+60 12-888 1234',
+      service: COMPLIMENTARY_AUDIT_SERVICE_LABEL,
+      companyName: 'Heritage Foods Sdn Bhd',
+      publicBrandUrl: 'tiktok.com/@heritagefoodsmy',
+      auditChallenge: 'Brand identity and website conversion feel outdated compared with regional retail competitors.',
+      auditOutcome: 'Clearer B2B positioning and stronger inbound retail buyer enquiries.',
+      formLoadedAt: now - 5000,
+    },
+    now
+  );
+
+  assert.equal(validLegacyStructuredAudit.ok, true);
+  if (!validLegacyStructuredAudit.ok) return;
+  assert.equal(validLegacyStructuredAudit.record.service_category, 'Complimentary Brand & Digital Audit');
+  assert.equal(validLegacyStructuredAudit.record.engagement_pathway, COMPLIMENTARY_AUDIT_PATHWAY);
+  assert.ok(validLegacyStructuredAudit.record.message.includes('Complimentary 2-Page Brand & Digital Presence Audit'));
+  assert.ok(validLegacyStructuredAudit.record.message.includes('Company or Brand:\nHeritage Foods Sdn Bhd'));
+  assert.ok(validLegacyStructuredAudit.record.message.includes('https://tiktok.com/@heritagefoodsmy'));
+  assert.ok(validLegacyStructuredAudit.record.message.includes('Desired Improvement:\nClearer B2B positioning'));
+  assert.ok(validLegacyStructuredAudit.record.message.includes('Source Page:\nhttps://sgsaigroup.com/'));
+});
+
+test('brandAudit URL, WhatsApp message, and email subject helpers normalize public URLs and strip CRLF injection', () => {
+  assert.equal(
+    normalizePublicBrandPageUrl('https://www.company.com.my/about'),
+    'https://www.company.com.my/about'
+  );
+  assert.equal(
+    normalizePublicBrandPageUrl('linkedin.com/company/sgs-ai-marketing'),
+    'https://linkedin.com/company/sgs-ai-marketing'
+  );
+  assert.equal(
+    normalizePublicBrandPageUrl('shopee.com.my/heritagefoods'),
+    'https://shopee.com.my/heritagefoods'
+  );
+  assert.equal(normalizePublicBrandPageUrl('javascript:alert(1)'), null);
+  assert.equal(normalizePublicBrandPageUrl('data:text/html,xss'), null);
+  assert.equal(normalizePublicBrandPageUrl('http://127.0.0.1:3000'), null);
+  assert.equal(normalizePublicBrandPageUrl('http://localhost/test'), null);
+  assert.equal(normalizePublicBrandPageUrl('not a url with spaces'), null);
+
+  const summary = formatBrandAuditSummary({
+    contactName: 'Daniel Tan',
+    companyName: 'Meridian Logistics',
+    email: 'daniel@meridian.my',
+    phoneOrWhatsapp: '+60 11-2222 3333',
+    publicBrandUrl: 'https://meridian.my',
+    mainChallenge: 'Need unified corporate profile and digital credibility.',
+  });
+  assert.ok(summary.includes('Desired Improvement:\nNot specified'));
+
+  const waText = buildAuditWhatsAppMessage({
+    contactName: 'Daniel Tan',
+    companyName: 'Meridian Logistics',
+    email: 'daniel@meridian.my',
+    phoneOrWhatsapp: '+60 11-2222 3333',
+    publicBrandUrl: 'https://meridian.my',
+    mainChallenge: 'Need unified corporate profile and digital credibility.',
+  });
+  assert.ok(
+    waText.startsWith(
+      'Hello SGS AI Marketing. I would like to request the Complimentary 2-Page Brand & Digital Presence Audit.'
+    )
+  );
+  assert.ok(encodeURIComponent(waText).includes(encodeURIComponent('Meridian Logistics')));
+
+  assert.equal(
+    buildAuditEmailSubject('Meridian\r\nBcc: evil@example.com'),
+    'Complimentary Brand Audit Request — Meridian Bcc: evil@example.com'
+  );
+
+  assert.equal(
+    buildEnquiryNotificationSubject({
+      name: 'Daniel Tan',
+      service_category: 'Complimentary Brand & Digital Audit',
+      message: summary,
+    }),
+    'Complimentary Brand Audit Request — Meridian Logistics'
+  );
+  assert.equal(
+    buildEnquiryNotificationSubject({
+      name: 'Daniel Tan',
+      service_category: 'Brand Strategy & Creative',
+      message: 'General enquiry message',
+    }),
+    'New Website Enquiry: Brand Strategy & Creative (Daniel Tan)'
+  );
 });
 
 test('computeSubmissionHash normalizes whitespace and casing deterministically', async () => {

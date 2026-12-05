@@ -152,11 +152,11 @@ export const HeroEditor: React.FC = () => {
           </div>
         </div>
 
-        {/* NIRA Badge */}
+        {/* NIRAE AI Badge */}
         <div className="grid grid-cols-2 gap-3 pt-3 border-t border-white/5">
           <div>
             <label className="block text-xs font-semibold text-[#94A3B8] mb-1">
-              NIRA Badge Title
+              NIRAE AI Badge Title
             </label>
             <input
               type="text"
@@ -169,7 +169,7 @@ export const HeroEditor: React.FC = () => {
           </div>
           <div>
             <label className="block text-xs font-semibold text-[#94A3B8] mb-1">
-              NIRA Subtitle Stamp
+              NIRAE AI Subtitle Stamp
             </label>
             <input
               type="text"
@@ -243,7 +243,7 @@ export const HeroEditor: React.FC = () => {
 
         {showreelVideos.length === 0 ? (
           <div className="rounded-lg border border-dashed border-white/15 bg-black/30 p-3 text-[11px] text-[#94A3B8]">
-            No extra showreel videos added yet. Click &ldquo;Add Video&rdquo; to add reels manually alongside the master NIRA showreel.
+            No extra showreel videos added yet. Click &ldquo;Add Video&rdquo; to add reels manually alongside the master NIRAE AI showreel.
           </div>
         ) : (
           <div className="space-y-3">

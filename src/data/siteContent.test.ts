@@ -20,7 +20,7 @@ test('site config contains verified SGS AI Group contact details and branding', 
   assert.equal(SITE_CONFIG.email, 'marketing@sgsaigroup.com');
   assert.equal(SITE_CONFIG.phoneTK, '+60 11-3944 0907');
   assert.equal(SITE_CONFIG.phoneAppointments, '+60 17-270 8575');
-  assert.equal(SITE_CONFIG.regions, 'Malaysia · Singapore');
+  assert.equal(SITE_CONFIG.copyright, '© 2026 SGS AI Marketing. All rights reserved. · SSM Registration No. SA0658351-U');
 });
 
 test('navigation contains exactly the 5 links from the approved mockup', () => {
@@ -39,16 +39,20 @@ test('hero content matches approved growth CTA hierarchy and retains showreel so
   assert.equal(HERO_CONTENT.primaryCta.href, '#contact');
   assert.equal(HERO_CONTENT.secondaryCta.label, 'Discover NIRAE AI');
   assert.equal(HERO_CONTENT.secondaryCta.href, '#nirae-ai');
-  assert.equal(HERO_CONTENT.niraBadge.title, 'NIRA');
+  assert.equal(HERO_CONTENT.niraBadge.title, 'NIRAE AI');
+  assert.equal(HERO_CONTENT.niraBadge.subtitle, 'HUMAN-GUIDED BUSINESS TECHNOLOGY.');
   assert.ok(HERO_CONTENT.supportParagraph.includes('Malaysian businesses'));
-  assert.ok(CONTACT_CONTENT.footerTagline?.includes('Strategy-led. Human-led. AI-powered.'));
+  assert.equal(
+    CONTACT_CONTENT.footerTagline,
+    'We build the brand customers see—and the systems their teams use.'
+  );
   assert.ok(HERO_CONTENT.showreelVideo && isVideoAssetUrl(HERO_CONTENT.showreelVideo));
 });
 
 test('who we are contains 3 core discipline cards and 3 engagement pathways', () => {
   assert.equal(WHO_WE_ARE_CONTENT.headlineMain, 'One partner for brand growth.');
   assert.equal(WHO_WE_ARE_CONTENT.headlineAccent, 'And business technology.');
-  assert.equal(WHO_WE_ARE_CONTENT.baseline, 'CREATE · CONNECT · ENGINEER');
+  assert.equal(WHO_WE_ARE_CONTENT.baseline, 'STRATEGY-LED · HUMAN-LED · AI-POWERED');
   assert.equal(WHO_WE_ARE_CONTENT.cards.length, 3);
   assert.equal(WHO_WE_ARE_CONTENT.cards[0].title, 'CREATE');
   assert.equal(WHO_WE_ARE_CONTENT.cards[1].title, 'CONNECT');
@@ -72,7 +76,12 @@ test('industries section contains all 5 required industries', () => {
   ]);
 });
 
-test('expertise section contains all 6 core capabilities', () => {
+test('expertise section contains headline progression and all 6 core capabilities', () => {
+  assert.deepEqual(EXPERTISE_CONTENT.headlineLines, [
+    'From market presence',
+    'to operational',
+    'progress.',
+  ]);
   assert.equal(EXPERTISE_CONTENT.capabilities.length, 6);
   assert.deepEqual(
     EXPERTISE_CONTENT.capabilities.map((c) => c.title),

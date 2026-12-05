@@ -231,6 +231,11 @@ const committedLeadKeys = new Set<string>();
 const BLOCKED_PII_KEYS = new Set<string>([
   'name',
   'full_name',
+  'company',
+  'companyname',
+  'company_name',
+  'brandname',
+  'brand_name',
   'email',
   'phone',
   'phoneorwhatsapp',
@@ -240,10 +245,28 @@ const BLOCKED_PII_KEYS = new Set<string>([
   'brief',
   'notes',
   'companywebsite',
+  'website',
+  'url',
+  'websiteurl',
+  'website_url',
+  'publicbrandurl',
+  'public_brand_url',
+  'challenge',
+  'auditchallenge',
+  'audit_challenge',
+  'main_challenge',
+  'outcome',
+  'auditoutcome',
+  'audit_outcome',
+  'desiredoutcome',
+  'desired_outcome',
+  'desired_improvement',
 ]);
 
 export type ConversionEventName =
   | 'generate_lead'
+  | 'brand_audit_cta_click'
+  | 'brand_audit_form_started'
   | 'consultation_cta_click'
   | 'contact_brief_prepared'
   | 'whatsapp_enquiry_click'
@@ -275,6 +298,15 @@ export function trackConversionEvent(
 ): boolean {
   if (typeof window === 'undefined') return false;
 
+  if (!hasConfiguredTrackingTags(activeConfigSnapshot)) {
+    return false;
+  }
+
+  const consentRequired = activeConfigSnapshot.consentBannerEnabled !== false;
+  if (consentRequired && getStoredConsent() !== 'granted') {
+    return false;
+  }
+
   const cleanParams = sanitizeAnalyticsParams(params);
   const leadKey =
     eventName === 'generate_lead'
@@ -305,15 +337,6 @@ export function trackConversionEvent(
       )
     ),
   };
-
-  if (!hasConfiguredTrackingTags(activeConfigSnapshot)) {
-    return false;
-  }
-
-  const consentRequired = activeConfigSnapshot.consentBannerEnabled !== false;
-  if (consentRequired && getStoredConsent() !== 'granted') {
-    return false;
-  }
 
   ensureGtagStub();
   window.dataLayer?.push({ event: eventName, ...safePayload });

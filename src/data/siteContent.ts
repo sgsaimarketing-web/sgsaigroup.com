@@ -209,6 +209,22 @@ export interface ExpertiseContent {
   responsiveLayout?: ResponsiveSectionOverrides;
 }
 
+export interface BrandAuditDeliverable {
+  num: string;
+  title: string;
+  description: string;
+}
+
+export interface BrandAuditConfig {
+  eyebrow: string;
+  headline: string;
+  description: string;
+  supportingLine?: string;
+  deliverables?: BrandAuditDeliverable[];
+  ctaLabel: string;
+  qualificationNote: string;
+}
+
 export interface ContactContent {
   num: string;
   eyebrow: string;
@@ -221,6 +237,7 @@ export interface ContactContent {
   footerPrivacy: string;
   recipientEmail?: string;
   successMessage?: string;
+  brandAudit?: BrandAuditConfig;
   responsiveLayout?: ResponsiveSectionOverrides;
 }
 
@@ -252,7 +269,7 @@ export interface AnalyticsConfig {
 
 export const SEO_SETTINGS: SeoSettings = {
   "title": "SGS AI Marketing Malaysia | Branding, Websites & Business Systems",
-  "description": "SGS AI Marketing helps Malaysian businesses build credible brands, websites and practical systems for field reporting, documents, workflow automation and compliance.",
+  "description": "SGS AI Marketing helps Malaysian businesses build stronger brands, websites and practical systems for campaigns, operations, documents and compliance.",
   "ogImage": "https://sgsaigroup.com/assets/og-share.jpg",
   "legalName": "SGS AI Marketing",
   "googleSiteVerification": "",
@@ -289,7 +306,7 @@ export const SITE_CONFIG: SiteConfig = {
   "phoneTK": "+60 11-3944 0907",
   "phoneAppointments": "+60 17-270 8575",
   "regions": "Malaysia · Singapore",
-  "copyright": "© 2026 SGS AI Group. All rights reserved."
+  "copyright": "© 2026 SGS AI Marketing. All rights reserved. · SSM Registration No. SA0658351-U"
 };
 
 export const NAV_LINKS: NavItem[] = [
@@ -322,7 +339,7 @@ export const HERO_CONTENT: HeroContent = {
     "CAMPAIGNS AND",
     "INTELLIGENT SYSTEMS."
   ],
-  "supportParagraph": "SGS AI Group brings together creative strategy and practical business technology—helping Malaysian businesses strengthen their presence, reach the right customers and simplify how work gets done.",
+  "supportParagraph": "We bring creative strategy and practical business technology together—helping Malaysian businesses strengthen their market presence and simplify how work gets done.",
   "primaryCta": {
     "label": "Discuss Your Project",
     "href": "#contact"
@@ -332,8 +349,8 @@ export const HERO_CONTENT: HeroContent = {
     "href": "#nirae-ai"
   },
   "niraBadge": {
-    "title": "NIRA",
-    "subtitle": "PEOPLE. IDEAS. A SMARTER TOMORROW."
+    "title": "NIRAE AI",
+    "subtitle": "HUMAN-GUIDED BUSINESS TECHNOLOGY."
   },
   "backgroundVideo": "/assets/nira-loop.mp4",
   "showreelVideo": "/assets/nira-loop.mp4",
@@ -368,24 +385,24 @@ export const WHO_WE_ARE_CONTENT: WhoWeAreContent = {
   "eyebrow": "WHO WE ARE",
   "headlineMain": "One partner for brand growth.",
   "headlineAccent": "And business technology.",
-  "description": "SGS AI Group is the public umbrella identity operated by SGS AI Marketing (SSM Registration No. SA0658351-U), a Malaysian creative and technology business. Alongside NIRAE AI, our technology and product-development brand, we pair strategic brand building with practical systems built around real operational work.",
-  "baseline": "CREATE · CONNECT · ENGINEER",
+  "description": "SGS AI Marketing helps growing businesses build the brand customers see and the systems their teams use. Through SGS AI Group and NIRAE AI, we connect strategy, content, websites and practical technology in one accountable partnership.",
+  "baseline": "STRATEGY-LED · HUMAN-LED · AI-POWERED",
   "cards": [
     {
       "title": "CREATE",
-      "subtitle": "Brand strategy, visual identity, packaging and campaign direction crafted for lasting market trust.",
+      "subtitle": "Brand strategy, visual identity and campaigns built for stronger recognition.",
       "image": "/assets/who-we-are/create.webp",
       "imageAlt": "Creative director evaluating visual brand systems and production direction at SGS AI Marketing"
     },
     {
       "title": "CONNECT",
-      "subtitle": "Websites, digital commerce and focused search visibility shaped to turn attention into enquiries.",
+      "subtitle": "Content, websites and campaigns that turn attention into meaningful enquiries.",
       "image": "/assets/who-we-are/connect.webp",
       "imageAlt": "Business leaders connecting regional strategy across Malaysia and Singapore"
     },
     {
       "title": "ENGINEER",
-      "subtitle": "Custom applications, workflow automation and compliance systems under NIRAE AI—using AI selectively where it improves clarity and control.",
+      "subtitle": "Practical applications and automation designed around how your team works.",
       "image": "/assets/who-we-are/engineer.webp",
       "imageAlt": "Practical business software and workflow engineering under NIRAE AI by SGS AI Marketing"
     }
@@ -395,19 +412,19 @@ export const WHO_WE_ARE_CONTENT: WhoWeAreContent = {
       "id": "Start & Build",
       "title": "START & BUILD",
       "audience": "Founders · Emerging Ventures · Specialist Brands",
-      "summary": "Foundational identity, visual systems and an essential digital presence built to establish credibility."
+      "summary": "Establish a credible brand, digital presence and sales foundation."
     },
     {
       "id": "Grow & Scale",
       "title": "GROW & SCALE",
       "audience": "Established SMEs · Regional B2B & Consumer Brands",
-      "summary": "Coordinated campaigns, packaging design and digital commerce structured for steady commercial growth."
+      "summary": "Strengthen campaigns, content, commerce and customer acquisition."
     },
     {
       "id": "Transform & Lead",
       "title": "TRANSFORM & LEAD",
       "audience": "Service Operations · Growing Organisations",
-      "summary": "Custom field systems, business document workflows and compliance tools developed through NIRAE AI."
+      "summary": "Improve operations through custom systems, automation and NIRAE technology."
     }
   ]
 };
@@ -415,9 +432,9 @@ export const WHO_WE_ARE_CONTENT: WhoWeAreContent = {
 export const INDUSTRIES_CONTENT: IndustriesContent = {
   "num": "03",
   "eyebrow": "INDUSTRIES",
-  "headlineMain": "Different industries.",
-  "headlineAccent": "A smarter tomorrow.",
-  "description": "Every sector carries distinct commercial pressures. We apply practical brand strategy and operational engineering across five core industries.",
+  "headlineMain": "Built around how your",
+  "headlineAccent": "business actually works.",
+  "description": "Different industries need different creative and technology responses. We shape the solution around the customers, workflows and priorities that matter.",
   "items": [
     {
       "id": "fmcg",
@@ -466,9 +483,9 @@ export const EXPERTISE_CONTENT: ExpertiseContent = {
   "num": "04",
   "eyebrow": "OUR EXPERTISE",
   "headlineLines": [
-    "Good ideas",
-    "need great",
-    "execution."
+    "From market presence",
+    "to operational",
+    "progress."
   ],
   "capabilities": [
     {
@@ -1210,8 +1227,8 @@ export const CASE_STUDIES: CaseStudy[] = [
 export const CONTACT_CONTENT: ContactContent = {
   "num": "06",
   "eyebrow": "CONTACT",
-  "headline": "Let's build what's next.",
-  "intro": "Begin a conversation around brand strategy, websites, or practical NIRAE AI business systems and compliance tools across Malaysia and Singapore.",
+  "headline": "Tell us what needs to move forward.",
+  "intro": "Whether you need a stronger brand, a better digital presence or a practical business system, tell us what you are trying to improve.",
   "details": [
     {
       "label": "Phone & WhatsApp · TK",
@@ -1238,9 +1255,17 @@ export const CONTACT_CONTENT: ContactContent = {
       "type": "text"
     }
   ],
-  "cardTitle": "Request a consultation",
-  "cardIntro": "Share your objectives below, or connect directly via WhatsApp or email.",
+  "cardTitle": "Choose how we can help",
+  "cardIntro": "Request a project consultation, complimentary audit or NIRAE Compliance early access, then share a short brief.",
   "successMessage": "Your enquiry has been received. Our team will review your brief and follow up via email or WhatsApp.",
-  "footerTagline": "Strategy-led. Human-led. AI-powered. Operated by SGS AI Marketing (SSM Reg. No. SA0658351-U) alongside business technology brand NIRAE AI.",
-  "footerPrivacy": "Information shared here is used strictly to respond to your enquiry."
+  "footerTagline": "We build the brand customers see—and the systems their teams use.",
+  "footerPrivacy": "Information shared here is used strictly to respond to your enquiry.",
+  "brandAudit": {
+    "eyebrow": "COMPLIMENTARY REVIEW",
+    "headline": "Start with a clearer view.",
+    "description": "Request a complimentary two-page Brand & Digital Presence Audit. We will review how your business currently appears, identify priority gaps and outline practical next steps.",
+    "deliverables": [],
+    "ctaLabel": "Request My Complimentary Audit",
+    "qualificationNote": "Available to selected Malaysian SMEs and growing brands. No obligation."
+  }
 };

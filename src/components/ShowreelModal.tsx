@@ -464,7 +464,7 @@ export const ShowreelModal: React.FC<ShowreelModalProps> = ({
               <Video className="size-10 text-white/30 mb-3" />
               <p className="type-card-title text-white">Showreel stream interrupted</p>
               <p className="type-body text-[#94A3B8] mt-1 max-w-sm">
-                Select another studio reel below or reload the master NIRA sequence.
+                Select another studio reel below or reload the master NIRAE AI sequence.
               </p>
               <button
                 type="button"

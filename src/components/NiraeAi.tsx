@@ -156,7 +156,7 @@ export const NiraeAi: React.FC<NiraeAiProps> = ({
           </h2>
 
           <p className="mt-4 sm:mt-5 type-lead text-[#CBD5E1] [text-wrap:pretty]">
-            NIRAE AI develops practical, human-guided systems for field operations, business documents and compliance.
+            The technology layer behind SGS AI Group’s practical business systems—helping teams observe, organise and act on operational information with greater clarity.
           </p>
 
           <p className="mt-4 type-label text-white/95 tracking-[0.01em] border-l-2 border-[#2563EB] pl-3.5">

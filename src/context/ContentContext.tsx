@@ -43,7 +43,7 @@ import {
   SUPABASE_SITE_ROW_ID,
 } from '../lib/supabase.ts';
 
-export const CODEBASE_CONTENT_VERSION = '2026-12-04-v10-nirae-product-and-portfolio';
+export const CODEBASE_CONTENT_VERSION = '2026-12-05-v11-controlled-positioning-refinement';
 const DRAFT_STORAGE_KEY = 'sgs_site_content_draft_v5';
 const DRAFT_DIRTY_FLAG_KEY = 'sgs_site_content_dirty_v1';
 const PUBLIC_LIVE_CACHE_KEY = 'sgs_public_live_cache_v1';
@@ -79,6 +79,7 @@ const LEGACY_HERO_SUPPORT_PARAGRAPHS = new Set([
   'Blending human imagination, strategic brand craft, and AI engineering to drive meaningful growth.',
   'Combining human creativity, brand strategy and AI engineering to build stronger brands and smarter businesses.',
   'From emerging businesses to established enterprises, SGS AI Marketing delivers creative marketing, AI-powered media and intelligent business solutions across Malaysia and Singapore.',
+  'SGS AI Group brings together creative strategy and practical business technology—helping Malaysian businesses strengthen their presence, reach the right customers and simplify how work gets done.',
 ]);
 
 const LEGACY_PORTFOLIO_CATEGORY_ID = 'corporate-solutions';
@@ -121,6 +122,7 @@ export const REMOVED_FICTIONAL_AI_CASE_REPLACEMENTS: Record<string, string> = {
 const LEGACY_SEO_TITLES = new Set(['SGS AI Marketing Malaysia | SGS AI Group']);
 const LEGACY_SEO_DESCRIPTIONS = new Set([
   'SGS AI Marketing delivers brand strategy, AI video production, digital marketing and intelligent business solutions across Malaysia and Singapore.',
+  'SGS AI Marketing helps Malaysian businesses build credible brands, websites and practical systems for field reporting, documents, workflow automation and compliance.',
 ]);
 const LEGACY_CONTACT_SUBTEXTS = new Set([
   'AI Business Solutions Consultant · Executive Director',
@@ -128,7 +130,31 @@ const LEGACY_CONTACT_SUBTEXTS = new Set([
 const LEGACY_FOOTER_TAGLINES = new Set([
   'Strategy-led. Human-led. AI-powered. Driven by NIRA™ — SGS AI Group’s commercial AI media engine.',
   "Strategy-led. Human-led. AI-powered. Driven by NIRA™ — SGS AI Group's commercial AI media engine.",
+  'Strategy-led. Human-led. AI-powered. Operated by SGS AI Marketing (SSM Reg. No. SA0658351-U) alongside business technology brand NIRAE AI.',
 ]);
+const LEGACY_WHO_DESCRIPTIONS = new Set([
+  'SGS AI Group is the public umbrella identity operated by SGS AI Marketing (SSM Registration No. SA0658351-U), a Malaysian creative and technology business. Alongside NIRAE AI, our technology and product-development brand, we pair strategic brand building with practical systems built around real operational work.',
+]);
+const LEGACY_WHO_BASELINES = new Set(['CREATE · CONNECT · ENGINEER']);
+const LEGACY_WHO_CARD_SUBTITLES = new Set([
+  'Brand strategy, visual identity, packaging and campaign direction crafted for lasting market trust.',
+  'Websites, digital commerce and focused search visibility shaped to turn attention into enquiries.',
+  'Custom applications, workflow automation and compliance systems under NIRAE AI—using AI selectively where it improves clarity and control.',
+]);
+const LEGACY_WHO_PATHWAY_SUMMARIES = new Set([
+  'Foundational identity, visual systems and an essential digital presence built to establish credibility.',
+  'Coordinated campaigns, packaging design and digital commerce structured for steady commercial growth.',
+  'Custom field systems, business document workflows and compliance tools developed through NIRAE AI.',
+]);
+const LEGACY_CONTACT_HEADLINES = new Set(["Let's build what's next."]);
+const LEGACY_CONTACT_INTROS = new Set([
+  'Begin a conversation around brand strategy, websites, or practical NIRAE AI business systems and compliance tools across Malaysia and Singapore.',
+]);
+const LEGACY_CONTACT_CARD_TITLES = new Set(['Request a consultation']);
+const LEGACY_CONTACT_CARD_INTROS = new Set([
+  'Share your objectives below, or connect directly via WhatsApp or email.',
+]);
+const LEGACY_COPYRIGHTS = new Set(['© 2026 SGS AI Group. All rights reserved.']);
 
 function upgradeLegacyWorkCategories(categories?: WorkCategory[]): WorkCategory[] {
   if (!Array.isArray(categories) || categories.length === 0) {
@@ -456,10 +482,28 @@ export function hydrateSiteData(
     rawHero.secondaryCta = { ...DEFAULT_SITE_DATA.hero.secondaryCta };
   }
 
+  if (
+    rawHero.niraBadge?.title?.trim() === 'NIRA' &&
+    rawHero.niraBadge?.subtitle?.trim() === 'PEOPLE. IDEAS. A SMARTER TOMORROW.'
+  ) {
+    rawHero.niraBadge = { ...DEFAULT_SITE_DATA.hero.niraBadge };
+  }
+
   const incomingWho = incoming.whoWeAre;
   const isUntouchedLegacyWhoHeadline =
     incomingWho?.headlineMain?.trim() === 'Creative by instinct.' ||
     incomingWho?.headlineAccent?.trim() === 'Intelligent by design.';
+  const isLegacyWhoDescription =
+    !incomingWho?.description?.trim() ||
+    LEGACY_WHO_DESCRIPTIONS.has(incomingWho.description.trim());
+  const isLegacyWhoCards =
+    Array.isArray(incomingWho?.cards) &&
+    incomingWho.cards.length > 0 &&
+    incomingWho.cards.every((c) => LEGACY_WHO_CARD_SUBTITLES.has(c.subtitle?.trim() || ''));
+  const isLegacyWhoPathways =
+    Array.isArray(incomingWho?.pathways) &&
+    incomingWho.pathways.length > 0 &&
+    incomingWho.pathways.every((p) => LEGACY_WHO_PATHWAY_SUMMARIES.has(p.summary?.trim() || ''));
   const mergedWhoWeAre: WhoWeAreContent = {
     ...DEFAULT_SITE_DATA.whoWeAre,
     ...(incomingWho || {}),
@@ -469,19 +513,56 @@ export function hydrateSiteData(
     headlineAccent: isUntouchedLegacyWhoHeadline
       ? DEFAULT_SITE_DATA.whoWeAre.headlineAccent
       : incomingWho?.headlineAccent || DEFAULT_SITE_DATA.whoWeAre.headlineAccent,
-    description: isUntouchedLegacyWhoHeadline
-      ? DEFAULT_SITE_DATA.whoWeAre.description
-      : incomingWho?.description || DEFAULT_SITE_DATA.whoWeAre.description,
+    description:
+      isUntouchedLegacyWhoHeadline || isLegacyWhoDescription
+        ? DEFAULT_SITE_DATA.whoWeAre.description
+        : incomingWho?.description || DEFAULT_SITE_DATA.whoWeAre.description,
+    baseline:
+      !incomingWho?.baseline?.trim() || LEGACY_WHO_BASELINES.has(incomingWho.baseline.trim())
+        ? DEFAULT_SITE_DATA.whoWeAre.baseline
+        : incomingWho.baseline,
     cards:
-      isUntouchedLegacyWhoHeadline || !Array.isArray(incomingWho?.cards) || incomingWho.cards.length === 0
+      isUntouchedLegacyWhoHeadline ||
+      isLegacyWhoCards ||
+      !Array.isArray(incomingWho?.cards) ||
+      incomingWho.cards.length === 0
         ? DEFAULT_SITE_DATA.whoWeAre.cards
         : incomingWho.cards,
     pathways:
       !isUntouchedLegacyWhoHeadline &&
+      !isLegacyWhoPathways &&
       Array.isArray(incomingWho?.pathways) &&
       incomingWho.pathways.length > 0
         ? incomingWho.pathways
         : DEFAULT_SITE_DATA.whoWeAre.pathways,
+  };
+
+  const incomingIndustries = incoming.industries;
+  const isLegacyIndustriesCopy =
+    incomingIndustries?.headlineMain?.trim() === 'Different industries.' &&
+    incomingIndustries?.headlineAccent?.trim() === 'A smarter tomorrow.';
+  const mergedIndustries: IndustriesContent = {
+    ...DEFAULT_SITE_DATA.industries,
+    ...(incomingIndustries || {}),
+    ...(isLegacyIndustriesCopy
+      ? {
+          headlineMain: DEFAULT_SITE_DATA.industries.headlineMain,
+          headlineAccent: DEFAULT_SITE_DATA.industries.headlineAccent,
+          description: DEFAULT_SITE_DATA.industries.description,
+        }
+      : {}),
+  };
+
+  const incomingExpertise = incoming.expertise;
+  const isLegacyExpertiseHeadline =
+    Array.isArray(incomingExpertise?.headlineLines) &&
+    incomingExpertise.headlineLines.join(' ').trim() === 'Good ideas need great execution.';
+  const mergedExpertise: ExpertiseContent = {
+    ...DEFAULT_SITE_DATA.expertise,
+    ...(incomingExpertise || {}),
+    ...(isLegacyExpertiseHeadline
+      ? { headlineLines: [...DEFAULT_SITE_DATA.expertise.headlineLines] }
+      : {}),
   };
 
   const LEGACY_PUBLIC_EMAIL = 'sgsaimarketing@gmail.com';
@@ -494,6 +575,12 @@ export function hydrateSiteData(
   if (mergedConfig.email?.trim().toLowerCase() === LEGACY_PUBLIC_EMAIL) {
     mergedConfig.email = OFFICIAL_PUBLIC_EMAIL;
   }
+  if (
+    typeof mergedConfig.copyright === 'string' &&
+    LEGACY_COPYRIGHTS.has(mergedConfig.copyright.trim())
+  ) {
+    mergedConfig.copyright = DEFAULT_SITE_DATA.config.copyright;
+  }
 
   const mergedContact = {
     ...DEFAULT_SITE_DATA.contact,
@@ -501,6 +588,18 @@ export function hydrateSiteData(
   };
   if (mergedContact.recipientEmail?.trim().toLowerCase() === LEGACY_PUBLIC_EMAIL) {
     mergedContact.recipientEmail = OFFICIAL_PUBLIC_EMAIL;
+  }
+  if (LEGACY_CONTACT_HEADLINES.has(mergedContact.headline?.trim() || '')) {
+    mergedContact.headline = DEFAULT_SITE_DATA.contact.headline;
+  }
+  if (LEGACY_CONTACT_INTROS.has(mergedContact.intro?.trim() || '')) {
+    mergedContact.intro = DEFAULT_SITE_DATA.contact.intro;
+  }
+  if (LEGACY_CONTACT_CARD_TITLES.has(mergedContact.cardTitle?.trim() || '')) {
+    mergedContact.cardTitle = DEFAULT_SITE_DATA.contact.cardTitle;
+  }
+  if (LEGACY_CONTACT_CARD_INTROS.has(mergedContact.cardIntro?.trim() || '')) {
+    mergedContact.cardIntro = DEFAULT_SITE_DATA.contact.cardIntro;
   }
   if (Array.isArray(mergedContact.details)) {
     mergedContact.details = mergedContact.details.map((detail) => {
@@ -525,6 +624,32 @@ export function hydrateSiteData(
     mergedContact.footerTagline = DEFAULT_SITE_DATA.contact.footerTagline;
   }
 
+  const defaultBrandAudit = DEFAULT_SITE_DATA.contact.brandAudit!;
+  const incomingAudit = incoming.contact?.brandAudit;
+  const cleanAuditText = (val: unknown, fallback: string, maxLen = 400): string =>
+    typeof val === 'string' && val.trim().length > 0 ? val.trim().slice(0, maxLen) : fallback;
+  const isLegacyAudit =
+    incomingAudit?.eyebrow?.trim() === 'COMPLIMENTARY STRATEGIC REVIEW' ||
+    incomingAudit?.headline?.trim() === 'See what may be holding your brand back.' ||
+    incomingAudit?.ctaLabel?.trim() === 'Request My 2-Page Audit';
+
+  mergedContact.brandAudit = isLegacyAudit
+    ? { ...defaultBrandAudit }
+    : {
+        eyebrow: cleanAuditText(incomingAudit?.eyebrow, defaultBrandAudit.eyebrow, 100),
+        headline: cleanAuditText(incomingAudit?.headline, defaultBrandAudit.headline, 180),
+        description: cleanAuditText(incomingAudit?.description, defaultBrandAudit.description, 500),
+        deliverables: Array.isArray(incomingAudit?.deliverables)
+          ? incomingAudit.deliverables
+          : defaultBrandAudit.deliverables,
+        ctaLabel: cleanAuditText(incomingAudit?.ctaLabel, defaultBrandAudit.ctaLabel, 80),
+        qualificationNote: cleanAuditText(
+          incomingAudit?.qualificationNote,
+          defaultBrandAudit.qualificationNote,
+          300
+        ),
+      };
+
   const mergedSeo: SeoSettings = {
     ...SEO_SETTINGS,
     ...(incoming.seo || {}),
@@ -545,8 +670,8 @@ export function hydrateSiteData(
     config: mergedConfig,
     hero: rawHero,
     whoWeAre: mergedWhoWeAre,
-    industries: { ...DEFAULT_SITE_DATA.industries, ...(incoming.industries || {}) },
-    expertise: { ...DEFAULT_SITE_DATA.expertise, ...(incoming.expertise || {}) },
+    industries: mergedIndustries,
+    expertise: mergedExpertise,
     contact: mergedContact,
     seo: mergedSeo,
     social: {

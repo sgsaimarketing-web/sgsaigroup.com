@@ -441,4 +441,47 @@ describe('Contact Form Direct Routing & Media CMS Verification', () => {
       assert.strictEqual(ids.includes(removed), false, `Removed placeholder ${removed} should not persist`);
     }
   });
+
+  it('hydrates contact.brandAudit safely with restrained defaults while upgrading legacy defaults and preserving custom fields', () => {
+    const hydratedDefault = hydrateSiteData({});
+    assert.strictEqual(hydratedDefault.contact.brandAudit?.eyebrow, 'COMPLIMENTARY REVIEW');
+    assert.strictEqual(hydratedDefault.contact.brandAudit?.headline, 'Start with a clearer view.');
+    assert.strictEqual(hydratedDefault.contact.brandAudit?.ctaLabel, 'Request My Complimentary Audit');
+    assert.strictEqual(hydratedDefault.contact.brandAudit?.deliverables?.length ?? 0, 0);
+
+    const hydratedLegacyUpgrade = hydrateSiteData({
+      contact: {
+        brandAudit: {
+          eyebrow: 'COMPLIMENTARY STRATEGIC REVIEW',
+          headline: 'See what may be holding your brand back.',
+          ctaLabel: 'Request My 2-Page Audit',
+          deliverables: [
+            { num: 'DELIVERABLE 01', title: 'What we see', description: 'Old' },
+            { num: 'DELIVERABLE 02', title: 'What to do next', description: 'Old' },
+          ],
+        },
+      } as never,
+    });
+    assert.strictEqual(hydratedLegacyUpgrade.contact.brandAudit?.headline, 'Start with a clearer view.');
+    assert.strictEqual(
+      hydratedLegacyUpgrade.contact.brandAudit?.ctaLabel,
+      'Request My Complimentary Audit'
+    );
+
+    const hydratedCustom = hydrateSiteData({
+      contact: {
+        cardTitle: 'Custom Inquiry Title',
+        brandAudit: {
+          eyebrow: 'BESPOKE REVIEW',
+          headline: 'Custom audit review headline',
+          description: 'Custom audit review description.',
+          ctaLabel: 'Book Bespoke Review',
+          qualificationNote: 'Custom eligibility note.',
+        },
+      } as never,
+    });
+    assert.strictEqual(hydratedCustom.contact.cardTitle, 'Custom Inquiry Title');
+    assert.strictEqual(hydratedCustom.contact.brandAudit?.headline, 'Custom audit review headline');
+    assert.strictEqual(hydratedCustom.contact.brandAudit?.ctaLabel, 'Book Bespoke Review');
+  });
 });

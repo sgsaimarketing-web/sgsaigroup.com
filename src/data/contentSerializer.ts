@@ -244,6 +244,22 @@ export interface ExpertiseContent {
   responsiveLayout?: ResponsiveSectionOverrides;
 }
 
+export interface BrandAuditDeliverable {
+  num: string;
+  title: string;
+  description: string;
+}
+
+export interface BrandAuditConfig {
+  eyebrow: string;
+  headline: string;
+  description: string;
+  supportingLine?: string;
+  deliverables?: BrandAuditDeliverable[];
+  ctaLabel: string;
+  qualificationNote: string;
+}
+
 export interface ContactContent {
   num: string;
   eyebrow: string;
@@ -256,6 +272,7 @@ export interface ContactContent {
   footerPrivacy: string;
   recipientEmail?: string;
   successMessage?: string;
+  brandAudit?: BrandAuditConfig;
   responsiveLayout?: ResponsiveSectionOverrides;
 }
 

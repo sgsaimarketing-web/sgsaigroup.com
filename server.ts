@@ -13,6 +13,7 @@ import {
   sanitizeSingleLineHeader,
   validateEnquiryPayload,
 } from './src/utils/enquiryValidation.ts';
+import { buildEnquiryNotificationSubject } from './src/utils/brandAudit.ts';
 import {
   SITE_CONFIG,
   NAV_LINKS,
@@ -334,7 +335,7 @@ async function sendEnquiryNotificationAndRecordServer(params: {
   const attemptAt = new Date().toISOString();
   const nextAttempts = (enquiry.notification_attempts ?? 0) + 1;
   const safeSubject = sanitizeSingleLineHeader(
-    `New Website Enquiry: ${enquiry.service_category} (${enquiry.name})`,
+    buildEnquiryNotificationSubject(enquiry),
     160
   );
   const safeReplyTo = sanitizeSingleLineHeader(enquiry.email, 254);

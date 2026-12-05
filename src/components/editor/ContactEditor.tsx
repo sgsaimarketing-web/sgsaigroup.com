@@ -11,7 +11,8 @@ import {
   CheckCircle2,
   Inbox,
 } from 'lucide-react';
-import { ContactDetail } from '../../data/siteContent.ts';
+import { BrandAuditDeliverable, ContactDetail } from '../../data/siteContent.ts';
+import { DEFAULT_BRAND_AUDIT_CONTENT } from '../../utils/brandAudit.ts';
 import { DeviceLayoutControl } from './DeviceLayoutControl.tsx';
 import { getSupabaseClient } from '../../lib/supabase.ts';
 
@@ -161,6 +162,24 @@ export const ContactEditor: React.FC = () => {
       type: 'tel',
     };
     updateContact({ details: [...contact.details, newDetail] });
+  };
+
+  const brandAudit = contact.brandAudit || DEFAULT_BRAND_AUDIT_CONTENT;
+
+  const updateBrandAudit = (patch: Partial<typeof DEFAULT_BRAND_AUDIT_CONTENT>) => {
+    updateContact({
+      brandAudit: {
+        ...brandAudit,
+        ...patch,
+      },
+    });
+  };
+
+  const updateDeliverable = (index: number, patch: Partial<BrandAuditDeliverable>) => {
+    const deliverables = [...(brandAudit.deliverables || [])];
+    if (!deliverables[index]) return;
+    deliverables[index] = { ...deliverables[index], ...patch };
+    updateBrandAudit({ deliverables });
   };
 
   return (
@@ -377,6 +396,108 @@ export const ContactEditor: React.FC = () => {
               className="w-full rounded bg-black/50 border border-white/10 px-2.5 py-1 text-xs text-white focus:border-[#2563EB] focus:outline-none"
             />
           </div>
+        </div>
+      </div>
+
+      {/* Complimentary 2-Page Brand Audit Invitation Settings */}
+      <div className="rounded-xl border border-white/10 bg-[#161B22] p-4 space-y-3">
+        <h4 className="font-display font-bold text-white text-sm">
+          Complimentary 2-Page Brand Audit Invitation
+        </h4>
+
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="block text-xs text-white/60 mb-1">Eyebrow</label>
+            <input
+              type="text"
+              value={brandAudit.eyebrow}
+              onChange={(e) => updateBrandAudit({ eyebrow: e.target.value })}
+              className="w-full rounded bg-black/50 border border-white/10 px-2.5 py-1 text-xs text-white focus:border-[#2563EB] focus:outline-none"
+            />
+          </div>
+          <div>
+            <label className="block text-xs text-white/60 mb-1">Primary CTA Label</label>
+            <input
+              type="text"
+              value={brandAudit.ctaLabel}
+              onChange={(e) => updateBrandAudit({ ctaLabel: e.target.value })}
+              className="w-full rounded bg-black/50 border border-white/10 px-2.5 py-1 text-xs text-white focus:border-[#2563EB] focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label className="block text-xs text-white/60 mb-1">Audit Headline</label>
+          <input
+            type="text"
+            value={brandAudit.headline}
+            onChange={(e) => updateBrandAudit({ headline: e.target.value })}
+            className="w-full rounded bg-black/50 border border-white/10 px-2.5 py-1 text-xs text-white focus:border-[#2563EB] focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label className="block text-xs text-white/60 mb-1">Description</label>
+          <textarea
+            rows={2}
+            value={brandAudit.description}
+            onChange={(e) => updateBrandAudit({ description: e.target.value })}
+            className="w-full rounded bg-black/50 border border-white/10 px-2.5 py-1 text-xs text-white focus:border-[#2563EB] focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label className="block text-xs text-white/60 mb-1">Supporting Line (Optional)</label>
+          <input
+            type="text"
+            value={brandAudit.supportingLine || ''}
+            onChange={(e) => updateBrandAudit({ supportingLine: e.target.value })}
+            className="w-full rounded bg-black/50 border border-white/10 px-2.5 py-1 text-xs text-white focus:border-[#2563EB] focus:outline-none"
+          />
+        </div>
+
+        {(brandAudit.deliverables || []).map((item, idx) => (
+          <div key={idx} className="rounded-lg border border-white/10 bg-black/30 p-3 space-y-2">
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="block text-[11px] text-white/60 mb-1">Deliverable Label</label>
+                <input
+                  type="text"
+                  value={item.num}
+                  onChange={(e) => updateDeliverable(idx, { num: e.target.value })}
+                  className="w-full rounded bg-black/50 border border-white/10 px-2 py-1 text-xs text-white focus:border-[#2563EB] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] text-white/60 mb-1">Deliverable Title</label>
+                <input
+                  type="text"
+                  value={item.title}
+                  onChange={(e) => updateDeliverable(idx, { title: e.target.value })}
+                  className="w-full rounded bg-black/50 border border-white/10 px-2 py-1 text-xs text-white focus:border-[#2563EB] focus:outline-none"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="block text-[11px] text-white/60 mb-1">Deliverable Description</label>
+              <textarea
+                rows={2}
+                value={item.description}
+                onChange={(e) => updateDeliverable(idx, { description: e.target.value })}
+                className="w-full rounded bg-black/50 border border-white/10 px-2 py-1 text-xs text-white focus:border-[#2563EB] focus:outline-none"
+              />
+            </div>
+          </div>
+        ))}
+
+        <div>
+          <label className="block text-xs text-white/60 mb-1">Qualification Note</label>
+          <input
+            type="text"
+            value={brandAudit.qualificationNote}
+            onChange={(e) => updateBrandAudit({ qualificationNote: e.target.value })}
+            className="w-full rounded bg-black/50 border border-white/10 px-2.5 py-1 text-xs text-white focus:border-[#2563EB] focus:outline-none"
+          />
         </div>
       </div>
 
