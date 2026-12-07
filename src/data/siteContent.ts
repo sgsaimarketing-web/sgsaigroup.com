@@ -73,16 +73,41 @@ export interface WhoWeAreCard {
   responsiveMedia?: ResponsiveMediaOverrides;
 }
 
+export type GalleryMediaKind =
+  | 'image'
+  | 'poster'
+  | 'video'
+  | 'website screenshot'
+  | 'application screenshot'
+  | 'document spread'
+  | 'packaging mockup';
+
+export interface ProjectFacts {
+  client?: string;
+  sector?: string;
+  scope?: string;
+  status?: string;
+  region?: string;
+  year?: string;
+}
+
 export interface GalleryMediaItem {
   id?: string;
   url: string;
-  type: 'image' | 'video';
+  src?: string;
+  type: GalleryMediaKind;
   title?: string;
+  alt?: string;
   caption?: string;
   aspectRatio?: MediaAspectRatio;
   fit?: MediaFitMode;
   focalPoint?: MediaFocalPoint;
   poster?: string;
+  thumbnail?: string;
+  featured?: boolean;
+  published?: boolean;
+  approvedForPublic?: boolean;
+  sortOrder?: number;
   responsiveMedia?: ResponsiveMediaOverrides;
 }
 
@@ -93,6 +118,11 @@ export interface CaseStudy {
   sector: string;
   projectType?: 'client' | 'capability';
   statusLabel?: string;
+  featured?: boolean;
+  featuredRank?: number;
+  projectFacts?: ProjectFacts;
+  deliverables?: string[];
+  proofPoints?: string[];
   index: string;
   total: string;
   title: string;
@@ -559,677 +589,1126 @@ export const WORK_CATEGORIES: WorkCategory[] = [
 
 export const CASE_STUDIES: CaseStudy[] = [
   {
+    "id": "work-completion-inspection-system",
+    "categoryId": "ai-systems",
+    "categoryLabel": "AI Systems & Business Automation",
+    "sector": "Industrial & Essential Services",
+    "projectType": "client",
+    "statusLabel": "DEPLOYED SYSTEM",
+    "featured": true,
+    "featuredRank": 1,
+    "projectFacts": {
+      "client": "Berjaya Sewerage Services Sdn. Bhd.",
+      "sector": "Sewerage & Environmental Engineering",
+      "scope": "Custom Field Reporting & Inspection System (NIRAE AI)",
+      "status": "Deployed System",
+      "region": "Malaysia"
+    },
+    "deliverables": [
+      "Role-based technician submission workflow",
+      "Timestamped site photo verification logs",
+      "Structured inspection checklists & remarks",
+      "Supervisor review queue & digital sign-off",
+      "Exportable work completion records"
+    ],
+    "proofPoints": [
+      "Deployed under NIRAE AI for daily sewerage field maintenance verification",
+      "Centralises mobile technician evidence and supervisor sign-off without paper chasing"
+    ],
+    "index": "01",
+    "total": "04",
+    "title": "Work Completion & Inspection System",
+    "subtitle": "Photo-verified field reporting, supervisor approval and digital inspection records built for live sewerage operations.",
+    "coverImage": "/assets/industry-industrial.webp",
+    "posterUrl": "/assets/industry-industrial.webp",
+    "thumbnails": [
+      "/assets/industry-industrial.webp",
+      "/assets/who-we-are/engineer.webp"
+    ],
+    "gallery": [
+      {
+        "id": "bss-work-0",
+        "url": "/assets/industry-industrial.webp",
+        "type": "image",
+        "aspectRatio": "16:9",
+        "fit": "cover",
+        "focalPoint": "center",
+        "alt": "Field operations and sewerage infrastructure service context for Berjaya Sewerage Services",
+        "caption": "Field operations & sewerage infrastructure reporting context",
+        "poster": "/assets/industry-industrial.webp",
+        "published": true,
+        "approvedForPublic": true,
+        "sortOrder": 0
+      },
+      {
+        "id": "bss-work-1",
+        "url": "/assets/who-we-are/engineer.webp",
+        "type": "image",
+        "aspectRatio": "4:5",
+        "fit": "cover",
+        "focalPoint": "center",
+        "alt": "Supervisor verification and completion sign-off workflow architecture under NIRAE AI",
+        "caption": "Supervisor review & completion sign-off workflow",
+        "poster": "/assets/who-we-are/engineer.webp",
+        "published": true,
+        "approvedForPublic": true,
+        "sortOrder": 1
+      }
+    ],
+    "challenge": "Field teams and supervisors needed a verifiable digital workflow to document sewerage maintenance, capture completion photos on site and issue clear client records.",
+    "approach": "SGS AI Marketing designed a structured job completion and inspection workflow under NIRAE AI focused on fast mobile photo capture, clear status traceability and human supervisor sign-off.",
+    "execution": "Role-based technician submission portal; time-stamped job photo logs; structured inspection checklists; supervisor review queue; and exportable work completion records.",
+    "outcome": "Deployed custom field reporting system giving supervisors and operations staff a central, audit-ready record of completed work without paper chasing.",
+    "tags": [
+      "Field Reporting",
+      "Photo Verification",
+      "Supervisor Approval",
+      "NIRAE AI"
+    ],
+    "hasVideo": false
+  },
+  {
+    "id": "tcw-mall-campaign-support",
+    "categoryId": "brand-campaigns",
+    "categoryLabel": "Brand & Campaigns",
+    "sector": "FMCG · Multi-Brand Retail",
+    "projectType": "client",
+    "statusLabel": "CLIENT PROJECT",
+    "featured": true,
+    "featuredRank": 2,
+    "projectFacts": {
+      "client": "TCW Mall",
+      "sector": "FMCG & Multi-Brand Online Retail",
+      "scope": "8 Campaign Videos (1:1) · 4 Promotional Posters (1:1)",
+      "status": "Client Project",
+      "region": "Malaysia"
+    },
+    "deliverables": [
+      "8 square promotional & product videos (1:1)",
+      "4 square promotional campaign posters (1:1)",
+      "Multi-brand campaign coordination for Dimes, Vico, Beanies & Oatside",
+      "Feed-ready social & marketplace visual rollouts"
+    ],
+    "proofPoints": [
+      "Coordinated campaign suite across four FMCG product lines: Dimes, Vico, Beanies and Oatside",
+      "Structured 1:1 uncropped square format suited to marketplace and social placements"
+    ],
+    "index": "01",
+    "total": "05",
+    "title": "TCW Mall — Multi-Brand Campaign Support",
+    "subtitle": "Multi-brand campaign videos and promotional posters supporting Dimes, Vico, Beanies and Oatside across retail channels.",
+    "coverImage": "",
+    "posterUrl": "",
+    "thumbnails": [],
+    "gallery": [],
+    "challenge": "TCW Mall required consistent, high-frequency campaign visuals across multiple distributed FMCG beverage and pantry brands without diluting individual brand recognition.",
+    "approach": "Structured a cohesive 1:1 square campaign production system pairing short-form product video reels with coordinated promotional posters tailored for each participating brand.",
+    "execution": "8 square campaign videos and 4 square promotional posters supporting Dimes, Vico, Beanies and Oatside retail promotions.",
+    "outcome": "Delivered a coordinated multi-brand campaign toolkit enabling TCW Mall to run timely digital and marketplace promotions across multiple consumer product lines.",
+    "tags": [
+      "Multi-Brand Campaign",
+      "Campaign Videos",
+      "Promotional Posters",
+      "FMCG Retail"
+    ],
+    "hasVideo": false
+  },
+  {
+    "id": "project-1796299705860",
+    "categoryId": "company-assets",
+    "categoryLabel": "Company Assets & Digital Presence",
+    "sector": "Industrial & Essential Services",
+    "projectType": "client",
+    "statusLabel": "CLIENT PROJECT",
+    "featured": true,
+    "featuredRank": 3,
+    "projectFacts": {
+      "client": "Berjaya Sewerage Services Sdn. Bhd.",
+      "sector": "Sewerage & Essential Infrastructure Services",
+      "scope": "Company Profile Strategy, Copywriting & Editorial Design",
+      "status": "Client Project",
+      "region": "Malaysia"
+    },
+    "deliverables": [
+      "Corporate narrative & content hierarchy",
+      "Teal, white & yellow editorial design system",
+      "Company milestone timeline & organisational structure spreads",
+      "Vision, mission & leadership message pages",
+      "Print-ready & digital presentation PDF"
+    ],
+    "proofPoints": [
+      "Built to support commercial tenders, property operator introductions and partner discussions",
+      "Aligns operational track record and environmental compliance under a unified visual identity"
+    ],
+    "index": "01",
+    "total": "03",
+    "title": "Berjaya Sewerage Corporate Profile",
+    "subtitle": "Market-facing company profile translating operational experience, leadership and technical capability into a credible business asset.",
+    "coverImage": "https://bhnrghkqxhqpvahuidfd.supabase.co/storage/v1/object/public/cms-media/images/1796299746803-img-berjaya-profile-01.webp",
+    "posterUrl": "https://bhnrghkqxhqpvahuidfd.supabase.co/storage/v1/object/public/cms-media/images/1796299746803-img-berjaya-profile-01.webp",
+    "coverFit": "contain",
+    "coverFocalPoint": "center",
+    "thumbnails": [
+      "https://bhnrghkqxhqpvahuidfd.supabase.co/storage/v1/object/public/cms-media/images/1796299774793-img-berjaya-profile-01.webp",
+      "https://bhnrghkqxhqpvahuidfd.supabase.co/storage/v1/object/public/cms-media/images/1796299779977-img-berjaya-profile-02.webp",
+      "https://bhnrghkqxhqpvahuidfd.supabase.co/storage/v1/object/public/cms-media/images/1796299788126-img-berjaya-profile-03.webp"
+    ],
+    "gallery": [
+      {
+        "id": "media-0",
+        "url": "https://bhnrghkqxhqpvahuidfd.supabase.co/storage/v1/object/public/cms-media/images/1796299774793-img-berjaya-profile-01.webp",
+        "type": "document spread",
+        "aspectRatio": "3:2",
+        "fit": "contain",
+        "focalPoint": "center",
+        "alt": "Berjaya Sewerage corporate profile spread showing company overview and leadership message",
+        "caption": "Company overview and leadership message",
+        "poster": "https://bhnrghkqxhqpvahuidfd.supabase.co/storage/v1/object/public/cms-media/images/1796299774793-img-berjaya-profile-01.webp",
+        "published": true,
+        "approvedForPublic": true,
+        "sortOrder": 0
+      },
+      {
+        "id": "media-1",
+        "url": "https://bhnrghkqxhqpvahuidfd.supabase.co/storage/v1/object/public/cms-media/images/1796299779977-img-berjaya-profile-02.webp",
+        "type": "document spread",
+        "aspectRatio": "3:2",
+        "fit": "contain",
+        "focalPoint": "center",
+        "alt": "Berjaya Sewerage vision and mission editorial spread",
+        "caption": "Vision and mission presentation",
+        "poster": "https://bhnrghkqxhqpvahuidfd.supabase.co/storage/v1/object/public/cms-media/images/1796299779977-img-berjaya-profile-02.webp",
+        "published": true,
+        "approvedForPublic": true,
+        "sortOrder": 1
+      },
+      {
+        "id": "media-1796299783941",
+        "url": "https://bhnrghkqxhqpvahuidfd.supabase.co/storage/v1/object/public/cms-media/images/1796299788126-img-berjaya-profile-03.webp",
+        "type": "document spread",
+        "aspectRatio": "3:2",
+        "fit": "contain",
+        "focalPoint": "center",
+        "alt": "Berjaya Sewerage milestones and organisational structure profile spread",
+        "caption": "Milestones and organisational structure",
+        "poster": "https://bhnrghkqxhqpvahuidfd.supabase.co/storage/v1/object/public/cms-media/images/1796299788126-img-berjaya-profile-03.webp",
+        "published": true,
+        "approvedForPublic": true,
+        "sortOrder": 2
+      }
+    ],
+    "challenge": "Berjaya Sewerage needed a professional credential document that could communicate its history, operational strength and environmental-service expertise to commercial clients, property operators and potential partners.",
+    "approach": "Structured the company story around trust—business history, leadership, operational capability and environmental responsibility—then built a distinctive teal, white and yellow editorial system for clear print and digital presentation.",
+    "execution": "Corporate narrative and content hierarchy; editorial design; milestone timeline; vision and mission presentation; leadership and team pages; industry-specific visual styling; and print-ready digital assets.",
+    "outcome": "A professional credential document that strengthens first impressions, supports proposals and introductions, and helps decision-makers recognise Berjaya Sewerage as an established operational partner.",
+    "tags": [
+      "Company Profile",
+      "Editorial Design",
+      "Corporate Copywriting",
+      "Brand Presentation"
+    ],
+    "hasVideo": false
+  },
+  {
+    "id": "biho-festive-campaign",
+    "categoryId": "brand-campaigns",
+    "categoryLabel": "Brand & Campaigns",
+    "sector": "FMCG · Food Heritage",
+    "projectType": "client",
+    "statusLabel": "CLIENT PROJECT",
+    "featured": true,
+    "featuredRank": 4,
+    "projectFacts": {
+      "client": "BIHO Food",
+      "sector": "FMCG · Heritage Food & Noodles",
+      "scope": "Brand Strategy, Social Content & Festive Campaigns",
+      "status": "Client Project",
+      "region": "Malaysia"
+    },
+    "deliverables": [
+      "Ongoing social media campaign artwork",
+      "Seasonal & Deepavali festive campaign direction",
+      "Vertical video reels for social distribution",
+      "Product-focused pantry & meal storytelling"
+    ],
+    "proofPoints": [
+      "Built around halal trust, family meal culture and Malaysian festive hospitality",
+      "Coordinated series spanning static social creatives and 9:16 video reels"
+    ],
+    "index": "02",
+    "total": "05",
+    "title": "BIHO Food Brand & Festive Campaigns",
+    "subtitle": "Ongoing social and festive campaigns rooted in BIHO’s Malaysian food heritage and halal-certified range.",
+    "coverImage": "https://bhnrghkqxhqpvahuidfd.supabase.co/storage/v1/object/public/cms-media/posters/1795961448998-poster-scrub-17s.webp",
+    "posterUrl": "https://bhnrghkqxhqpvahuidfd.supabase.co/storage/v1/object/public/cms-media/posters/1795961448998-poster-scrub-17s.webp",
+    "videoUrl": "https://bhnrghkqxhqpvahuidfd.supabase.co/storage/v1/object/public/cms-media/videos/1795961417707-BIHO_DEEPAVALI_AD_FINAL.mp4",
+    "thumbnails": [
+      "https://bhnrghkqxhqpvahuidfd.supabase.co/storage/v1/object/public/cms-media/images/1795961177494-img-Biho_18112026.webp",
+      "https://bhnrghkqxhqpvahuidfd.supabase.co/storage/v1/object/public/cms-media/images/1795961206912-img-Payday_Noodle_Bliss.webp",
+      "https://bhnrghkqxhqpvahuidfd.supabase.co/storage/v1/object/public/cms-media/images/1795961225008-img-11_11_PM__Lapar_Lagi_01.webp",
+      "https://bhnrghkqxhqpvahuidfd.supabase.co/storage/v1/object/public/cms-media/images/1795961238683-img-BIHO_Bihun_Beras_Wangi_Pantry_Ad.webp",
+      "https://bhnrghkqxhqpvahuidfd.supabase.co/storage/v1/object/public/cms-media/images/1795961250575-img-From_Scroll_to_Noodle_Bowl.webp",
+      "https://bhnrghkqxhqpvahuidfd.supabase.co/storage/v1/object/public/cms-media/posters/1795961167373-poster-scrub-1s.webp"
+    ],
+    "gallery": [
+      {
+        "id": "biho-img-0",
+        "url": "https://bhnrghkqxhqpvahuidfd.supabase.co/storage/v1/object/public/cms-media/images/1795961177494-img-Biho_18112026.webp",
+        "type": "poster",
+        "aspectRatio": "4:5",
+        "fit": "cover",
+        "focalPoint": "center",
+        "alt": "BIHO heritage social campaign visual showcasing family meals",
+        "caption": "BIHO Festive Open House & Neighbourly Gifting",
+        "poster": "https://bhnrghkqxhqpvahuidfd.supabase.co/storage/v1/object/public/cms-media/posters/1795961448998-poster-scrub-17s.webp",
+        "published": true,
+        "approvedForPublic": true,
+        "sortOrder": 0
+      },
+      {
+        "id": "biho-img-1",
+        "url": "https://bhnrghkqxhqpvahuidfd.supabase.co/storage/v1/object/public/cms-media/images/1795961206912-img-Payday_Noodle_Bliss.webp",
+        "type": "poster",
+        "aspectRatio": "4:5",
+        "fit": "cover",
+        "focalPoint": "center",
+        "alt": "Payday Noodle Bliss promotional campaign visual for BIHO",
+        "caption": "Payday Noodle Bliss Campaign Visual",
+        "poster": "https://bhnrghkqxhqpvahuidfd.supabase.co/storage/v1/object/public/cms-media/images/1795961206912-img-Payday_Noodle_Bliss.webp",
+        "published": true,
+        "approvedForPublic": true,
+        "sortOrder": 1
+      },
+      {
+        "id": "biho-img-2",
+        "url": "https://bhnrghkqxhqpvahuidfd.supabase.co/storage/v1/object/public/cms-media/images/1795961225008-img-11_11_PM__Lapar_Lagi_01.webp",
+        "type": "poster",
+        "aspectRatio": "4:5",
+        "fit": "cover",
+        "focalPoint": "center",
+        "alt": "Late night supper social series artwork for BIHO noodles",
+        "caption": "11:11 PM Lapar Lagi Social Series",
+        "poster": "https://bhnrghkqxhqpvahuidfd.supabase.co/storage/v1/object/public/cms-media/images/1795961225008-img-11_11_PM__Lapar_Lagi_01.webp",
+        "published": true,
+        "approvedForPublic": true,
+        "sortOrder": 2
+      },
+      {
+        "id": "media-1795961000979",
+        "url": "https://bhnrghkqxhqpvahuidfd.supabase.co/storage/v1/object/public/cms-media/images/1795961238683-img-BIHO_Bihun_Beras_Wangi_Pantry_Ad.webp",
+        "type": "poster",
+        "aspectRatio": "4:5",
+        "fit": "cover",
+        "focalPoint": "center",
+        "alt": "BIHO Bihun Beras Wangi pantry staple visual",
+        "caption": "BIHO Bihun Beras Wangi Pantry Feature",
+        "poster": "https://bhnrghkqxhqpvahuidfd.supabase.co/storage/v1/object/public/cms-media/images/1795961238683-img-BIHO_Bihun_Beras_Wangi_Pantry_Ad.webp",
+        "published": true,
+        "approvedForPublic": true,
+        "sortOrder": 3
+      },
+      {
+        "id": "media-1795961003603",
+        "url": "https://bhnrghkqxhqpvahuidfd.supabase.co/storage/v1/object/public/cms-media/images/1795961250575-img-From_Scroll_to_Noodle_Bowl.webp",
+        "type": "poster",
+        "aspectRatio": "4:5",
+        "fit": "cover",
+        "focalPoint": "center",
+        "alt": "From Scroll to Noodle Bowl digital conversion campaign artwork",
+        "caption": "From Scroll to Noodle Bowl Campaign Visual",
+        "poster": "https://bhnrghkqxhqpvahuidfd.supabase.co/storage/v1/object/public/cms-media/images/1795961250575-img-From_Scroll_to_Noodle_Bowl.webp",
+        "published": true,
+        "approvedForPublic": true,
+        "sortOrder": 4
+      },
+      {
+        "id": "media-1795961293297",
+        "url": "https://bhnrghkqxhqpvahuidfd.supabase.co/storage/v1/object/public/cms-media/videos/1795961302334-BIHO_3RD_REEL.mp4",
+        "type": "video",
+        "aspectRatio": "9:16",
+        "fit": "cover",
+        "focalPoint": "center",
+        "alt": "BIHO festive vertical video reel",
+        "caption": "BIHO Festive & Social Video Reel",
+        "poster": "https://bhnrghkqxhqpvahuidfd.supabase.co/storage/v1/object/public/cms-media/posters/1795961167373-poster-scrub-1s.webp",
+        "published": true,
+        "approvedForPublic": true,
+        "sortOrder": 5
+      }
+    ],
+    "challenge": "Stay relevant to modern consumers while protecting a long-established heritage food identity across seasonal retail moments.",
+    "approach": "Built human-centred themes around family meals, festive sharing, Malaysian food heritage and halal trust.",
+    "execution": "Social content; seasonal and festive campaigns; vertical commercial reels; and pantry product artwork.",
+    "outcome": "Established a consistent content direction that presents BIHO as familiar, trusted and relevant to today’s Malaysian audience.",
+    "tags": [
+      "Festive Campaigns",
+      "Social Content",
+      "FMCG Heritage",
+      "Video Production"
+    ],
+    "hasVideo": true
+  },
+  {
+    "id": "kantha-inflow-corporate-presence",
+    "categoryId": "company-assets",
+    "categoryLabel": "Company Assets & Digital Presence",
+    "sector": "Environmental Engineering · Sewerage & STP",
+    "projectType": "client",
+    "statusLabel": "CLIENT PROJECT",
+    "featured": true,
+    "featuredRank": 5,
+    "projectFacts": {
+      "client": "Kantha Inflow Services",
+      "sector": "Environmental Engineering · Sewerage & STP",
+      "scope": "Company Profile & Google Business Presence",
+      "status": "Client Project",
+      "region": "Malaysia"
+    },
+    "deliverables": [
+      "Company profile structure & technical copywriting",
+      "Corporate editorial layout & trust messaging",
+      "Google Business Profile setup & local presence artwork",
+      "Coordinated print & digital client presentation assets"
+    ],
+    "proofPoints": [
+      "Unifies B2B engineering capability statements and local Google discovery under one identity"
+    ],
+    "index": "02",
+    "total": "03",
+    "title": "Kantha Inflow Services",
+    "subtitle": "Company profile and Google Business presence built for commercial clarity and local search credibility.",
+    "coverImage": "/assets/work/kantha-corporate-profile-cover.webp",
+    "posterUrl": "/assets/work/kantha-corporate-profile-cover.webp",
+    "coverFit": "cover",
+    "coverFocalPoint": "center",
+    "thumbnails": [
+      "/assets/work/kantha-corporate-profile-cover.webp",
+      "/assets/work/kantha-brand-philosophy-trust.webp",
+      "/assets/work/kantha-google-business-presence.webp"
+    ],
+    "gallery": [
+      {
+        "id": "kantha-profile-cover",
+        "url": "/assets/work/kantha-corporate-profile-cover.webp",
+        "type": "document spread",
+        "aspectRatio": "16:9",
+        "fit": "contain",
+        "focalPoint": "center",
+        "alt": "Kantha Inflow Services corporate profile cover and mission spread",
+        "caption": "Corporate profile cover, vision and mission presentation",
+        "poster": "/assets/work/kantha-corporate-profile-cover.webp",
+        "published": true,
+        "approvedForPublic": true,
+        "sortOrder": 0
+      },
+      {
+        "id": "kantha-philosophy-trust",
+        "url": "/assets/work/kantha-brand-philosophy-trust.webp",
+        "type": "document spread",
+        "aspectRatio": "16:9",
+        "fit": "contain",
+        "focalPoint": "center",
+        "alt": "Kantha Inflow Services brand philosophy and industry trust spread",
+        "caption": "Brand philosophy and industry trust presentation",
+        "poster": "/assets/work/kantha-brand-philosophy-trust.webp",
+        "published": true,
+        "approvedForPublic": true,
+        "sortOrder": 1
+      },
+      {
+        "id": "kantha-google-presence",
+        "url": "/assets/work/kantha-google-business-presence.webp",
+        "type": "website screenshot",
+        "aspectRatio": "3:2",
+        "fit": "contain",
+        "focalPoint": "center",
+        "alt": "Kantha Inflow Services Google Business Profile presence",
+        "caption": "Google Business presence presentation",
+        "poster": "/assets/work/kantha-google-business-presence.webp",
+        "published": true,
+        "approvedForPublic": true,
+        "sortOrder": 2
+      }
+    ],
+    "challenge": "Kantha Inflow Services required a clearer and more professional way to present its sewerage, grease-trap and STP maintenance capabilities to commercial and industrial decision-makers.",
+    "approach": "Developed a coordinated company-profile and digital-presence system that communicates technical expertise, service philosophy and operational value across client introductions and local discovery.",
+    "execution": "Company-profile structure and content direction; corporate editorial layout; service and trust messaging; and Google Business Profile presentation.",
+    "outcome": "A unified corporate credential toolkit for procurement discussions, customer presentations and local online discovery.",
+    "tags": [
+      "Company Profile",
+      "Google Business Profile",
+      "Corporate Design",
+      "B2B Credibility"
+    ],
+    "hasVideo": false
+  },
+  {
+    "id": "rasa-dunia-packaging",
+    "categoryId": "packaging-experience",
+    "categoryLabel": "Packaging & Product Experience",
+    "sector": "FMCG · Specialty Pantry & Dried Foods",
+    "projectType": "client",
+    "statusLabel": "CLIENT PROJECT",
+    "featured": true,
+    "featuredRank": 6,
+    "projectFacts": {
+      "client": "Rasa Dunia",
+      "sector": "FMCG · Specialty Pantry & Dried Foods",
+      "scope": "Packaging Direction & Product Range Presentation",
+      "status": "Client Project",
+      "region": "Malaysia"
+    },
+    "deliverables": [
+      "Coordinated packaging architecture across nuts, dates & Grade A ikan bilis",
+      "Pouch & jar hierarchy layouts",
+      "Origin & grade legibility system",
+      "Retail product presentation shots"
+    ],
+    "proofPoints": [
+      "Establishes a cohesive visual system spanning three distinct pantry categories under one brand"
+    ],
+    "index": "01",
+    "total": "01",
+    "title": "Rasa Dunia Packaging Collection",
+    "subtitle": "Coordinated premium packaging direction for Uzbekistan nuts, dates and Grade A ikan bilis.",
+    "coverImage": "https://bhnrghkqxhqpvahuidfd.supabase.co/storage/v1/object/public/cms-media/images/1795967741740-img-rasa-dunia-packaging.webp",
+    "posterUrl": "https://bhnrghkqxhqpvahuidfd.supabase.co/storage/v1/object/public/cms-media/images/1795967741740-img-rasa-dunia-packaging.webp",
+    "coverFit": "contain",
+    "coverFocalPoint": "center",
+    "thumbnails": [
+      "https://bhnrghkqxhqpvahuidfd.supabase.co/storage/v1/object/public/cms-media/images/1795967741740-img-rasa-dunia-packaging.webp"
+    ],
+    "gallery": [
+      {
+        "id": "rasadunia-img-0",
+        "url": "https://bhnrghkqxhqpvahuidfd.supabase.co/storage/v1/object/public/cms-media/images/1795967741740-img-rasa-dunia-packaging.webp",
+        "type": "packaging mockup",
+        "aspectRatio": "4:3",
+        "fit": "contain",
+        "focalPoint": "center",
+        "alt": "Rasa Dunia packaging collection featuring Uzbekistan nuts, dates and Grade A ikan bilis",
+        "caption": "Coordinated packaging presentation across nuts, dates and Grade A ikan bilis",
+        "poster": "https://bhnrghkqxhqpvahuidfd.supabase.co/storage/v1/object/public/cms-media/images/1795967741740-img-rasa-dunia-packaging.webp",
+        "published": true,
+        "approvedForPublic": true,
+        "sortOrder": 0
+      }
+    ],
+    "challenge": "Present three diverse pantry offerings—Uzbekistan premium nuts, dates and Grade A ikan bilis—under one coherent, retail-ready brand.",
+    "approach": "Built a shared packaging language using structured label hierarchy, origin clarity and clean product-led visuals with room for category differentiation.",
+    "execution": "Packaging direction across Uzbekistan premium nuts, premium dates and Grade A ikan bilis formats.",
+    "outcome": "Unified packaging direction supporting consistent consumer and retail presentation across future product extensions.",
+    "tags": [
+      "Packaging Design",
+      "Food Retail",
+      "Product Hierarchy",
+      "Visual Direction"
+    ],
+    "hasVideo": false
+  },
+  {
     "id": "nelson-trading-launch",
     "categoryId": "brand-campaigns",
     "categoryLabel": "Brand & Campaigns",
-    "sector": "FMCG",
+    "sector": "FMCG · Premium Imports",
     "projectType": "client",
-    "index": "01",
-    "total": "04",
-    "title": "Nelson Trading Launch",
-      "subtitle": "Brand launch direction, campaign visuals, and regional rollout built to earn distributor and market trust.",
-      "coverImage": "/assets/work/nelson-diamond.webp",
-      "posterUrl": "/assets/work/nelson-diamond.webp",
-      "thumbnails": [
-        "/assets/work/nelson-diamond.webp",
-        "/assets/work/nelson-trading.webp",
-        "/assets/work/city-ooh.webp"
-      ],
-      "gallery": [
-        {
-          "id": "nelson-img-1",
-          "url": "/assets/work/nelson-diamond.webp",
-          "type": "image",
-          "aspectRatio": "9:16",
-          "fit": "cover",
-          "focalPoint": "center",
-          "caption": "Precision Inspection Key Visual",
-          "poster": "/assets/work/nelson-diamond.webp"
-        },
-        {
-          "id": "nelson-img-2",
-          "url": "/assets/work/nelson-trading.webp",
-          "type": "image",
-          "aspectRatio": "9:16",
-          "fit": "cover",
-          "focalPoint": "center",
-          "caption": "Master Identity & Campaign Visual",
-          "poster": "/assets/work/nelson-trading.webp"
-        },
-        {
-          "id": "nelson-img-3",
-          "url": "/assets/work/city-ooh.webp",
-          "type": "image",
-          "aspectRatio": "9:16",
-          "fit": "cover",
-          "focalPoint": "center",
-          "caption": "Out-of-Home & Digital Adaptation",
-          "poster": "/assets/work/city-ooh.webp"
-        }
-      ],
-      "challenge": "Establish immediate market presence and distributor confidence within a crowded trading category.",
-      "approach": "Created a sharp visual identity paired with high-contrast campaign visuals tailored for regional trade buyers.",
-      "execution": "Master identity system, key campaign photography, outdoor formats, and distributor launch materials.",
-      "outcome": "Unified brand launch architecture and regional trade collateral supporting distribution expansion.",
-      "tags": [
-        "Brand Strategy",
-        "FMCG Rollout",
-        "Key Visuals",
-        "Campaign Direction",
-        "OOH Display"
-      ],
-      "hasVideo": false
+    "statusLabel": "CLIENT PROJECT",
+    "featured": false,
+    "projectFacts": {
+      "client": "Nelson Trading",
+      "sector": "FMCG · Imported Goods",
+      "scope": "Brand Launch Positioning, Key Visuals & Announcement Film",
+      "status": "Client Project",
+      "region": "Malaysia & Regional Trade"
     },
-    {
-      "id": "biho-festive-campaign",
-      "categoryId": "brand-campaigns",
-      "categoryLabel": "Brand & Campaigns",
-      "sector": "FMCG · Food & Confectionery",
-      "projectType": "client",
-      "index": "02",
-      "total": "04",
-      "title": "Biho Food Festive Campaign",
-      "subtitle": "Multicultural festive campaign uniting gifting rituals, packaging display, and warm community storytelling.",
-      "coverImage": "/assets/work/biho-festive-poster.webp",
-      "posterUrl": "/assets/work/biho-festive-poster.webp",
-      "thumbnails": [
-        "/assets/work/biho-festive-poster.webp",
-        "/assets/work/biho-gift-bag.webp",
-        "/assets/work/biho-festive-door.webp"
-      ],
-      "gallery": [
-        {
-          "id": "biho-img-0",
-          "url": "/assets/work/biho-festive-poster.webp",
-          "type": "image",
-          "aspectRatio": "9:16",
-          "fit": "cover",
-          "focalPoint": "center",
-          "caption": "Festive Open House & Neighbourly Gifting",
-          "poster": "/assets/work/biho-festive-poster.webp"
-        },
-        {
-          "id": "biho-img-1",
-          "url": "/assets/work/biho-gift-bag.webp",
-          "type": "image",
-          "aspectRatio": "9:16",
-          "fit": "cover",
-          "focalPoint": "center",
-          "caption": "Signature Biho Gift Hamper Presentation",
-          "poster": "/assets/work/biho-gift-bag.webp"
-        },
-        {
-          "id": "biho-img-2",
-          "url": "/assets/work/biho-festive-door.webp",
-          "type": "image",
-          "aspectRatio": "9:16",
-          "fit": "cover",
-          "focalPoint": "center",
-          "caption": "Hospitality & Cultural Continuity",
-          "poster": "/assets/work/biho-festive-door.webp"
-        }
-      ],
-      "challenge": "Distinguish Biho festive confectionery during peak seasonal retail competition across Malaysia.",
-      "approach": "Grounded the campaign in authentic Malaysian open-house hospitality, shared traditions, and thoughtful gifting.",
-      "execution": "Visual campaign direction, festive hamper artwork, retail display pieces, and social adaptations.",
-      "outcome": "Cohesive seasonal identity across retail merchandising, gifting packaging, and digital storytelling.",
-      "tags": [
-        "Festive Campaign",
-        "FMCG Food",
-        "Packaging Design",
-        "Visual Storytelling"
-      ],
-      "hasVideo": false
-    },
-    {
-      "id": "alzara-curry-powder",
-      "categoryId": "brand-campaigns",
-      "categoryLabel": "Brand & Campaigns",
+    "deliverables": [
+      "Launch brand positioning & visual direction",
+      "Campaign announcement key visuals",
+      "Trade & distributor introduction assets",
+      "Cinematic 9:16 brand launch film"
+    ],
+    "index": "03",
+    "total": "05",
+    "title": "Nelson Trading Brand Launch",
+    "subtitle": "Brand positioning and launch content for a premium imported-goods business entering regional trade.",
+    "coverImage": "/assets/work/nelson-trading.webp",
+    "posterUrl": "/assets/work/nelson-trading.webp",
+    "thumbnails": [
+      "/assets/work/nelson-trading.webp",
+      "/assets/work/nelson-diamond.webp",
+      "/assets/work/city-ooh.webp"
+    ],
+    "gallery": [
+      {
+        "id": "nelson-img-1",
+        "url": "/assets/work/nelson-trading.webp",
+        "type": "image",
+        "aspectRatio": "9:16",
+        "fit": "cover",
+        "focalPoint": "center",
+        "alt": "Nelson Trading brand identity and celestial launch visual",
+        "caption": "Master Identity & Campaign Launch Visual",
+        "poster": "/assets/work/nelson-trading.webp",
+        "published": true,
+        "approvedForPublic": true,
+        "sortOrder": 0
+      },
+      {
+        "id": "nelson-img-2",
+        "url": "/assets/work/nelson-diamond.webp",
+        "type": "image",
+        "aspectRatio": "9:16",
+        "fit": "cover",
+        "focalPoint": "center",
+        "alt": "Nelson Trading quality verification key visual",
+        "caption": "Precision Inspection Key Visual",
+        "poster": "/assets/work/nelson-diamond.webp",
+        "published": true,
+        "approvedForPublic": true,
+        "sortOrder": 1
+      },
+      {
+        "id": "nelson-img-3",
+        "url": "/assets/work/city-ooh.webp",
+        "type": "image",
+        "aspectRatio": "9:16",
+        "fit": "cover",
+        "focalPoint": "center",
+        "alt": "Out-of-home campaign placement concept for Nelson Trading",
+        "caption": "Out-of-Home & Digital Adaptation",
+        "poster": "/assets/work/city-ooh.webp",
+        "published": true,
+        "approvedForPublic": true,
+        "sortOrder": 2
+      }
+    ],
+    "challenge": "Introduce a new imported-goods trading company with immediate credibility across multiple consumer product categories.",
+    "approach": "Developed a launch direction centred on global sourcing standards, sharp presentation and regional trade relevance.",
+    "execution": "Brand messaging; campaign art direction; master launch visuals; and distributor introduction collateral.",
+    "outcome": "Created a consistent visual and strategic foundation for Nelson Trading’s market introduction and ongoing product rollouts.",
+    "tags": [
+      "Brand Launch",
+      "Campaign Direction",
+      "Key Visuals",
+      "FMCG Trade"
+    ],
+    "hasVideo": false
+  },
+  {
+    "id": "alzara-curry-powder",
+    "categoryId": "brand-campaigns",
+    "categoryLabel": "Brand & Campaigns",
+    "sector": "FMCG · Spices & Culinary",
+    "projectType": "client",
+    "statusLabel": "CLIENT PROJECT",
+    "featured": false,
+    "projectFacts": {
+      "client": "Alzara",
       "sector": "FMCG · Spices & Culinary",
-      "projectType": "client",
-      "index": "03",
-      "total": "04",
-      "title": "Alzara Selera Terangkat",
-      "subtitle": "Culinary commercial film and retail launch built around authentic aroma, live craft, and appetite appeal.",
-      "coverImage": "/assets/work/alzara-curry-poster.webp",
-      "posterUrl": "/assets/work/alzara-curry-poster.webp",
-      "videoUrl": "/assets/work/alzara-curry-reel.mp4",
-      "thumbnails": [
-        "/assets/work/alzara-curry-poster.webp",
-        "/assets/work/alzara-curry-chef.webp",
-        "/assets/industry-fmcg.webp"
-      ],
-      "gallery": [
-        {
-          "id": "alzara-vid-0",
-          "url": "/assets/work/alzara-curry-reel.mp4",
-          "type": "video",
-          "aspectRatio": "9:16",
-          "fit": "cover",
-          "focalPoint": "center",
-          "caption": "Alzara Selera Terangkat 9:16 Culinary Film",
-          "poster": "/assets/work/alzara-curry-poster.webp"
-        },
-        {
-          "id": "alzara-img-1",
-          "url": "/assets/work/alzara-curry-poster.webp",
-          "type": "image",
-          "aspectRatio": "9:16",
-          "fit": "cover",
-          "focalPoint": "center",
-          "caption": "Master Chef with Serbuk Kari Daging",
-          "poster": "/assets/work/alzara-curry-poster.webp"
-        },
-        {
-          "id": "alzara-img-2",
-          "url": "/assets/work/alzara-curry-chef.webp",
-          "type": "image",
-          "aspectRatio": "9:16",
-          "fit": "cover",
-          "focalPoint": "center",
-          "caption": "Chef Endorsement & Fresh Spices",
-          "poster": "/assets/work/alzara-curry-chef.webp"
-        }
-      ],
-      "challenge": "Build immediate shelf credibility and consumer appetite alongside long-established spice brands.",
-      "approach": "Directed high-energy kitchen cinematography highlighting aromatic craft and real culinary preparation.",
-      "execution": "Vertical commercial film production, colour grading, natural acoustic sound design, and retail visuals.",
-      "outcome": "Complete launch reel, sound-designed commercial edits, and supermarket activation collateral.",
-      "tags": [
-        "Culinary Campaign",
-        "9:16 Commercial Film",
-        "FMCG Spices",
-        "Chef Direction"
-      ],
-      "hasVideo": true
+      "scope": "Culinary Commercial Film & Campaign Visuals",
+      "status": "Client Project",
+      "region": "Malaysia"
     },
-    {
-      "id": "mykaapie-filter-coffee",
-      "categoryId": "brand-campaigns",
-      "categoryLabel": "Brand & Campaigns",
+    "deliverables": [
+      "9:16 culinary commercial video reel",
+      "Product-led kitchen key visuals",
+      "Social campaign cutdowns & posters",
+      "Natural acoustic sound design"
+    ],
+    "index": "04",
+    "total": "05",
+    "title": "Alzara Selera Terangkat",
+    "subtitle": "Culinary commercial film and appetite-led campaign content built around Alzara’s spice range.",
+    "coverImage": "/assets/work/alzara-curry-poster.webp",
+    "posterUrl": "/assets/work/alzara-curry-poster.webp",
+    "videoUrl": "/assets/work/alzara-curry-reel.mp4",
+    "thumbnails": [
+      "/assets/work/alzara-curry-poster.webp",
+      "/assets/work/alzara-curry-chef.webp"
+    ],
+    "gallery": [
+      {
+        "id": "alzara-vid-0",
+        "url": "/assets/work/alzara-curry-reel.mp4",
+        "type": "video",
+        "aspectRatio": "9:16",
+        "fit": "cover",
+        "focalPoint": "center",
+        "alt": "Alzara Selera Terangkat 9:16 culinary commercial video reel",
+        "caption": "Alzara Selera Terangkat 9:16 Culinary Reel",
+        "poster": "/assets/work/alzara-curry-poster.webp",
+        "published": true,
+        "approvedForPublic": true,
+        "sortOrder": 0
+      },
+      {
+        "id": "alzara-img-1",
+        "url": "/assets/work/alzara-curry-poster.webp",
+        "type": "poster",
+        "aspectRatio": "9:16",
+        "fit": "cover",
+        "focalPoint": "center",
+        "alt": "Master Chef presenting Alzara Serbuk Kari Daging with simmering dish",
+        "caption": "Master Chef with Serbuk Kari Daging",
+        "poster": "/assets/work/alzara-curry-poster.webp",
+        "published": true,
+        "approvedForPublic": true,
+        "sortOrder": 1
+      },
+      {
+        "id": "alzara-img-2",
+        "url": "/assets/work/alzara-curry-chef.webp",
+        "type": "image",
+        "aspectRatio": "9:16",
+        "fit": "cover",
+        "focalPoint": "center",
+        "alt": "Chef culinary preparation featuring fresh Alzara spices",
+        "caption": "Chef Endorsement & Fresh Spices",
+        "poster": "/assets/work/alzara-curry-chef.webp",
+        "published": true,
+        "approvedForPublic": true,
+        "sortOrder": 2
+      }
+    ],
+    "challenge": "Turn everyday spice products into memorable, appetising brand content inside Malaysia’s competitive food category.",
+    "approach": "Paired real culinary demonstration and close-up dish visuals with a confident campaign line built for social engagement.",
+    "execution": "Commercial 9:16 video reel; colour grading; natural sound design; and social campaign posters.",
+    "outcome": "Delivered a repeatable creative platform supporting product education and ongoing digital retail promotion.",
+    "tags": [
+      "Culinary Film",
+      "Brand Campaign",
+      "Video Production",
+      "FMCG Spices"
+    ],
+    "hasVideo": true
+  },
+  {
+    "id": "mykaapie-filter-coffee",
+    "categoryId": "brand-campaigns",
+    "categoryLabel": "Brand & Campaigns",
+    "sector": "FMCG · Specialty Beverages",
+    "projectType": "client",
+    "statusLabel": "CLIENT PROJECT",
+    "featured": false,
+    "projectFacts": {
+      "client": "MyKaapie by Enricos",
       "sector": "FMCG · Specialty Beverages",
-      "projectType": "client",
-      "index": "04",
-      "total": "04",
-      "title": "My Kaapie Filter Coffee",
-      "subtitle": "Sensory beverage launch celebrating South Indian filter coffee craft, brass dabara ritual, and modern presentation.",
-      "coverImage": "/assets/work/mykaapie-coffee-poster.webp",
-      "posterUrl": "/assets/work/mykaapie-coffee-poster.webp",
-      "videoUrl": "/assets/work/mykaapie-coffee-reel.mp4",
-      "thumbnails": [
-        "/assets/work/mykaapie-coffee-poster.webp",
-        "/assets/work/mykaapie-pour.webp",
-        "/assets/work/mykaapie-cup.webp"
-      ],
-      "gallery": [
-        {
-          "id": "mykaapie-vid-0",
-          "url": "/assets/work/mykaapie-coffee-reel.mp4",
-          "type": "video",
-          "aspectRatio": "9:16",
-          "fit": "cover",
-          "focalPoint": "center",
-          "caption": "My Kaapie Slow-Pour Sensory Film",
-          "poster": "/assets/work/mykaapie-coffee-poster.webp"
-        },
-        {
-          "id": "mykaapie-img-1",
-          "url": "/assets/work/mykaapie-coffee-poster.webp",
-          "type": "image",
-          "aspectRatio": "9:16",
-          "fit": "cover",
-          "focalPoint": "center",
-          "caption": "Brass Tumbler & Roasted Coffee Craft",
-          "poster": "/assets/work/mykaapie-coffee-poster.webp"
-        },
-        {
-          "id": "mykaapie-img-2",
-          "url": "/assets/work/mykaapie-pour.webp",
-          "type": "image",
-          "aspectRatio": "9:16",
-          "fit": "cover",
-          "focalPoint": "center",
-          "caption": "Rich Micro-Crema Pour Detail",
-          "poster": "/assets/work/mykaapie-pour.webp"
-        },
-        {
-          "id": "mykaapie-img-3",
-          "url": "/assets/work/mykaapie-cup.webp",
-          "type": "image",
-          "aspectRatio": "9:16",
-          "fit": "cover",
-          "focalPoint": "center",
-          "caption": "Authentic South Indian Coffee Launch Visual",
-          "poster": "/assets/work/mykaapie-cup.webp"
-        }
-      ],
-      "challenge": "Introduce traditional filter coffee craft to modern specialty drinkers without losing heritage authenticity.",
-      "approach": "Paired tactile macro cinematography and slow-motion pour sequences with warm acoustic sound design.",
-      "execution": "Vertical sensory film, title motion direction, custom audio mix, and retail launch assets.",
-      "outcome": "Editorial launch film and visual toolkit supporting specialty cafe and retail introduction.",
-      "tags": [
-        "Beverage Launch",
-        "9:16 Commercial Film",
-        "Artisanal Coffee",
-        "Sensory Direction"
-      ],
-      "hasVideo": true
+      "scope": "Sensory Launch Film & Product Visual Toolkit",
+      "status": "Client Project",
+      "region": "Malaysia"
     },
-    {
-      "id": "mallora-wellness-packaging",
-      "categoryId": "websites-commerce",
-      "categoryLabel": "Websites & Digital Commerce",
-      "sector": "Wellness & Consumer Retail",
-      "projectType": "client",
-      "index": "01",
-      "total": "01",
-      "title": "Mallora Wellness E-commerce Launch",
-      "subtitle": "Packaging, e-commerce setup and launch visuals for an emerging wellness brand.",
-      "coverImage": "/assets/who-we-are/create.webp",
-      "posterUrl": "/assets/who-we-are/create.webp",
-      "thumbnails": [
-        "/assets/who-we-are/create.webp",
-        "/assets/industry-retail.webp"
-      ],
-      "gallery": [
-        {
-          "id": "mallora-img-0",
-          "url": "/assets/who-we-are/create.webp",
-          "type": "image",
-          "aspectRatio": "4:5",
-          "fit": "cover",
-          "focalPoint": "center",
-          "caption": "Initial brand direction and digital storefront planning stage",
-          "poster": "/assets/who-we-are/create.webp"
-        },
-        {
-          "id": "mallora-img-1",
-          "url": "/assets/industry-retail.webp",
-          "type": "image",
-          "aspectRatio": "16:9",
-          "fit": "cover",
-          "focalPoint": "center",
-          "caption": "Structured retail presentation and e-commerce launch layout",
-          "poster": "/assets/industry-retail.webp"
-        }
-      ],
-      "challenge": "Create a credible first-stage digital retail presence while establishing a coherent packaging direction for an emerging wellness offer.",
-      "approach": "Connected the initial packaging language with a simple e-commerce structure and consistent visual assets for online discovery.",
-      "execution": "Initial packaging design, e-commerce setup, product presentation, and coordinated launch-ready visual assets.",
-      "outcome": "A unified launch foundation that allows Mallora Wellness to present products consistently across packaging and digital commerce.",
-      "tags": [
-        "Mallora Wellness",
-        "Wellness Packaging",
-        "Brand Identity",
-        "E-commerce Setup",
-        "Visual Launch"
-      ],
-      "hasVideo": false
-    },
-    {
-      "id": "rasa-dunia-packaging",
-      "categoryId": "packaging-experience",
-      "categoryLabel": "Packaging & Product Experience",
-      "sector": "FMCG · Specialty Pantry & Dried Foods",
-      "projectType": "client",
-      "index": "01",
-      "total": "01",
-      "title": "Rasa Dunia Packaging Collection",
-      "subtitle": "Premium packaging direction for nuts, dates and Grade A ikan bilis.",
-      "coverImage": "/assets/industry-fmcg.webp",
-      "posterUrl": "/assets/industry-fmcg.webp",
-      "thumbnails": [
-        "/assets/industry-fmcg.webp",
-        "/assets/who-we-are/create.webp"
-      ],
-      "gallery": [
-        {
-          "id": "rasadunia-img-0",
-          "url": "/assets/industry-fmcg.webp",
-          "type": "image",
-          "aspectRatio": "4:3",
-          "fit": "cover",
-          "focalPoint": "center",
-          "caption": "Specialty jar and matte pouch packaging direction concept",
-          "poster": "/assets/industry-fmcg.webp"
-        },
-        {
-          "id": "rasadunia-img-1",
-          "url": "/assets/who-we-are/create.webp",
-          "type": "image",
-          "aspectRatio": "4:5",
-          "fit": "cover",
-          "focalPoint": "center",
-          "caption": "Product presentation and label hierarchy study",
-          "poster": "/assets/who-we-are/create.webp"
-        }
-      ],
-      "challenge": "Present diverse specialty pantry offerings—including Uzbekistan premium nuts, dates and Grade A ikan bilis—with a cohesive, gift-ready visual language.",
-      "approach": "Developed clean packaging concepts and structured visual hierarchy highlighting product origin, grade clarity and shelf legibility without clutter.",
-      "execution": "Concept pouch and jar visual direction, label hierarchy layouts and retail product presentation studies tailored to each ingredient line.",
-      "outcome": "Unified packaging concept direction preparing Rasa Dunia for consistent brand presentation across consumer and gifting formats.",
-      "tags": [
-        "Rasa Dunia",
-        "Food Packaging",
-        "Product Presentation",
-        "Visual Direction"
-      ],
-      "hasVideo": false
-    },
-    {
-      "id": "kantha-inflow-corporate-presence",
-      "categoryId": "company-assets",
-      "categoryLabel": "Company Assets & Digital Presence",
-      "sector": "Environmental Engineering · Sewerage & STP Services",
-      "projectType": "client",
-      "index": "01",
-      "total": "02",
-      "title": "Kantha Inflow Services",
-      "subtitle": "A company profile and Google Business presence built for clarity and credibility.",
-      "coverImage": "/assets/work/kantha-corporate-profile-cover.webp",
-      "posterUrl": "/assets/work/kantha-corporate-profile-cover.webp",
-      "coverFit": "cover",
-      "coverFocalPoint": "center",
-      "thumbnails": [
-        "/assets/work/kantha-corporate-profile-cover.webp",
-        "/assets/work/kantha-brand-philosophy-trust.webp",
-        "/assets/work/kantha-google-business-presence.webp"
-      ],
-      "gallery": [
-        {
-          "id": "kantha-profile-cover",
-          "url": "/assets/work/kantha-corporate-profile-cover.webp",
-          "type": "image",
-          "aspectRatio": "16:9",
-          "fit": "contain",
-          "focalPoint": "center",
-          "caption": "Corporate profile cover, vision and mission presentation",
-          "poster": "/assets/work/kantha-corporate-profile-cover.webp"
-        },
-        {
-          "id": "kantha-philosophy-trust",
-          "url": "/assets/work/kantha-brand-philosophy-trust.webp",
-          "type": "image",
-          "aspectRatio": "16:9",
-          "fit": "contain",
-          "focalPoint": "center",
-          "caption": "Brand philosophy and industry trust presentation",
-          "poster": "/assets/work/kantha-brand-philosophy-trust.webp"
-        },
-        {
-          "id": "kantha-google-presence",
-          "url": "/assets/work/kantha-google-business-presence.webp",
-          "type": "image",
-          "aspectRatio": "3:2",
-          "fit": "contain",
-          "focalPoint": "center",
-          "caption": "Google Business presence presentation",
-          "poster": "/assets/work/kantha-google-business-presence.webp"
-        }
-      ],
-      "challenge": "Kantha Inflow Services required a clearer and more professional way to present its sewerage, grease-trap and STP maintenance capabilities to commercial and industrial decision-makers.",
-      "approach": "SGS AI Marketing developed a coordinated company-profile and digital-presence system that communicates the company’s expertise, service philosophy and operational value across client presentations and online discovery.",
-      "execution": "Company-profile structure and content direction; corporate editorial layout; service, capability and trust messaging; Google Business Profile presentation; and consistent physical and digital assets.",
-      "outcome": "The completed assets give Kantha a more unified and credible presence for procurement discussions, customer presentations and local online discovery, making its specialist capabilities easier to understand.",
-      "tags": [
-        "Corporate Profile",
-        "Content Structuring",
-        "Corporate Design",
-        "Google Business Presence",
-        "Digital Brand Assets"
-      ],
-      "hasVideo": false
-    },
-    {
-      "id": "kld-corporate-identity",
-      "categoryId": "company-assets",
-      "categoryLabel": "Company Assets & Digital Presence",
+    "deliverables": [
+      "Sensory 9:16 beverage launch video",
+      "Hero coffee & brass dabara product photography",
+      "Title motion direction & acoustic sound design",
+      "Social & cafe launch visuals"
+    ],
+    "index": "05",
+    "total": "05",
+    "title": "MyKaapie by Enricos",
+    "subtitle": "Launch content bringing South Indian filter-coffee craft and the brass dabara ritual to modern consumers.",
+    "coverImage": "/assets/work/mykaapie-coffee-poster.webp",
+    "posterUrl": "/assets/work/mykaapie-coffee-poster.webp",
+    "videoUrl": "/assets/work/mykaapie-coffee-reel.mp4",
+    "thumbnails": [
+      "/assets/work/mykaapie-coffee-poster.webp",
+      "/assets/work/mykaapie-pour.webp",
+      "/assets/work/mykaapie-cup.webp"
+    ],
+    "gallery": [
+      {
+        "id": "mykaapie-vid-0",
+        "url": "/assets/work/mykaapie-coffee-reel.mp4",
+        "type": "video",
+        "aspectRatio": "9:16",
+        "fit": "cover",
+        "focalPoint": "center",
+        "alt": "MyKaapie by Enricos slow-pour sensory launch video reel",
+        "caption": "MyKaapie Slow-Pour Sensory Film",
+        "poster": "/assets/work/mykaapie-coffee-poster.webp",
+        "published": true,
+        "approvedForPublic": true,
+        "sortOrder": 0
+      },
+      {
+        "id": "mykaapie-img-1",
+        "url": "/assets/work/mykaapie-coffee-poster.webp",
+        "type": "poster",
+        "aspectRatio": "9:16",
+        "fit": "cover",
+        "focalPoint": "center",
+        "alt": "Steaming brass tumbler and roasted coffee beans for MyKaapie",
+        "caption": "Brass Tumbler & Roasted Coffee Craft",
+        "poster": "/assets/work/mykaapie-coffee-poster.webp",
+        "published": true,
+        "approvedForPublic": true,
+        "sortOrder": 1
+      },
+      {
+        "id": "mykaapie-img-2",
+        "url": "/assets/work/mykaapie-pour.webp",
+        "type": "image",
+        "aspectRatio": "9:16",
+        "fit": "cover",
+        "focalPoint": "center",
+        "alt": "Micro-crema pour detail of MyKaapie filter coffee",
+        "caption": "Rich Micro-Crema Pour Detail",
+        "poster": "/assets/work/mykaapie-pour.webp",
+        "published": true,
+        "approvedForPublic": true,
+        "sortOrder": 2
+      },
+      {
+        "id": "mykaapie-img-3",
+        "url": "/assets/work/mykaapie-cup.webp",
+        "type": "image",
+        "aspectRatio": "9:16",
+        "fit": "cover",
+        "focalPoint": "center",
+        "alt": "MyKaapie packaged South Indian coffee cup launch visual",
+        "caption": "Authentic South Indian Coffee Launch Visual",
+        "poster": "/assets/work/mykaapie-cup.webp",
+        "published": true,
+        "approvedForPublic": true,
+        "sortOrder": 3
+      }
+    ],
+    "challenge": "Introduce traditional filter coffee craft in a way that feels authentic, accessible and distinctive to modern packaged-beverage buyers.",
+    "approach": "Built the visual story around preparation, aroma, cultural familiarity and the tactile brass dabara serving ritual.",
+    "execution": "Sensory vertical launch reel; product key visuals; custom sound mix; and launch campaign artwork.",
+    "outcome": "Created a cohesive content direction connecting heritage coffee craft with contemporary packaged beverage retail.",
+    "tags": [
+      "Beverage Launch",
+      "Sensory Film",
+      "Product Storytelling",
+      "FMCG"
+    ],
+    "hasVideo": true
+  },
+  {
+    "id": "kld-corporate-identity",
+    "categoryId": "company-assets",
+    "categoryLabel": "Company Assets & Digital Presence",
+    "sector": "Construction & Sewerage Services",
+    "projectType": "client",
+    "statusLabel": "CLIENT PROJECT",
+    "featured": false,
+    "projectFacts": {
+      "client": "KLD Construction & Sewerage",
       "sector": "Construction & Sewerage Services",
-      "projectType": "client",
-      "index": "02",
-      "total": "02",
-      "title": "KLD Corporate Identity",
-      "subtitle": "Company profile, business cards and essential presentation assets.",
-      "coverImage": "/assets/work/kld-corporate-identity.webp",
-      "posterUrl": "/assets/work/kld-corporate-identity.webp",
-      "coverFit": "cover",
-      "coverFocalPoint": "center",
-      "thumbnails": [
-        "/assets/work/kld-corporate-identity.webp"
-      ],
-      "gallery": [
-        {
-          "id": "kld-corporate-system",
-          "url": "/assets/work/kld-corporate-identity.webp",
-          "type": "image",
-          "aspectRatio": "16:9",
-          "fit": "contain",
-          "focalPoint": "center",
-          "caption": "Corporate profile and identity system presentation",
-          "poster": "/assets/work/kld-corporate-identity.webp"
-        }
-      ],
-      "challenge": "Bring KLD’s construction and sewerage capabilities into a clearer, more consistent format for business introductions and client discussions.",
-      "approach": "Structured the company story and key service information into a professional identity system suited to day-to-day commercial use.",
-      "execution": "Company profile, business-card design and coordinated corporate assets for client-facing communication.",
-      "outcome": "A consistent set of practical materials that helps KLD present its services with greater clarity and professionalism.",
-      "tags": [
-        "Company Profile",
-        "Business Cards",
-        "Corporate Identity",
-        "Client Presentation Assets"
-      ],
-      "hasVideo": false
+      "scope": "Company Profile, Business Cards & Corporate Identity",
+      "status": "Client Project",
+      "region": "Malaysia"
     },
-    {
-      "id": "work-completion-inspection-system",
-      "categoryId": "ai-systems",
-      "categoryLabel": "AI Systems & Business Automation",
-      "sector": "Sewerage & Environmental Engineering",
-      "projectType": "client",
-      "statusLabel": "Deployed Custom System",
-      "index": "01",
-      "total": "04",
-      "title": "Work Completion & Inspection System",
-      "subtitle": "Photo-verified reporting, supervisor approval and digital inspection records for field teams.",
-      "coverImage": "/assets/industry-industrial.webp",
-      "posterUrl": "/assets/industry-industrial.webp",
-      "thumbnails": [
-        "/assets/industry-industrial.webp",
-        "/assets/who-we-are/engineer.webp"
-      ],
-      "gallery": [
-        {
-          "id": "bss-work-0",
-          "url": "/assets/industry-industrial.webp",
-          "type": "image",
-          "aspectRatio": "16:9",
-          "fit": "cover",
-          "focalPoint": "center",
-          "caption": "Field Operations & Sewerage Infrastructure Context",
-          "poster": "/assets/industry-industrial.webp"
-        },
-        {
-          "id": "bss-work-1",
-          "url": "/assets/who-we-are/engineer.webp",
-          "type": "image",
-          "aspectRatio": "4:5",
-          "fit": "cover",
-          "focalPoint": "center",
-          "caption": "Structured Supervisor Review & Completion Sign-Off Architecture",
-          "poster": "/assets/who-we-are/engineer.webp"
-        }
-      ],
-      "challenge": "Field teams and supervisors needed a consistent, verifiable digital workflow to document sewerage maintenance, capture completion photos on site and issue clear client records.",
-      "approach": "SGS AI Marketing designed a structured job completion and inspection workflow under NIRAE AI focused on fast mobile photo capture, clear status traceability and human supervisor sign-off.",
-      "execution": "Role-based technician submission portal, time-stamped job photo logs, structured inspection checklists, supervisor review queue and exportable work completion records.",
-      "outcome": "Deployed custom field reporting system giving Berjaya Sewerage Services Sdn. Bhd. supervisors and operations staff a central, audit-ready record of completed work without paper chasing.",
-      "tags": [
-        "Deployed Custom System",
-        "Field Reporting",
-        "Photo Verification",
-        "NIRAE AI",
-        "Sewerage Operations"
-      ],
-      "hasVideo": false
+    "deliverables": [
+      "Company profile structure & layout",
+      "Executive business card system",
+      "Coordinated corporate identity assets",
+      "Client introduction & site presentation materials"
+    ],
+    "index": "03",
+    "total": "03",
+    "title": "KLD Corporate Identity",
+    "subtitle": "Company profile, business cards and essential presentation assets built for industrial introductions.",
+    "coverImage": "/assets/work/kld-corporate-identity.webp",
+    "posterUrl": "/assets/work/kld-corporate-identity.webp",
+    "coverFit": "cover",
+    "coverFocalPoint": "center",
+    "thumbnails": [
+      "/assets/work/kld-corporate-identity.webp"
+    ],
+    "gallery": [
+      {
+        "id": "kld-corporate-system",
+        "url": "/assets/work/kld-corporate-identity.webp",
+        "type": "document spread",
+        "aspectRatio": "16:9",
+        "fit": "contain",
+        "focalPoint": "center",
+        "alt": "KLD Construction and Sewerage corporate profile and identity presentation",
+        "caption": "Corporate profile and identity system presentation",
+        "poster": "/assets/work/kld-corporate-identity.webp",
+        "published": true,
+        "approvedForPublic": true,
+        "sortOrder": 0
+      }
+    ],
+    "challenge": "Bring KLD’s construction and sewerage capabilities into a clearer, more consistent format for business introductions, site discussions and formal communication.",
+    "approach": "Structured the company story and service capabilities into a practical corporate identity system suited to daily commercial use.",
+    "execution": "Company profile design; business-card layout; and coordinated client-facing corporate materials.",
+    "outcome": "A consistent set of practical presentation materials helping KLD communicate its services with greater clarity and professionalism.",
+    "tags": [
+      "Company Profile",
+      "Business Cards",
+      "Corporate Identity",
+      "Industrial B2B"
+    ],
+    "hasVideo": false
+  },
+  {
+    "id": "mallora-wellness-packaging",
+    "categoryId": "websites-commerce",
+    "categoryLabel": "Websites & Digital Commerce",
+    "sector": "Wellness & Consumer Retail",
+    "projectType": "client",
+    "statusLabel": "CLIENT PROJECT",
+    "featured": false,
+    "projectFacts": {
+      "client": "Mallora Wellness",
+      "sector": "Wellness & Consumer Retail",
+      "scope": "E-commerce Storefront Setup & Launch Visuals",
+      "status": "Client Project",
+      "region": "Malaysia"
     },
-    {
-      "id": "business-document-operations-system",
-      "categoryId": "ai-systems",
-      "categoryLabel": "AI Systems & Business Automation",
-      "sector": "Custom Business System",
-      "projectType": "capability",
-      "statusLabel": "Custom-Built",
-      "index": "02",
-      "total": "04",
-      "title": "Business Documents & Operations System",
-      "subtitle": "Quotations, job records, purchase orders, vendor tracking and approvals in one structured system.",
-      "coverImage": "/assets/who-we-are/engineer.webp",
-      "posterUrl": "/assets/who-we-are/engineer.webp",
-      "thumbnails": [
-        "/assets/who-we-are/engineer.webp",
-        "/assets/industry-sme.webp"
-      ],
-      "gallery": [
-        {
-          "id": "doc-ops-0",
-          "url": "/assets/who-we-are/engineer.webp",
-          "type": "image",
-          "aspectRatio": "4:5",
-          "fit": "cover",
-          "focalPoint": "center",
-          "caption": "Structured Quotation, PO & Approval Architecture",
-          "poster": "/assets/who-we-are/engineer.webp"
-        },
-        {
-          "id": "doc-ops-1",
-          "url": "/assets/industry-sme.webp",
-          "type": "image",
-          "aspectRatio": "16:9",
-          "fit": "cover",
-          "focalPoint": "center",
-          "caption": "Operational & Commercial Control for Growing Teams",
-          "poster": "/assets/industry-sme.webp"
-        }
-      ],
-      "challenge": "Growing service and trading businesses often juggle scattered spreadsheets, manual quotation templates and unlinked purchase approvals across teams.",
-      "approach": "Built a modular document and operations architecture connecting commercial quotations, job references, purchasing requests and team sign-offs under one consistent interface.",
-      "execution": "Standardised quotation and PO generation, linked job-number tracking, role-based approval routing and searchable document history tailored to Malaysian SME workflows.",
-      "outcome": "Custom-built document operations system reducing manual re-keying and giving business owners clear control over commercial commitments.",
-      "tags": [
-        "Custom-Built",
-        "Quotations & POs",
-        "Operations Workflow",
-        "Document Control",
-        "NIRAE AI"
-      ],
-      "hasVideo": false
+    "deliverables": [
+      "Digital storefront structure & product pages",
+      "Initial packaging visual direction",
+      "Coordinated product & lifestyle launch graphics",
+      "Online merchandising presentation"
+    ],
+    "index": "01",
+    "total": "01",
+    "title": "Mallora Wellness E-commerce Launch",
+    "subtitle": "Packaging direction, e-commerce storefront setup and launch visuals for an emerging wellness brand.",
+    "coverImage": "https://bhnrghkqxhqpvahuidfd.supabase.co/storage/v1/object/public/cms-media/images/1795967714545-img-mallora-wellness-launch.webp",
+    "posterUrl": "https://bhnrghkqxhqpvahuidfd.supabase.co/storage/v1/object/public/cms-media/images/1795967714545-img-mallora-wellness-launch.webp",
+    "coverFit": "contain",
+    "coverFocalPoint": "center",
+    "thumbnails": [
+      "https://bhnrghkqxhqpvahuidfd.supabase.co/storage/v1/object/public/cms-media/images/1795967714545-img-mallora-wellness-launch.webp"
+    ],
+    "gallery": [
+      {
+        "id": "mallora-img-0",
+        "url": "https://bhnrghkqxhqpvahuidfd.supabase.co/storage/v1/object/public/cms-media/images/1795967714545-img-mallora-wellness-launch.webp",
+        "type": "website screenshot",
+        "aspectRatio": "4:3",
+        "fit": "contain",
+        "focalPoint": "center",
+        "alt": "Mallora Wellness e-commerce setup and coordinated launch visuals",
+        "caption": "E-commerce storefront and packaging visual launch presentation",
+        "poster": "https://bhnrghkqxhqpvahuidfd.supabase.co/storage/v1/object/public/cms-media/images/1795967714545-img-mallora-wellness-launch.webp",
+        "published": true,
+        "approvedForPublic": true,
+        "sortOrder": 0
+      }
+    ],
+    "challenge": "Build consumer trust across physical packaging and online shopping touchpoints while establishing Mallora Wellness’s commercial foundation.",
+    "approach": "Developed a calm, consistent visual direction connecting the initial packaging aesthetic with clear e-commerce product presentation.",
+    "execution": "Packaging design direction; supporting product visuals; and structured digital storefront setup.",
+    "outcome": "A unified launch foundation that presents products consistently across packaging and digital selling channels.",
+    "tags": [
+      "E-commerce Setup",
+      "Wellness Brand",
+      "Launch Visuals",
+      "Digital Commerce"
+    ],
+    "hasVideo": false
+  },
+  {
+    "id": "project-1795967787917",
+    "categoryId": "ai-systems",
+    "categoryLabel": "AI Systems & Business Automation",
+    "sector": "SME Operations · Finance Administration",
+    "projectType": "capability",
+    "statusLabel": "CUSTOM SYSTEM",
+    "featured": false,
+    "projectFacts": {
+      "sector": "SME Operations & Finance Administration",
+      "scope": "Custom Invoicing, Quotation & Voucher Web Portal",
+      "status": "Custom System · NIRAE AI",
+      "region": "Malaysia"
     },
-    {
-      "id": "budget-planning-tools",
-      "categoryId": "ai-systems",
-      "categoryLabel": "AI Systems & Business Automation",
-      "sector": "Custom Small-Business Tools",
-      "projectType": "capability",
-      "statusLabel": "Custom-Built",
-      "index": "03",
-      "total": "04",
-      "title": "Budget & Planning Tools",
-      "subtitle": "Practical job costing, operating budget allocation and cashflow planning utilities tailored for small-business visibility.",
-      "coverImage": "/assets/industry-sme.webp",
-      "posterUrl": "/assets/industry-sme.webp",
-      "thumbnails": [
-        "/assets/industry-sme.webp",
-        "/assets/who-we-are/connect.webp"
-      ],
-      "gallery": [
-        {
-          "id": "budget-tools-0",
-          "url": "/assets/industry-sme.webp",
-          "type": "image",
-          "aspectRatio": "16:9",
-          "fit": "cover",
-          "focalPoint": "center",
-          "caption": "Small-Business Cost Allocation & Cashflow Clarity",
-          "poster": "/assets/industry-sme.webp"
-        },
-        {
-          "id": "budget-tools-1",
-          "url": "/assets/who-we-are/connect.webp",
-          "type": "image",
-          "aspectRatio": "4:5",
-          "fit": "cover",
-          "focalPoint": "center",
-          "caption": "Executive & Owner Planning Reviews",
-          "poster": "/assets/who-we-are/connect.webp"
-        }
-      ],
-      "challenge": "Small-business founders frequently lack a straightforward, day-to-day view of project budgets, recurring overhead commitments and supplier cost variances.",
-      "approach": "Developed focused budget planning tools prioritising simple cost entry, project-level allocation and clear variance visibility without heavy ERP overhead.",
-      "execution": "Structured budget allocation sheets, category spend trackers, job margin summaries and clean exportable owner views designed for regular operational reviews.",
-      "outcome": "Custom-built small-business planning tools helping owners track planned versus actual project spending with clarity.",
-      "tags": [
-        "Custom-Built",
-        "Budget Planning",
-        "Small Business Tools",
-        "Cost Visibility",
-        "NIRAE AI"
-      ],
-      "hasVideo": false
+    "deliverables": [
+      "Unified portal for invoices & quotations",
+      "Payment voucher & cash voucher generation",
+      "Reusable client & business detail profiles",
+      "Standardised print-ready document outputs"
+    ],
+    "index": "02",
+    "total": "04",
+    "title": "Business Document & Voucher Portal",
+    "subtitle": "One structured portal for invoices, quotations, payment vouchers and cash vouchers.",
+    "coverImage": "https://bhnrghkqxhqpvahuidfd.supabase.co/storage/v1/object/public/cms-media/images/1795967792925-img-business-documents-portal.webp",
+    "posterUrl": "https://bhnrghkqxhqpvahuidfd.supabase.co/storage/v1/object/public/cms-media/images/1795967792925-img-business-documents-portal.webp",
+    "coverFit": "contain",
+    "coverFocalPoint": "center",
+    "thumbnails": [
+      "https://bhnrghkqxhqpvahuidfd.supabase.co/storage/v1/object/public/cms-media/images/1795967792925-img-business-documents-portal.webp"
+    ],
+    "gallery": [
+      {
+        "id": "media-0",
+        "url": "https://bhnrghkqxhqpvahuidfd.supabase.co/storage/v1/object/public/cms-media/images/1795967792925-img-business-documents-portal.webp",
+        "type": "application screenshot",
+        "aspectRatio": "4:3",
+        "fit": "contain",
+        "focalPoint": "center",
+        "alt": "Redacted interface overview of the Business Document and Voucher Portal",
+        "caption": "Unified document portal supporting invoices, quotations and vouchers",
+        "poster": "https://bhnrghkqxhqpvahuidfd.supabase.co/storage/v1/object/public/cms-media/images/1795967792925-img-business-documents-portal.webp",
+        "published": true,
+        "approvedForPublic": true,
+        "sortOrder": 0
+      }
+    ],
+    "challenge": "Reduce repetitive document preparation and prevent formatting inconsistencies across everyday invoices, quotations and vouchers.",
+    "approach": "Consolidated all four commercial document types into one focused interface with reusable business profiles, structured forms and consistent formatting.",
+    "execution": "Custom web application generating invoices, quotations, payment vouchers and cash vouchers from a shared operational workflow.",
+    "outcome": "Simplified recurring document preparation and improved administrative consistency for small-business finance workflows.",
+    "tags": [
+      "Custom System",
+      "Invoicing & Quotations",
+      "Voucher Control",
+      "NIRAE AI"
+    ],
+    "hasVideo": false
+  },
+  {
+    "id": "business-document-operations-system",
+    "categoryId": "ai-systems",
+    "categoryLabel": "AI Systems & Business Automation",
+    "sector": "Operations & Commercial Control",
+    "projectType": "capability",
+    "statusLabel": "CUSTOM SYSTEM",
+    "featured": false,
+    "projectFacts": {
+      "sector": "SME Commercial & Purchasing Operations",
+      "scope": "Quotations, Job Tracking & PO Approval Architecture",
+      "status": "Custom System · NIRAE AI",
+      "region": "Malaysia"
     },
-    {
-      "id": "smart-contact-capture-directory",
-      "categoryId": "ai-systems",
-      "categoryLabel": "AI Systems & Business Automation",
-      "sector": "Custom Business System",
-      "projectType": "capability",
-      "statusLabel": "Custom-Built",
-      "index": "04",
-      "total": "04",
-      "title": "Smart Contact Capture & WhatsApp Directory",
-      "subtitle": "Captures business-card contacts and enables one-tap WhatsApp follow-up.",
-      "coverImage": "/assets/who-we-are/connect.webp",
-      "posterUrl": "/assets/who-we-are/connect.webp",
-      "thumbnails": [
-        "/assets/who-we-are/connect.webp",
-        "/assets/who-we-are/engineer.webp"
-      ],
-      "gallery": [
-        {
-          "id": "contact-dir-0",
-          "url": "/assets/who-we-are/connect.webp",
-          "type": "image",
-          "aspectRatio": "4:5",
-          "fit": "cover",
-          "focalPoint": "center",
-          "caption": "Organised B2B Partner & Client Directory Intake",
-          "poster": "/assets/who-we-are/connect.webp"
-        },
-        {
-          "id": "contact-dir-1",
-          "url": "/assets/who-we-are/engineer.webp",
-          "type": "image",
-          "aspectRatio": "4:5",
-          "fit": "cover",
-          "focalPoint": "center",
-          "caption": "Validated Contact Fields & Direct WhatsApp Follow-Up",
-          "poster": "/assets/who-we-are/engineer.webp"
-        }
-      ],
-      "challenge": "Sales teams and business owners routinely collect physical business cards and ad-hoc enquiries that stay scattered across personal phones without consistent categorisation.",
-      "approach": "Designed under NIRAE AI as a focused contact capture and directory system that validates company names, roles, categories and Malaysian or regional phone formats in one structured database.",
-      "execution": "Structured contact intake views, duplicate prevention checks, searchable supplier and client categories, and direct WhatsApp follow-up links for everyday team use.",
-      "outcome": "Custom-built contact directory workflow that keeps partner and prospect records organised, searchable and ready for timely team follow-up.",
-      "tags": [
-        "Custom-Built",
-        "Contact Directory",
-        "WhatsApp Workflow",
-        "Operations Tools",
-        "NIRAE AI"
-      ],
-      "hasVideo": false
-    }
-  ];
+    "deliverables": [
+      "Standardised quotation & PO generation",
+      "Linked job-number operational tracking",
+      "Role-based purchasing approval routing",
+      "Searchable document & vendor history"
+    ],
+    "index": "03",
+    "total": "04",
+    "title": "Business Documents & Operations System",
+    "subtitle": "Quotations, job records, purchase orders, vendor tracking and approvals in one structured system.",
+    "coverImage": "/assets/who-we-are/engineer.webp",
+    "posterUrl": "/assets/who-we-are/engineer.webp",
+    "thumbnails": [
+      "/assets/who-we-are/engineer.webp",
+      "/assets/industry-sme.webp"
+    ],
+    "gallery": [
+      {
+        "id": "doc-ops-0",
+        "url": "/assets/who-we-are/engineer.webp",
+        "type": "image",
+        "aspectRatio": "4:5",
+        "fit": "cover",
+        "focalPoint": "center",
+        "alt": "NIRAE AI operational control architecture for business documents and approvals",
+        "caption": "Structured quotation, PO and approval architecture",
+        "poster": "/assets/who-we-are/engineer.webp",
+        "published": true,
+        "approvedForPublic": true,
+        "sortOrder": 0
+      },
+      {
+        "id": "doc-ops-1",
+        "url": "/assets/industry-sme.webp",
+        "type": "image",
+        "aspectRatio": "16:9",
+        "fit": "cover",
+        "focalPoint": "center",
+        "alt": "Commercial management team reviewing integrated operations workflows",
+        "caption": "Operational & commercial control for growing teams",
+        "poster": "/assets/industry-sme.webp",
+        "published": true,
+        "approvedForPublic": true,
+        "sortOrder": 1
+      }
+    ],
+    "challenge": "Growing service and trading businesses often juggle scattered spreadsheets, manual quotation templates and unlinked purchase approvals across teams.",
+    "approach": "Built a modular document and operations architecture connecting commercial quotations, job references, purchasing requests and team sign-offs under one consistent workflow.",
+    "execution": "Standardised quotation and PO generation; linked job-number tracking; role-based approval routing; and searchable document history.",
+    "outcome": "Custom document operations system reducing manual re-keying and giving business owners clearer visibility over commercial commitments.",
+    "tags": [
+      "Custom System",
+      "Quotations & POs",
+      "Approval Workflow",
+      "NIRAE AI"
+    ],
+    "hasVideo": false
+  },
+  {
+    "id": "smart-contact-capture-directory",
+    "categoryId": "ai-systems",
+    "categoryLabel": "AI Systems & Business Automation",
+    "sector": "Sales & Partner Operations",
+    "projectType": "capability",
+    "statusLabel": "CUSTOM SYSTEM",
+    "featured": false,
+    "projectFacts": {
+      "sector": "B2B Sales & Partner Administration",
+      "scope": "Contact Intake Validation & WhatsApp Directory",
+      "status": "Custom System · NIRAE AI",
+      "region": "Malaysia & Singapore"
+    },
+    "deliverables": [
+      "Structured contact & business-card intake",
+      "Duplicate prevention & regional phone validation",
+      "Searchable supplier & client categories",
+      "One-tap WhatsApp follow-up routing"
+    ],
+    "index": "04",
+    "total": "04",
+    "title": "Smart Contact Capture & WhatsApp Directory",
+    "subtitle": "Captures business-card contacts cleanly and enables one-tap WhatsApp follow-up across teams.",
+    "coverImage": "/assets/who-we-are/connect.webp",
+    "posterUrl": "/assets/who-we-are/connect.webp",
+    "thumbnails": [
+      "/assets/who-we-are/connect.webp",
+      "/assets/who-we-are/engineer.webp"
+    ],
+    "gallery": [
+      {
+        "id": "contact-dir-0",
+        "url": "/assets/who-we-are/connect.webp",
+        "type": "image",
+        "aspectRatio": "4:5",
+        "fit": "cover",
+        "focalPoint": "center",
+        "alt": "B2B partner and client contact directory workflow",
+        "caption": "Organised B2B partner & client directory intake",
+        "poster": "/assets/who-we-are/connect.webp",
+        "published": true,
+        "approvedForPublic": true,
+        "sortOrder": 0
+      },
+      {
+        "id": "contact-dir-1",
+        "url": "/assets/who-we-are/engineer.webp",
+        "type": "image",
+        "aspectRatio": "4:5",
+        "fit": "cover",
+        "focalPoint": "center",
+        "alt": "Validated regional phone fields and direct WhatsApp handoff",
+        "caption": "Validated contact fields & direct WhatsApp follow-up",
+        "poster": "/assets/who-we-are/engineer.webp",
+        "published": true,
+        "approvedForPublic": true,
+        "sortOrder": 1
+      }
+    ],
+    "challenge": "Sales teams and business owners routinely collect physical business cards and ad-hoc enquiries that remain scattered across personal phones without consistent categorisation.",
+    "approach": "Designed under NIRAE AI as a focused contact capture and directory system validating company names, roles, categories and Malaysian or regional phone formats in one shared database.",
+    "execution": "Structured contact intake views; duplicate prevention checks; searchable supplier and client categories; and direct WhatsApp follow-up links.",
+    "outcome": "Custom contact directory workflow keeping partner and prospect records organised, searchable and ready for timely follow-up.",
+    "tags": [
+      "Custom System",
+      "Contact Directory",
+      "WhatsApp Workflow",
+      "NIRAE AI"
+    ],
+    "hasVideo": false
+  }
+];
 
 export const CONTACT_CONTENT: ContactContent = {
   "num": "06",

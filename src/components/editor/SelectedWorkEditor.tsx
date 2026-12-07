@@ -10,17 +10,31 @@ import {
   Copy,
   ArrowUp,
   ArrowDown,
-  Eye,
   Video,
   Image as ImageIcon,
-  Tag,
   CheckCircle,
   FileText,
-  Sparkles,
-  Layers,
   ArrowLeft,
+  AlertTriangle,
+  ShieldCheck,
 } from 'lucide-react';
-import { CASE_STUDIES, CaseStudy, GalleryMediaItem, WorkCategory } from '../../data/siteContent.ts';
+import {
+  CASE_STUDIES,
+  CaseStudy,
+  GalleryMediaItem,
+  GalleryMediaKind,
+  ProjectFacts,
+} from '../../data/siteContent.ts';
+import {
+  CONTROLLED_PROJECT_STATUSES,
+  GALLERY_MEDIA_KIND_OPTIONS,
+  getResolvedCardCoverUrl,
+  getSortedGalleryItems,
+  isGalleryItemPublic,
+  isVideoMediaItem,
+  resolvePublicStatusLabel,
+} from '../../utils/portfolioMedia.ts';
+import { isImageAssetUrl } from '../../utils/responsiveMedia.ts';
 
 type ProjectSubTab = 'media' | 'story' | 'dossier';
 
@@ -37,8 +51,9 @@ export const SelectedWorkEditor: React.FC = () => {
     saveProjectVideoBlob,
   } = useSiteContent();
 
+  const domainCategories = siteData.workCategories.filter((c) => c.id !== 'featured-work');
   const [activeCatId, setActiveCatId] = useState<string>(
-    siteData.workCategories[0]?.id || 'brand-campaigns'
+    domainCategories[0]?.id || 'brand-campaigns'
   );
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
   const [projectSubTab, setProjectSubTab] = useState<ProjectSubTab>('media');
@@ -50,7 +65,9 @@ export const SelectedWorkEditor: React.FC = () => {
 
   // Gallery Helpers for active project
   const getProjectGallery = (project: CaseStudy): GalleryMediaItem[] => {
-    if (project.gallery && project.gallery.length > 0) return project.gallery;
+    if (project.gallery && project.gallery.length > 0) {
+      return getSortedGalleryItems(project.gallery);
+    }
     return project.thumbnails.map((url, i) => ({
       id: `media-${i}`,
       url,
@@ -59,28 +76,41 @@ export const SelectedWorkEditor: React.FC = () => {
       fit: 'cover',
       focalPoint: 'center',
       caption: `Gallery Asset 0${i + 1}`,
+      published: true,
+      approvedForPublic: true,
+      sortOrder: i,
     }));
   };
 
   const updateGallery = (project: CaseStudy, newGallery: GalleryMediaItem[]) => {
+    const normalized = newGallery.map((item, idx) => ({
+      ...item,
+      sortOrder: idx,
+    }));
     updateSingleCaseStudy(project.id, {
-      gallery: newGallery,
-      thumbnails: newGallery.map((g) => (g.type === 'video' ? (g.poster || g.url) : g.url)),
+      gallery: normalized,
+      thumbnails: normalized
+        .map((g) => (isVideoMediaItem(g) ? g.poster || g.url : g.url))
+        .filter(Boolean),
     });
   };
 
   const addGalleryItem = (project: CaseStudy) => {
     const current = getProjectGallery(project);
-    const defaultVisual = project.coverImage || '/assets/work/nelson-diamond.webp';
+    const defaultVisual = getResolvedCardCoverUrl(project) || '/assets/work/nelson-diamond.webp';
     const newItem: GalleryMediaItem = {
       id: `media-${Date.now()}`,
       url: defaultVisual,
       type: 'image',
-      aspectRatio: '9:16',
+      aspectRatio: '4:3',
       fit: 'cover',
       focalPoint: 'center',
-      caption: `New 9:16 Asset 0${current.length + 1}`,
+      alt: `${project.title} — Media 0${current.length + 1}`,
+      caption: `Gallery Asset 0${current.length + 1}`,
       poster: defaultVisual,
+      published: true,
+      approvedForPublic: true,
+      sortOrder: current.length,
     };
     updateGallery(project, [...current, newItem]);
     setEditorNotice(null);
@@ -110,61 +140,92 @@ export const SelectedWorkEditor: React.FC = () => {
     updateGallery(project, cloned);
   };
 
+  const handleSetAsCover = (project: CaseStudy, item: GalleryMediaItem) => {
+    if (isVideoMediaItem(item)) {
+      const candidatePoster =
+        (item.poster && isImageAssetUrl(item.poster) ? item.poster : undefined) ||
+        (item.thumbnail && isImageAssetUrl(item.thumbnail) ? item.thumbnail : undefined);
+      if (!candidatePoster) {
+        setEditorNotice('Add a poster image to this video asset before setting it as the project cover.');
+        return;
+      }
+      updateSingleCaseStudy(project.id, {
+        coverImage: candidatePoster,
+        posterUrl: candidatePoster,
+      });
+      setEditorNotice('Updated project cover image from video poster.');
+      return;
+    }
+
+    if (!isImageAssetUrl(item.url)) {
+      setEditorNotice('Select a valid image asset before setting it as the project cover.');
+      return;
+    }
+
+    updateSingleCaseStudy(project.id, {
+      coverImage: item.url,
+      posterUrl: item.url,
+      coverFit: item.fit || project.coverFit,
+      coverFocalPoint: item.focalPoint || project.coverFocalPoint,
+    });
+    setEditorNotice('Updated project cover image from gallery asset.');
+  };
+
   const handleAddNewProject = () => {
-    const cat = siteData.workCategories.find((c) => c.id === activeCatId);
-    const count = filteredProjects.length + 1;
+    const targetDomainId = activeCatId || domainCategories[0]?.id || 'brand-campaigns';
+    const cat = domainCategories.find((c) => c.id === targetDomainId);
+    const count = siteData.caseStudies.filter((p) => p.categoryId === targetDomainId).length + 1;
     const newId = `project-${Date.now()}`;
     const newProj: CaseStudy = {
       id: newId,
-      categoryId: activeCatId,
-      categoryLabel: cat?.label || 'Selected Work',
+      categoryId: targetDomainId,
+      categoryLabel: cat?.label || 'Brand & Campaigns',
       sector: 'Strategic Innovation',
       projectType: 'client',
+      statusLabel: 'CLIENT PROJECT',
+      featured: false,
+      projectFacts: {
+        sector: 'Strategic Innovation',
+        status: 'CLIENT PROJECT',
+        region: 'Malaysia',
+      },
+      deliverables: [],
+      proofPoints: [],
       index: count < 10 ? `0${count}` : `${count}`,
-      total: `0${count}`,
-      title: 'New Flagship Campaign',
+      total: count < 10 ? `0${count}` : `${count}`,
+      title: 'New Client Engagement',
       subtitle:
-        'End-to-end creative strategy, cinematic production, and targeted digital distribution.',
+        'End-to-end brand strategy, creative production and practical business execution.',
       coverImage: '/assets/work/luxury-fragrance.webp',
       posterUrl: '/assets/work/luxury-fragrance.webp',
       coverFit: 'cover',
       coverFocalPoint: 'center',
-      thumbnails: [
-        '/assets/work/luxury-fragrance.webp',
-        '/assets/work/beauty-range.webp',
-        '/assets/work/city-ooh.webp',
-      ],
+      thumbnails: ['/assets/work/luxury-fragrance.webp'],
       gallery: [
         {
           id: 'media-0',
           url: '/assets/work/luxury-fragrance.webp',
           type: 'image',
-          aspectRatio: '9:16',
+          aspectRatio: '4:3',
           fit: 'cover',
           focalPoint: 'center',
-          caption: '9:16 Hero campaign visual',
+          alt: 'Campaign visual',
+          caption: 'Hero campaign visual',
           poster: '/assets/work/luxury-fragrance.webp',
-        },
-        {
-          id: 'media-1',
-          url: '/assets/work/beauty-range.webp',
-          type: 'image',
-          aspectRatio: '9:16',
-          fit: 'cover',
-          focalPoint: 'center',
-          caption: '9:16 Packaging study',
-          poster: '/assets/work/beauty-range.webp',
+          published: true,
+          approvedForPublic: true,
+          sortOrder: 0,
         },
       ],
       challenge:
-        'Deliver decisive market cut-through in a crowded regional sector while accelerating brand prestige.',
+        'Clarify positioning and strengthen customer confidence across key digital touchpoints.',
       approach:
-        'Unite high-impact creative storytelling with data-driven audience segmentation and omnichannel delivery.',
+        'Unite strategy-led brand messaging with disciplined creative and operational execution.',
       execution:
-        'Multi-platform campaign rollout, bespoke packaging architecture, dynamic OOH displays, and digital content kits.',
+        'Multi-platform campaign kit, editorial collateral and digital presentation assets.',
       outcome:
-        'Substantial growth in customer acquisition, elevated brand recall, and record commercial performance.',
-      tags: ['Creative Strategy', 'Production', 'Digital Marketing'],
+        'Stronger commercial credibility and a clearer customer pathway from discovery to enquiry.',
+      tags: ['Brand Strategy', 'Creative Direction'],
       hasVideo: false,
     };
     addCaseStudy(newProj);
@@ -175,6 +236,7 @@ export const SelectedWorkEditor: React.FC = () => {
   const moveProject = (index: number, direction: 'up' | 'down') => {
     const targetIdx = direction === 'up' ? index - 1 : index + 1;
     if (targetIdx < 0 || targetIdx >= filteredProjects.length) return;
+
     const all = [...siteData.caseStudies];
     const itemA = filteredProjects[index];
     const itemB = filteredProjects[targetIdx];
@@ -197,12 +259,12 @@ export const SelectedWorkEditor: React.FC = () => {
             <span>05 · Selected Work Manager</span>
           </h3>
           <span className="text-[10px] text-[#94A3B8] font-mono">
-            {siteData.caseStudies.length} Deployments Total
+            {siteData.caseStudies.length} Projects Total
           </span>
         </div>
 
         <div className="grid grid-cols-2 gap-1.5">
-          {siteData.workCategories.map((cat) => {
+          {domainCategories.map((cat) => {
             const count = siteData.caseStudies.filter((p) => p.categoryId === cat.id).length;
             const isSelected = activeCatId === cat.id;
             return (
@@ -221,7 +283,7 @@ export const SelectedWorkEditor: React.FC = () => {
                     : 'bg-black/30 text-white/60 hover:bg-white/5 hover:text-white'
                 }`}
               >
-                <span className="truncate">{cat.label}</span>
+                <span className="truncate">{cat.shortLabel || cat.label}</span>
                 <span className="rounded-full bg-white/20 px-1.5 py-0.2 text-[9px] font-mono ml-1 shrink-0">
                   {count}
                 </span>
@@ -286,36 +348,44 @@ export const SelectedWorkEditor: React.FC = () => {
           </div>
 
           <div className="space-y-2.5">
-            {filteredProjects.map((proj, idx) => (
-              <div
-                key={proj.id}
-                className="flex items-center justify-between gap-2.5 rounded-xl border border-white/10 bg-[#161B22] p-2.5 hover:border-white/20 transition"
-              >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <img
-                    src={proj.coverImage}
-                    alt=""
-                    className="size-12 rounded-lg object-cover border border-white/10 shrink-0 bg-black/40"
-                  />
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5">
-                      <span className="font-mono text-[11px] font-bold text-[#2563EB]">
-                        0{idx + 1}
-                      </span>
-                      <span className="text-[9px] uppercase font-mono px-1.5 py-0.2 rounded bg-white/5 text-[#94A3B8] truncate max-w-[110px]">
-                        {proj.sector}
-                      </span>
-                      {proj.hasVideo && (
-                        <span className="flex items-center gap-0.5 text-[9px] text-emerald-400 bg-emerald-500/10 px-1.5 py-0.2 rounded font-mono shrink-0">
-                          <Video className="size-2.5" /> Video
+            {filteredProjects.map((proj, idx) => {
+              const listCoverUrl = getResolvedCardCoverUrl(proj);
+              return (
+                <div
+                  key={proj.id}
+                  className="flex items-center justify-between gap-2.5 rounded-xl border border-white/10 bg-[#161B22] p-2.5 hover:border-white/20 transition"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    {listCoverUrl ? (
+                      <img
+                        src={listCoverUrl}
+                        alt=""
+                        className="size-12 rounded-lg object-cover border border-white/10 shrink-0 bg-black/40"
+                      />
+                    ) : (
+                      <div className="size-12 rounded-lg border border-white/10 shrink-0 bg-[#0B0E14] flex items-center justify-center font-mono text-[9px] font-bold text-[#F97316]">
+                        COVER
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="font-mono text-[11px] font-bold text-[#2563EB]">
+                          0{idx + 1}
                         </span>
-                      )}
+                        <span className="text-[9px] uppercase font-mono px-1.5 py-0.2 rounded bg-white/5 text-[#94A3B8] truncate max-w-[110px]">
+                          {resolvePublicStatusLabel(proj)}
+                        </span>
+                        {proj.hasVideo && (
+                          <span className="flex items-center gap-0.5 text-[9px] text-emerald-400 bg-emerald-500/10 px-1.5 py-0.2 rounded font-mono shrink-0">
+                            <Video className="size-2.5" /> Video
+                          </span>
+                        )}
+                      </div>
+                      <p className="font-bold text-white text-xs truncate mt-0.5">
+                        {proj.title}
+                      </p>
                     </div>
-                    <p className="font-bold text-white text-xs truncate mt-0.5">
-                      {proj.title}
-                    </p>
                   </div>
-                </div>
 
                 <div className="flex items-center gap-1 shrink-0">
                   <button
@@ -389,9 +459,10 @@ export const SelectedWorkEditor: React.FC = () => {
                   >
                     Edit
                   </button>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       ) : (
@@ -596,7 +667,7 @@ export const SelectedWorkEditor: React.FC = () => {
                       Modal Gallery Assets ({getProjectGallery(activeProject).length})
                     </h4>
                     <p className="text-[11px] text-[#94A3B8]">
-                      Standardized to 9:16 vertical reels with instant modal playback.
+                      Configure media type, alt text, approval status, order and cover image.
                     </p>
                   </div>
                   <button
@@ -623,89 +694,223 @@ export const SelectedWorkEditor: React.FC = () => {
                 )}
 
                 <div className="space-y-3">
-                  {getProjectGallery(activeProject).map((item, gIdx) => (
-                    <div
-                      key={item.id || gIdx}
-                      className="rounded-lg border border-white/10 bg-black/40 p-3 space-y-2.5"
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="font-mono text-xs font-bold text-[#2563EB]">
-                          Asset 0{gIdx + 1} · {item.type} ({item.aspectRatio || '9:16'})
-                        </span>
-                        <div className="flex items-center gap-1">
-                          <button
-                            type="button"
-                            title="Move Up"
-                            disabled={gIdx === 0}
-                            onClick={() => moveGalleryItem(activeProject, gIdx, 'up')}
-                            className="p-1 rounded bg-white/5 hover:bg-white/10 text-white/60 hover:text-white disabled:opacity-20 cursor-pointer"
-                          >
-                            <ArrowUp className="size-3" />
-                          </button>
-                          <button
-                            type="button"
-                            title="Move Down"
-                            disabled={gIdx === getProjectGallery(activeProject).length - 1}
-                            onClick={() => moveGalleryItem(activeProject, gIdx, 'down')}
-                            className="p-1 rounded bg-white/5 hover:bg-white/10 text-white/60 hover:text-white disabled:opacity-20 cursor-pointer"
-                          >
-                            <ArrowDown className="size-3" />
-                          </button>
-                          <button
-                            type="button"
-                            title="Delete Asset"
-                            onClick={() => removeGalleryItem(activeProject, gIdx)}
-                            className="p-1 rounded bg-red-500/10 hover:bg-red-500/20 text-red-400 hover:text-red-300 ml-1 cursor-pointer"
-                          >
-                            <Trash2 className="size-3" />
-                          </button>
+                  {getProjectGallery(activeProject).map((item, gIdx) => {
+                    const isAppScreenshot = item.type === 'application screenshot';
+                    const isPublicItem = isGalleryItemPublic(item);
+                    const isVideoKind = isVideoMediaItem(item);
+                    return (
+                      <div
+                        key={item.id || gIdx}
+                        className="rounded-lg border border-white/10 bg-black/40 p-3 space-y-2.5"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <span className="font-mono text-xs font-bold text-[#2563EB]">
+                              Asset 0{gIdx + 1} · {item.type} ({item.aspectRatio || '16:9'})
+                            </span>
+                            {!isPublicItem && (
+                              <span className="rounded bg-amber-500/15 border border-amber-500/30 px-1.5 py-0.5 text-[10px] font-mono text-amber-300">
+                                Hidden from Public
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => handleSetAsCover(activeProject, item)}
+                              className="px-2 py-1 rounded bg-white/10 hover:bg-[#2563EB] text-[10px] font-semibold text-white/90 hover:text-white transition cursor-pointer"
+                            >
+                              Set as Cover
+                            </button>
+                            <button
+                              type="button"
+                              title="Move Up"
+                              disabled={gIdx === 0}
+                              onClick={() => moveGalleryItem(activeProject, gIdx, 'up')}
+                              className="p-1 rounded bg-white/5 hover:bg-white/10 text-white/60 hover:text-white disabled:opacity-20 cursor-pointer"
+                            >
+                              <ArrowUp className="size-3" />
+                            </button>
+                            <button
+                              type="button"
+                              title="Move Down"
+                              disabled={gIdx === getProjectGallery(activeProject).length - 1}
+                              onClick={() => moveGalleryItem(activeProject, gIdx, 'down')}
+                              className="p-1 rounded bg-white/5 hover:bg-white/10 text-white/60 hover:text-white disabled:opacity-20 cursor-pointer"
+                            >
+                              <ArrowDown className="size-3" />
+                            </button>
+                            <button
+                              type="button"
+                              title="Delete Asset"
+                              onClick={() => removeGalleryItem(activeProject, gIdx)}
+                              className="p-1 rounded bg-red-500/10 hover:bg-red-500/20 text-red-400 hover:text-red-300 ml-1 cursor-pointer"
+                            >
+                              <Trash2 className="size-3" />
+                            </button>
+                          </div>
                         </div>
-                      </div>
 
-                      <MediaControl
-                        label={`Gallery Asset 0${gIdx + 1}`}
-                        url={item.url}
-                        mediaType={item.type}
-                        fit={item.fit || 'cover'}
-                        focalPoint={item.focalPoint || 'center'}
-                        aspectRatio={item.aspectRatio || '9:16'}
-                        caption={item.caption}
-                        posterUrl={item.poster || activeProject.posterUrl || activeProject.coverImage}
-                        responsiveMedia={item.responsiveMedia}
-                        onResponsiveChange={(next) => {
-                          const gallery = [...getProjectGallery(activeProject)];
-                          gallery[gIdx] = {
-                            ...gallery[gIdx],
-                            responsiveMedia: next,
-                          };
-                          updateGallery(activeProject, gallery);
-                        }}
-                        onPosterChange={(poster) => {
-                          const gallery = [...getProjectGallery(activeProject)];
-                          gallery[gIdx] = {
-                            ...gallery[gIdx],
-                            poster,
-                          };
-                          updateGallery(activeProject, gallery);
-                        }}
-                        allowVideo={true}
-                        onChange={(patch) => {
-                          const gallery = [...getProjectGallery(activeProject)];
-                          const isImg = (patch.type || gallery[gIdx].type) === 'image';
-                          const updatedUrl = patch.url || gallery[gIdx].url;
-                          gallery[gIdx] = {
-                            ...gallery[gIdx],
-                            ...patch,
-                            url: updatedUrl,
-                            poster: isImg
-                              ? updatedUrl
-                              : (gallery[gIdx].poster || activeProject.posterUrl || activeProject.coverImage),
-                          };
-                          updateGallery(activeProject, gallery);
-                        }}
-                      />
-                    </div>
-                  ))}
+                        {/* Application Screenshot Redaction Warning */}
+                        {isAppScreenshot && (
+                          <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-2.5 flex items-start gap-2 text-[11px] text-amber-200 leading-snug">
+                            <AlertTriangle className="size-4 text-amber-400 shrink-0 mt-0.5" />
+                            <span>
+                              Before publishing application screenshots, remove or redact credentials,
+                              licence information, private contact details and confidential client data.
+                            </span>
+                          </div>
+                        )}
+
+                        {/* Media Kind, Alt Text & Approval Flags */}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                          <div>
+                            <label className="block text-[11px] text-white/60 mb-1">Media Type</label>
+                            <select
+                              value={item.type}
+                              onChange={(e) => {
+                                const nextType = e.target.value as GalleryMediaKind;
+                                const gallery = [...getProjectGallery(activeProject)];
+                                const switchingToApp =
+                                  nextType === 'application screenshot' &&
+                                  gallery[gIdx].type !== 'application screenshot';
+                                gallery[gIdx] = {
+                                  ...gallery[gIdx],
+                                  type: nextType,
+                                  ...(switchingToApp
+                                    ? { published: false, approvedForPublic: false }
+                                    : {}),
+                                };
+                                updateGallery(activeProject, gallery);
+                              }}
+                              className="w-full rounded bg-black/60 border border-white/10 px-2 py-1.5 text-xs text-white focus:outline-none cursor-pointer"
+                            >
+                              {GALLERY_MEDIA_KIND_OPTIONS.map((opt) => (
+                                <option key={opt.value} value={opt.value}>
+                                  {opt.label}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+
+                          <div>
+                            <label className="block text-[11px] text-white/60 mb-1">
+                              Alt Text (SEO &amp; Screen Readers)
+                            </label>
+                            <input
+                              type="text"
+                              value={item.alt || ''}
+                              onChange={(e) => {
+                                const gallery = [...getProjectGallery(activeProject)];
+                                gallery[gIdx] = {
+                                  ...gallery[gIdx],
+                                  alt: e.target.value,
+                                };
+                                updateGallery(activeProject, gallery);
+                              }}
+                              placeholder={`${activeProject.title} — Visual 0${gIdx + 1}`}
+                              className="w-full rounded bg-black/50 border border-white/10 px-2.5 py-1.5 text-xs text-white focus:border-[#2563EB] focus:outline-none"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-4 rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-[11px]">
+                          <label className="flex items-center gap-2 cursor-pointer text-white/90">
+                            <input
+                              type="checkbox"
+                              checked={item.published !== false}
+                              onChange={(e) => {
+                                const gallery = [...getProjectGallery(activeProject)];
+                                gallery[gIdx] = {
+                                  ...gallery[gIdx],
+                                  published: e.target.checked,
+                                };
+                                updateGallery(activeProject, gallery);
+                              }}
+                              className="size-3.5 rounded border-white/20 bg-black/50 text-[#2563EB] cursor-pointer"
+                            />
+                            <span>Published</span>
+                          </label>
+
+                          <label className="flex items-center gap-2 cursor-pointer text-white/90">
+                            <input
+                              type="checkbox"
+                              checked={item.approvedForPublic !== false}
+                              onChange={(e) => {
+                                const gallery = [...getProjectGallery(activeProject)];
+                                gallery[gIdx] = {
+                                  ...gallery[gIdx],
+                                  approvedForPublic: e.target.checked,
+                                };
+                                updateGallery(activeProject, gallery);
+                              }}
+                              className="size-3.5 rounded border-white/20 bg-black/50 text-emerald-500 cursor-pointer"
+                            />
+                            <span className="flex items-center gap-1">
+                              <ShieldCheck className="size-3 text-emerald-400" />
+                              Approved for Public
+                            </span>
+                          </label>
+                        </div>
+
+                        <MediaControl
+                          label={`Gallery Asset 0${gIdx + 1}`}
+                          url={item.url}
+                          mediaType={item.type}
+                          fit={item.fit || 'cover'}
+                          focalPoint={item.focalPoint || 'center'}
+                          aspectRatio={item.aspectRatio || '16:9'}
+                          caption={item.caption ?? ''}
+                          posterUrl={
+                            item.poster || activeProject.posterUrl || getResolvedCardCoverUrl(activeProject)
+                          }
+                          responsiveMedia={item.responsiveMedia}
+                          onResponsiveChange={(next) => {
+                            const gallery = [...getProjectGallery(activeProject)];
+                            gallery[gIdx] = {
+                              ...gallery[gIdx],
+                              responsiveMedia: next,
+                            };
+                            updateGallery(activeProject, gallery);
+                          }}
+                          onPosterChange={(poster) => {
+                            const gallery = [...getProjectGallery(activeProject)];
+                            gallery[gIdx] = {
+                              ...gallery[gIdx],
+                              poster,
+                            };
+                            updateGallery(activeProject, gallery);
+                          }}
+                          allowVideo={true}
+                          onChange={(patch) => {
+                            const gallery = [...getProjectGallery(activeProject)];
+                            const nextType: GalleryMediaKind = patch.type || gallery[gIdx].type;
+                            const updatedUrl = patch.url ?? gallery[gIdx].url;
+                            const nextItem: GalleryMediaItem = {
+                              ...gallery[gIdx],
+                              ...patch,
+                              type: nextType,
+                              url: updatedUrl,
+                              poster: !isVideoKind && nextType !== 'video'
+                                ? updatedUrl
+                                : gallery[gIdx].poster ||
+                                  activeProject.posterUrl ||
+                                  getResolvedCardCoverUrl(activeProject),
+                            };
+                            if (
+                              nextType === 'application screenshot' &&
+                              gallery[gIdx].type !== 'application screenshot'
+                            ) {
+                              nextItem.published = false;
+                              nextItem.approvedForPublic = false;
+                            }
+                            gallery[gIdx] = nextItem;
+                            updateGallery(activeProject, gallery);
+                          }}
+                        />
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             </div>
@@ -747,11 +952,11 @@ export const SelectedWorkEditor: React.FC = () => {
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs text-white/60 mb-1">Category Classification</label>
+                    <label className="block text-xs text-white/60 mb-1">Domain Category</label>
                     <select
                       value={activeProject.categoryId}
                       onChange={(e) => {
-                        const cat = siteData.workCategories.find((c) => c.id === e.target.value);
+                        const cat = domainCategories.find((c) => c.id === e.target.value);
                         updateSingleCaseStudy(activeProject.id, {
                           categoryId: e.target.value,
                           categoryLabel: cat?.label || activeProject.categoryLabel,
@@ -759,7 +964,7 @@ export const SelectedWorkEditor: React.FC = () => {
                       }}
                       className="w-full rounded bg-black/60 border border-white/10 px-2 py-1.5 text-xs text-white focus:outline-none cursor-pointer"
                     >
-                      {siteData.workCategories.map((c) => (
+                      {domainCategories.map((c) => (
                         <option key={c.id} value={c.id}>
                           {c.label}
                         </option>
@@ -785,18 +990,22 @@ export const SelectedWorkEditor: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-xs text-white/60 mb-1">Status Badge Label (Optional)</label>
-                  <input
-                    type="text"
-                    value={activeProject.statusLabel || ''}
+                  <label className="block text-xs text-white/60 mb-1">Controlled Status Label</label>
+                  <select
+                    value={resolvePublicStatusLabel(activeProject)}
                     onChange={(e) =>
                       updateSingleCaseStudy(activeProject.id, {
-                        statusLabel: e.target.value || undefined,
+                        statusLabel: e.target.value,
                       })
                     }
-                    placeholder="e.g. Deployed Custom System or Custom-Built (auto if blank)"
-                    className="w-full rounded bg-black/50 border border-white/10 px-2.5 py-1.5 text-xs text-white focus:border-[#2563EB] focus:outline-none"
-                  />
+                    className="w-full rounded bg-black/60 border border-white/10 px-2.5 py-1.5 text-xs text-white focus:outline-none cursor-pointer"
+                  >
+                    {CONTROLLED_PROJECT_STATUSES.map((statusOption) => (
+                      <option key={statusOption} value={statusOption}>
+                        {statusOption}
+                      </option>
+                    ))}
+                  </select>
                 </div>
 
                 <div>
@@ -885,9 +1094,150 @@ export const SelectedWorkEditor: React.FC = () => {
                     onChange={(e) =>
                       updateSingleCaseStudy(activeProject.id, { outcome: e.target.value })
                     }
-                    placeholder="Documented business metrics, sell-through, impressions, efficiencies..."
+                    placeholder="Documented business value and practical outcomes..."
                     className="w-full rounded bg-black/50 border border-white/10 px-2.5 py-1.5 text-xs text-white focus:border-[#2563EB] focus:outline-none"
                   />
+                </div>
+              </div>
+
+              {/* Project Facts Sidebar Fields */}
+              <div className="rounded-xl border border-white/10 bg-[#161B22] p-4 space-y-3">
+                <h4 className="font-display font-bold text-white text-xs uppercase tracking-wider">
+                  Project Facts (Modal Sidebar)
+                </h4>
+                <div className="grid grid-cols-2 gap-2.5">
+                  {(
+                    [
+                      { key: 'client', label: 'Client', placeholder: 'e.g. Biho Food' },
+                      { key: 'sector', label: 'Sector', placeholder: 'e.g. FMCG' },
+                      { key: 'scope', label: 'Scope', placeholder: 'e.g. Festive Campaigns' },
+                      { key: 'status', label: 'Status', placeholder: 'e.g. Client Project' },
+                      { key: 'region', label: 'Region', placeholder: 'e.g. Malaysia' },
+                      { key: 'year', label: 'Year', placeholder: 'e.g. 2025' },
+                    ] as Array<{ key: keyof ProjectFacts; label: string; placeholder: string }>
+                  ).map((field) => (
+                    <div key={field.key}>
+                      <label className="block text-[11px] text-white/60 mb-1">{field.label}</label>
+                      <input
+                        type="text"
+                        value={activeProject.projectFacts?.[field.key] || ''}
+                        onChange={(e) =>
+                          updateSingleCaseStudy(activeProject.id, {
+                            projectFacts: {
+                              ...(activeProject.projectFacts || {}),
+                              [field.key]: e.target.value,
+                            },
+                          })
+                        }
+                        placeholder={field.placeholder}
+                        className="w-full rounded bg-black/50 border border-white/10 px-2.5 py-1.5 text-xs text-white focus:border-[#2563EB] focus:outline-none"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* What We Delivered Checklist */}
+              <div className="rounded-xl border border-white/10 bg-[#161B22] p-4 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h4 className="font-display font-bold text-white text-xs uppercase tracking-wider">
+                    What We Delivered ({(activeProject.deliverables || []).length})
+                  </h4>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateSingleCaseStudy(activeProject.id, {
+                        deliverables: [...(activeProject.deliverables || []), ''],
+                      })
+                    }
+                    className="flex items-center gap-1 rounded bg-white/10 hover:bg-white/20 px-2 py-1 text-[11px] font-semibold text-white cursor-pointer"
+                  >
+                    <Plus className="size-3" />
+                    Add Deliverable
+                  </button>
+                </div>
+                <div className="space-y-2">
+                  {(activeProject.deliverables || []).map((deliv, dIdx) => (
+                    <div key={dIdx} className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        value={deliv}
+                        onChange={(e) => {
+                          const next = [...(activeProject.deliverables || [])];
+                          next[dIdx] = e.target.value;
+                          updateSingleCaseStudy(activeProject.id, { deliverables: next });
+                        }}
+                        placeholder={`Deliverable ${dIdx + 1}`}
+                        className="flex-1 rounded bg-black/50 border border-white/10 px-2.5 py-1.5 text-xs text-white focus:border-[#2563EB] focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        aria-label={`Remove deliverable ${dIdx + 1}`}
+                        onClick={() =>
+                          updateSingleCaseStudy(activeProject.id, {
+                            deliverables: (activeProject.deliverables || []).filter(
+                              (_, i) => i !== dIdx
+                            ),
+                          })
+                        }
+                        className="p-1.5 rounded bg-red-500/10 hover:bg-red-500/20 text-red-400 cursor-pointer"
+                      >
+                        <Trash2 className="size-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Key Context & Proof Points */}
+              <div className="rounded-xl border border-white/10 bg-[#161B22] p-4 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h4 className="font-display font-bold text-white text-xs uppercase tracking-wider">
+                    Key Context &amp; Proof ({(activeProject.proofPoints || []).length})
+                  </h4>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateSingleCaseStudy(activeProject.id, {
+                        proofPoints: [...(activeProject.proofPoints || []), ''],
+                      })
+                    }
+                    className="flex items-center gap-1 rounded bg-white/10 hover:bg-white/20 px-2 py-1 text-[11px] font-semibold text-white cursor-pointer"
+                  >
+                    <Plus className="size-3" />
+                    Add Proof Point
+                  </button>
+                </div>
+                <div className="space-y-2">
+                  {(activeProject.proofPoints || []).map((point, pIdx) => (
+                    <div key={pIdx} className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        value={point}
+                        onChange={(e) => {
+                          const next = [...(activeProject.proofPoints || [])];
+                          next[pIdx] = e.target.value;
+                          updateSingleCaseStudy(activeProject.id, { proofPoints: next });
+                        }}
+                        placeholder={`Factual context note ${pIdx + 1}`}
+                        className="flex-1 rounded bg-black/50 border border-white/10 px-2.5 py-1.5 text-xs text-white focus:border-[#2563EB] focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        aria-label={`Remove proof point ${pIdx + 1}`}
+                        onClick={() =>
+                          updateSingleCaseStudy(activeProject.id, {
+                            proofPoints: (activeProject.proofPoints || []).filter(
+                              (_, i) => i !== pIdx
+                            ),
+                          })
+                        }
+                        className="p-1.5 rounded bg-red-500/10 hover:bg-red-500/20 text-red-400 cursor-pointer"
+                      >
+                        <Trash2 className="size-3.5" />
+                      </button>
+                    </div>
+                  ))}
                 </div>
               </div>
 

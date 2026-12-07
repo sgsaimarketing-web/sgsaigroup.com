@@ -152,6 +152,39 @@ test('trackConversionEvent gates on consent, emits Ads conversion ONLY for dedup
     assert.equal(trackConversionEvent('consultation_cta_click', { placement: 'hero' }), true);
     assert.equal(trackConversionEvent('case_study_view', { project_id: 'biho' }), true);
     assert.equal(trackConversionEvent('showreel_play', { placement: 'hero' }), true);
+    assert.equal(
+      trackConversionEvent('select_work_category', {
+        category_id: 'brand-campaigns',
+        category_name: 'Brand & Campaigns',
+      }),
+      true
+    );
+    assert.equal(
+      trackConversionEvent('open_case_study', {
+        project_id: 'work-completion-inspection-system',
+        project_name: 'Work Completion & Inspection System',
+        category_id: 'ai-systems',
+      }),
+      true
+    );
+    assert.equal(
+      trackConversionEvent('play_portfolio_video', {
+        project_id: 'biho-festive-campaign',
+        project_name: 'BIHO Food Brand & Festive Campaigns',
+        category_id: 'brand-campaigns',
+        media_title: 'BIHO Festive Campaign Film',
+      }),
+      true
+    );
+    assert.equal(
+      trackConversionEvent('click_similar_project', {
+        project_id: 'project-1796299705860',
+        project_name: 'Berjaya Sewerage Corporate Profile',
+        category_id: 'company-assets',
+        service_category: 'Company Assets & Digital Presence',
+      }),
+      true
+    );
 
     const engagementAdsConversions = env.gtagCalls.filter((args) => args[0] === 'event' && args[1] === 'conversion');
     assert.equal(engagementAdsConversions.length, 0);

@@ -35,6 +35,11 @@ import {
   safeSetLocalStorage,
 } from '../utils/draftStorage.ts';
 import { isImageAssetUrl, isVideoAssetUrl } from '../utils/responsiveMedia.ts';
+import {
+  hasPublishedCoverMedia,
+  resolvePublicStatusLabel,
+  TCW_MALL_PROJECT_ID,
+} from '../utils/portfolioMedia.ts';
 import { sanitizeOfficialSocialUrl } from '../utils/socialChannels.ts';
 import {
   getSupabaseClient,
@@ -43,7 +48,7 @@ import {
   SUPABASE_SITE_ROW_ID,
 } from '../lib/supabase.ts';
 
-export const CODEBASE_CONTENT_VERSION = '2026-12-05-v12-concise-copy-refinement';
+export const CODEBASE_CONTENT_VERSION = '2026-12-07-v13-portfolio-editorial';
 const DRAFT_STORAGE_KEY = 'sgs_site_content_draft_v5';
 const DRAFT_DIRTY_FLAG_KEY = 'sgs_site_content_dirty_v1';
 const PUBLIC_LIVE_CACHE_KEY = 'sgs_public_live_cache_v1';
@@ -121,7 +126,7 @@ export const REMOVED_PLACEHOLDER_CASE_TITLES = new Set([
 export const REMOVED_FICTIONAL_AI_CASE_REPLACEMENTS: Record<string, string> = {
   'supply-chain-network-suite': 'work-completion-inspection-system',
   'enterprise-workflow-automation': 'business-document-operations-system',
-  'connected-intelligence-dashboard': 'budget-planning-tools',
+  'connected-intelligence-dashboard': 'project-1795967787917',
 };
 
 const LEGACY_SEO_TITLES = new Set(['SGS AI Marketing Malaysia | SGS AI Group']);
@@ -219,16 +224,41 @@ function isSsmIdentifierOnly(value?: string): boolean {
   );
 }
 
+const SUPABASE_CASE_STUDY_ALIASES: Record<string, string> = {
+  'project-1795967722404': 'rasa-dunia-packaging',
+  'project-1795967683794': 'mallora-wellness-packaging',
+  'project-1795967750811': 'kld-corporate-identity',
+};
+
+const BIHO_GENERIC_CAPTION_MAP: Record<string, { caption: string; alt: string }> = {
+  'new 9:16 asset 04': {
+    caption: 'BIHO Bihun Beras Wangi Pantry Feature',
+    alt: 'BIHO Bihun Beras Wangi pantry staple visual',
+  },
+  'new 9:16 asset 05': {
+    caption: 'From Scroll to Noodle Bowl Campaign Visual',
+    alt: 'From Scroll to Noodle Bowl digital conversion campaign artwork',
+  },
+  'new 9:16 asset 06': {
+    caption: 'BIHO Festive & Social Video Reel',
+    alt: 'BIHO festive vertical video reel',
+  },
+};
+
 function upgradeLegacyWorkCategories(categories?: WorkCategory[]): WorkCategory[] {
   if (!Array.isArray(categories) || categories.length === 0) {
     return DEFAULT_SITE_DATA.workCategories;
   }
 
   const defaultById = new Map(DEFAULT_SITE_DATA.workCategories.map((c) => [c.id, c]));
-  const ids = new Set(categories.map((category) => category.id));
-  const alreadyUpgraded = Array.from(NEW_PORTFOLIO_CATEGORY_IDS).every((id) => ids.has(id));
-  if (alreadyUpgraded || !ids.has(LEGACY_PORTFOLIO_CATEGORY_ID)) {
-    return categories.map((cat) => {
+  const filteredIncoming = categories.filter((c) => c.id !== 'featured-work');
+  const ids = new Set(filteredIncoming.map((category) => category.id));
+  const alreadyHasDomainCategories = Array.from(NEW_PORTFOLIO_CATEGORY_IDS).every((id) =>
+    ids.has(id)
+  );
+
+  if (alreadyHasDomainCategories && !ids.has(LEGACY_PORTFOLIO_CATEGORY_ID)) {
+    return filteredIncoming.map((cat) => {
       const def = defaultById.get(cat.id);
       if (def?.shortLabel && !cat.shortLabel) {
         return { ...cat, shortLabel: def.shortLabel };
@@ -237,7 +267,7 @@ function upgradeLegacyWorkCategories(categories?: WorkCategory[]): WorkCategory[
     });
   }
 
-  const existingById = new Map(categories.map((category) => [category.id, category]));
+  const existingById = new Map(filteredIncoming.map((category) => [category.id, category]));
   return DEFAULT_SITE_DATA.workCategories.map((category) => {
     const existing = existingById.get(category.id);
     if (!existing) return category;
@@ -249,6 +279,75 @@ function upgradeLegacyWorkCategories(categories?: WorkCategory[]): WorkCategory[
   });
 }
 
+function mergePortfolioMetadata(project: CaseStudy, matchedDefault?: CaseStudy): CaseStudy {
+  const normalizedCategoryId =
+    project.categoryId === 'featured-work'
+      ? matchedDefault?.categoryId || 'brand-campaigns'
+      : project.categoryId === LEGACY_PORTFOLIO_CATEGORY_ID
+      ? matchedDefault?.categoryId || 'company-assets'
+      : project.categoryId;
+
+  const normalizedCategoryLabel =
+    project.categoryId === 'featured-work' || project.categoryId === LEGACY_PORTFOLIO_CATEGORY_ID
+      ? matchedDefault?.categoryLabel || project.categoryLabel
+      : project.categoryLabel;
+
+  const galleryDefaultsByUrl = new Map(
+    (matchedDefault?.gallery || []).map((g) => [g.url, g])
+  );
+  const galleryDefaultsById = new Map(
+    (matchedDefault?.gallery || []).filter((g) => g.id).map((g) => [g.id!, g])
+  );
+
+  const enrichedGallery = Array.isArray(project.gallery)
+    ? project.gallery.map((g, idx) => {
+        const defItem =
+          (g.id ? galleryDefaultsById.get(g.id) : undefined) ||
+          galleryDefaultsByUrl.get(g.url) ||
+          matchedDefault?.gallery?.[idx];
+        return {
+          ...g,
+          type:
+            g.type === 'image' && defItem?.type && defItem.type !== 'image'
+              ? defItem.type
+              : g.type,
+          alt: g.alt?.trim() ? g.alt : defItem?.alt || g.caption || project.title,
+          published: g.published !== false,
+          approvedForPublic: g.approvedForPublic !== false,
+          sortOrder: typeof g.sortOrder === 'number' ? g.sortOrder : idx,
+        };
+      })
+    : matchedDefault?.gallery;
+
+  const normalizedStatus = resolvePublicStatusLabel({
+    ...project,
+    statusLabel: project.statusLabel || matchedDefault?.statusLabel,
+  });
+
+  return {
+    ...project,
+    categoryId: normalizedCategoryId,
+    categoryLabel: normalizedCategoryLabel,
+    projectType: project.projectType || matchedDefault?.projectType || 'client',
+    statusLabel: normalizedStatus,
+    featured: typeof project.featured === 'boolean' ? project.featured : matchedDefault?.featured,
+    featuredRank:
+      typeof project.featuredRank === 'number'
+        ? project.featuredRank
+        : matchedDefault?.featuredRank,
+    projectFacts: project.projectFacts || matchedDefault?.projectFacts,
+    deliverables:
+      Array.isArray(project.deliverables) && project.deliverables.length > 0
+        ? project.deliverables
+        : matchedDefault?.deliverables,
+    proofPoints:
+      Array.isArray(project.proofPoints) && project.proofPoints.length > 0
+        ? project.proofPoints
+        : matchedDefault?.proofPoints,
+    ...(enrichedGallery ? { gallery: enrichedGallery } : {}),
+  };
+}
+
 function upgradeLegacyCaseStudies(
   studies: CaseStudy[] | undefined,
   shouldUpgradePortfolio: boolean
@@ -257,189 +356,290 @@ function upgradeLegacyCaseStudies(
     return DEFAULT_SITE_DATA.caseStudies;
   }
 
-  const mapped: CaseStudy[] = [];
-  for (const project of studies) {
-    const replacementId = REMOVED_FICTIONAL_AI_CASE_REPLACEMENTS[project.id];
+  const defaultById = new Map(DEFAULT_SITE_DATA.caseStudies.map((item) => [item.id, item]));
+  const hasCanonicalKld = studies.some((s) => s.id === 'kld-corporate-identity');
+  const mapped: Array<CaseStudy & { _wasSupabaseAlias?: boolean }> = [];
+
+  for (const rawProject of studies) {
+    if (rawProject.id === 'project-1795967750811' && hasCanonicalKld) {
+      continue;
+    }
+
+    const replacementId = REMOVED_FICTIONAL_AI_CASE_REPLACEMENTS[rawProject.id];
     if (replacementId) {
-      const replacement = DEFAULT_SITE_DATA.caseStudies.find((item) => item.id === replacementId);
+      const replacement = defaultById.get(replacementId);
       if (replacement) mapped.push(replacement);
       continue;
     }
 
     if (
-      REMOVED_PLACEHOLDER_CASE_IDS.has(project.id) ||
-      REMOVED_PLACEHOLDER_CASE_TITLES.has(project.title?.trim())
+      REMOVED_PLACEHOLDER_CASE_IDS.has(rawProject.id) ||
+      REMOVED_PLACEHOLDER_CASE_TITLES.has(rawProject.title?.trim())
     ) {
       continue;
     }
 
-    if (project.id === 'mallora-wellness-packaging') {
-      const latestMallora = DEFAULT_SITE_DATA.caseStudies.find(
-        (item) => item.id === 'mallora-wellness-packaging'
-      )!;
+    const aliasedId = SUPABASE_CASE_STUDY_ALIASES[rawProject.id];
+    const project: CaseStudy = aliasedId
+      ? {
+          ...rawProject,
+          id: aliasedId,
+          projectType: 'client',
+          statusLabel: 'CLIENT PROJECT',
+        }
+      : rawProject;
+
+    const matchedDefault = defaultById.get(project.id);
+
+    if (project.id === 'mallora-wellness-packaging' && matchedDefault) {
       const hasLegacyStockImage = LEGACY_STOCK_WELLNESS_IMAGES.has(project.coverImage);
-      const isLegacyTitle = LEGACY_MALLORA_TITLES.has(project.title);
-      mapped.push({
-        ...project,
-        categoryId: 'websites-commerce',
-        categoryLabel: 'Websites & Digital Commerce',
-        title:
-          isLegacyTitle || project.title === latestMallora.title
-            ? latestMallora.title
-            : project.title,
-        subtitle:
-          isLegacyTitle || hasLegacyStockImage ? latestMallora.subtitle : project.subtitle,
-        coverImage: hasLegacyStockImage ? latestMallora.coverImage : project.coverImage,
-        posterUrl: hasLegacyStockImage ? latestMallora.posterUrl : project.posterUrl,
-        thumbnails: hasLegacyStockImage ? latestMallora.thumbnails : project.thumbnails,
-        gallery: hasLegacyStockImage ? latestMallora.gallery : project.gallery,
-        challenge: isLegacyTitle || hasLegacyStockImage ? latestMallora.challenge : project.challenge,
-        approach: isLegacyTitle || hasLegacyStockImage ? latestMallora.approach : project.approach,
-        execution: isLegacyTitle || hasLegacyStockImage ? latestMallora.execution : project.execution,
-        outcome: isLegacyTitle || hasLegacyStockImage ? latestMallora.outcome : project.outcome,
-      });
+      const isLegacyTitle =
+        LEGACY_MALLORA_TITLES.has(project.title) || project.title === 'Mallora Wellness';
+      const upgradedMallora = mergePortfolioMetadata(
+        {
+          ...project,
+          categoryId: 'websites-commerce',
+          categoryLabel: 'Websites & Digital Commerce',
+          projectType: 'client',
+          statusLabel: 'CLIENT PROJECT',
+          title:
+            isLegacyTitle || project.title === matchedDefault.title
+              ? matchedDefault.title
+              : project.title,
+          subtitle:
+            isLegacyTitle || hasLegacyStockImage ? matchedDefault.subtitle : project.subtitle,
+          coverImage: hasLegacyStockImage ? matchedDefault.coverImage : project.coverImage,
+          posterUrl: hasLegacyStockImage ? matchedDefault.posterUrl : project.posterUrl,
+          thumbnails: hasLegacyStockImage ? matchedDefault.thumbnails : project.thumbnails,
+          gallery: hasLegacyStockImage ? matchedDefault.gallery : project.gallery,
+          challenge: isLegacyTitle || hasLegacyStockImage ? matchedDefault.challenge : project.challenge,
+          approach: isLegacyTitle || hasLegacyStockImage ? matchedDefault.approach : project.approach,
+          execution: isLegacyTitle || hasLegacyStockImage ? matchedDefault.execution : project.execution,
+          outcome: isLegacyTitle || hasLegacyStockImage ? matchedDefault.outcome : project.outcome,
+        },
+        matchedDefault
+      );
+      mapped.push({ ...upgradedMallora, _wasSupabaseAlias: Boolean(aliasedId) });
       continue;
     }
 
-    if (project.id === 'rasa-dunia-packaging') {
-      const latestRasa = DEFAULT_SITE_DATA.caseStudies.find(
-        (item) => item.id === 'rasa-dunia-packaging'
-      )!;
+    if (project.id === 'rasa-dunia-packaging' && matchedDefault) {
       const isLegacyRasa =
         project.title === 'Rasa Dunia Signature Packaging' ||
         project.title === 'Rasa Dunia Premium Food Packaging' ||
         LEGACY_STOCK_WELLNESS_IMAGES.has(project.coverImage);
-      mapped.push(
+      const isShortRasaTitle =
+        project.title?.trim() === 'Rasa Dunia' ||
+        project.title?.trim() === 'Rasa Dunia — Premium Food Packaging Collection';
+      const upgradedRasa = mergePortfolioMetadata(
         isLegacyRasa
-          ? latestRasa
+          ? matchedDefault
           : {
               ...project,
+              projectType: 'client',
+              statusLabel: 'CLIENT PROJECT',
+              title: isShortRasaTitle ? matchedDefault.title : project.title,
+            },
+        matchedDefault
+      );
+      mapped.push({ ...upgradedRasa, _wasSupabaseAlias: Boolean(aliasedId) });
+      continue;
+    }
+
+    if (project.id === 'project-1796299705860' && matchedDefault) {
+      const isUntouchedBerjayaTitle =
+        project.title === 'Berjaya Sewerage — Corporate Profile & Market Credibility' ||
+        project.title === 'Berjaya Sewerage Services — Company Profile & Digital Presence';
+      const upgradedBerjaya = mergePortfolioMetadata(
+        {
+          ...project,
+          projectType: 'client',
+          statusLabel: 'CLIENT PROJECT',
+          title: isUntouchedBerjayaTitle ? matchedDefault.title : project.title,
+        },
+        matchedDefault
+      );
+      mapped.push(upgradedBerjaya);
+      continue;
+    }
+
+    if (project.id === 'biho-festive-campaign' && matchedDefault) {
+      const cleanedGallery = Array.isArray(project.gallery)
+        ? project.gallery.map((g, idx) => {
+            const key = (g.caption || '').trim().toLowerCase();
+            const replacement = BIHO_GENERIC_CAPTION_MAP[key];
+            const defItem = matchedDefault.gallery?.[idx];
+            if (replacement) {
+              return {
+                ...g,
+                caption: replacement.caption,
+                alt: g.alt?.trim() || replacement.alt,
+                type: defItem?.type || g.type,
+              };
             }
+            return g;
+          })
+        : matchedDefault.gallery;
+      mapped.push(
+        mergePortfolioMetadata(
+          {
+            ...project,
+            gallery: cleanedGallery,
+          },
+          matchedDefault
+        )
       );
       continue;
     }
 
-    if (project.id === 'kantha-inflow-corporate-presence') {
-      const latestKantha = DEFAULT_SITE_DATA.caseStudies.find(
-        (item) => item.id === 'kantha-inflow-corporate-presence'
-      )!;
+    if (project.id === 'kantha-inflow-corporate-presence' && matchedDefault) {
       const isLegacyKanthaTitle =
         project.title === 'Kantha Inflow Services — Corporate Profile & Digital Presence';
       mapped.push(
-        isLegacyKanthaTitle
-          ? {
-              ...project,
-              title: latestKantha.title,
-              subtitle: latestKantha.subtitle,
-            }
-          : project
+        mergePortfolioMetadata(
+          isLegacyKanthaTitle
+            ? {
+                ...project,
+                title: matchedDefault.title,
+                subtitle: matchedDefault.subtitle,
+              }
+            : project,
+          matchedDefault
+        )
       );
       continue;
     }
 
-    if (project.id === 'kld-corporate-identity') {
-      const latestKld = DEFAULT_SITE_DATA.caseStudies.find(
-        (item) => item.id === 'kld-corporate-identity'
-      )!;
+    if (project.id === 'kld-corporate-identity' && matchedDefault) {
       const isLegacyKldTitle =
         project.title === 'KLD Construction & Sewerage — Corporate Profile & Identity System' ||
         project.title === 'KLD Construction & Sewerage — Corporate Identity' ||
         project.title === 'KLD Construction & Sewerage Company — Corporate Identity System';
       mapped.push(
-        isLegacyKldTitle
-          ? {
-              ...project,
-              title: latestKld.title,
-              subtitle: latestKld.subtitle,
-            }
-          : project
+        mergePortfolioMetadata(
+          isLegacyKldTitle
+            ? {
+                ...project,
+                title: matchedDefault.title,
+                subtitle: matchedDefault.subtitle,
+              }
+            : project,
+          matchedDefault
+        )
       );
       continue;
     }
 
-    if (project.id === 'work-completion-inspection-system') {
-      const latestBss = DEFAULT_SITE_DATA.caseStudies.find(
-        (item) => item.id === 'work-completion-inspection-system'
-      )!;
+    if (project.id === 'work-completion-inspection-system' && matchedDefault) {
       const usesKanthaAsset =
         project.coverImage?.includes('kantha-') ||
         project.posterUrl?.includes('kantha-') ||
         project.thumbnails?.some((t) => t.includes('kantha-'));
       if (usesKanthaAsset) {
-        mapped.push(latestBss);
+        mapped.push(matchedDefault);
         continue;
       }
-      if (
+      const hasLongSubtitle =
         project.subtitle ===
-        'Custom web and field system for Berjaya Sewerage Services Sdn. Bhd. enabling technicians to submit completed work photos, job remarks, supervisor verification and digital inspection records.'
-      ) {
-        mapped.push({
-          ...project,
-          subtitle: latestBss.subtitle,
-        });
-        continue;
-      }
-      mapped.push(project);
+        'Custom web and field system for Berjaya Sewerage Services Sdn. Bhd. enabling technicians to submit completed work photos, job remarks, supervisor verification and digital inspection records.';
+      mapped.push(
+        mergePortfolioMetadata(
+          hasLongSubtitle ? { ...project, subtitle: matchedDefault.subtitle } : project,
+          matchedDefault
+        )
+      );
       continue;
     }
 
-    if (project.id === 'business-document-operations-system') {
-      const latestDocOps = DEFAULT_SITE_DATA.caseStudies.find(
-        (item) => item.id === 'business-document-operations-system'
-      )!;
+    if (project.id === 'business-document-operations-system' && matchedDefault) {
       if (
         project.title === 'Business Document & Operations System' ||
         project.subtitle ===
           'Integrated quotations, job records, purchase orders, vendor tracking and approval workflows built to keep daily operations structured and traceable.'
       ) {
-        mapped.push({
-          ...project,
-          title: latestDocOps.title,
-          subtitle: latestDocOps.subtitle,
-        });
+        mapped.push(
+          mergePortfolioMetadata(
+            {
+              ...project,
+              title: matchedDefault.title,
+              subtitle: matchedDefault.subtitle,
+            },
+            matchedDefault
+          )
+        );
         continue;
       }
     }
 
-    if (project.id === 'smart-contact-capture-directory') {
-      const latestContactDir = DEFAULT_SITE_DATA.caseStudies.find(
-        (item) => item.id === 'smart-contact-capture-directory'
-      )!;
+    if (project.id === 'smart-contact-capture-directory' && matchedDefault) {
       if (
         project.subtitle ===
           'Structured contact capture from business cards and direct WhatsApp workflow integration.' ||
         project.subtitle ===
           'Structured business card and contact intake system that organises supplier, client and partner details with one-tap WhatsApp follow-up.'
       ) {
-        mapped.push({
-          ...project,
-          subtitle: latestContactDir.subtitle,
-        });
+        mapped.push(
+          mergePortfolioMetadata(
+            {
+              ...project,
+              subtitle: matchedDefault.subtitle,
+            },
+            matchedDefault
+          )
+        );
         continue;
       }
     }
 
-    mapped.push(project);
+    mapped.push(mergePortfolioMetadata(project, matchedDefault));
   }
 
-  const seenIds = new Set<string>();
+  const indexById = new Map<string, number>();
   const upgraded: CaseStudy[] = [];
-  for (const project of mapped) {
-    if (seenIds.has(project.id)) continue;
-    seenIds.add(project.id);
-    upgraded.push(project);
+  for (const item of mapped) {
+    const { _wasSupabaseAlias, ...cleanItem } = item;
+    const existingIdx = indexById.get(cleanItem.id);
+    if (existingIdx !== undefined) {
+      // If a live Supabase aliased entry arrives alongside a legacy duplicate ID, keep its verified remote media
+      if (_wasSupabaseAlias && cleanItem.coverImage?.includes('supabase.co')) {
+        upgraded[existingIdx] = {
+          ...upgraded[existingIdx],
+          coverImage: cleanItem.coverImage,
+          posterUrl: cleanItem.posterUrl || cleanItem.coverImage,
+          thumbnails: cleanItem.thumbnails?.length ? cleanItem.thumbnails : upgraded[existingIdx].thumbnails,
+          gallery: cleanItem.gallery?.length ? cleanItem.gallery : upgraded[existingIdx].gallery,
+          projectType: 'client',
+          statusLabel: 'CLIENT PROJECT',
+        };
+      }
+      continue;
+    }
+    indexById.set(cleanItem.id, upgraded.length);
+    upgraded.push(cleanItem);
+  }
+
+  // Ensure TCW Mall Campaign Support is present cleanly when absent from legacy Supabase payloads
+  if (!upgraded.some((project) => project.id === TCW_MALL_PROJECT_ID)) {
+    const tcwFallback = defaultById.get(TCW_MALL_PROJECT_ID);
+    if (tcwFallback) {
+      const bssIdx = upgraded.findIndex((p) => p.id === 'work-completion-inspection-system');
+      if (bssIdx >= 0) {
+        upgraded.splice(bssIdx + 1, 0, tcwFallback);
+      } else {
+        upgraded.unshift(tcwFallback);
+      }
+    }
   }
 
   if (shouldUpgradePortfolio) {
     for (const requiredId of ['kantha-inflow-corporate-presence', 'kld-corporate-identity']) {
       if (!upgraded.some((project) => project.id === requiredId)) {
-        const fallback = DEFAULT_SITE_DATA.caseStudies.find((project) => project.id === requiredId);
+        const fallback = defaultById.get(requiredId);
         if (fallback) upgraded.push(fallback);
       }
     }
   }
 
-  // Ensure Smart Contact Capture & WhatsApp Directory accompanies upgraded AI systems portfolios
   const hasCoreAiSystems = upgraded.some(
     (project) =>
       project.id === 'work-completion-inspection-system' ||
@@ -449,9 +649,7 @@ function upgradeLegacyCaseStudies(
     hasCoreAiSystems &&
     !upgraded.some((project) => project.id === 'smart-contact-capture-directory')
   ) {
-    const contactDirFallback = DEFAULT_SITE_DATA.caseStudies.find(
-      (project) => project.id === 'smart-contact-capture-directory'
-    );
+    const contactDirFallback = defaultById.get('smart-contact-capture-directory');
     if (contactDirFallback) upgraded.push(contactDirFallback);
   }
 
@@ -482,41 +680,78 @@ export function sanitizeCaseStudies(
         ? p.projectType
         : matchedDefault?.projectType;
 
-    const validCover = isImageAssetUrl(p.coverImage)
+    const isUnpopulatedTcw = p.id === TCW_MALL_PROJECT_ID && !hasPublishedCoverMedia(p);
+
+    const validCover = isUnpopulatedTcw
+      ? ''
+      : isImageAssetUrl(p.coverImage)
       ? p.coverImage
       : isImageAssetUrl(p.posterUrl)
       ? p.posterUrl!
       : matchedDefault?.coverImage || '/assets/work/nelson-trading.webp';
-    const validPoster: string =
-      isImageAssetUrl(p.posterUrl) && p.posterUrl ? p.posterUrl : validCover;
+    const validPoster: string = isUnpopulatedTcw
+      ? ''
+      : isImageAssetUrl(p.posterUrl) && p.posterUrl
+      ? p.posterUrl
+      : validCover;
 
-    const sanitizedGallery = p.gallery?.map((g) => {
-      const urlIsLiveBlob = isEphemeralBlobUrl(g.url) && activeBlobUrls?.has(g.url);
+    const sanitizedGallery = p.gallery?.map((g, idx) => {
+      const candidateUrl = (g.url || g.src || '').trim();
+      const urlIsLiveBlob = isEphemeralBlobUrl(candidateUrl) && activeBlobUrls?.has(candidateUrl);
       const isAccidentalPlaceholderVideo =
-        LEGACY_NON_VIDEO_CASE_IDS.has(p.id) && g.url === '/assets/nira-loop.mp4';
+        LEGACY_NON_VIDEO_CASE_IDS.has(p.id) && candidateUrl === '/assets/nira-loop.mp4';
       const isVid =
         !isAccidentalPlaceholderVideo &&
-        isVideoAssetUrl(g.url) &&
-        (!isEphemeralBlobUrl(g.url) || urlIsLiveBlob);
-      const isImg = isImageAssetUrl(g.url);
+        isVideoAssetUrl(candidateUrl) &&
+        (!isEphemeralBlobUrl(candidateUrl) || urlIsLiveBlob);
+      const isImg = isImageAssetUrl(candidateUrl);
+      const preserveImageKind =
+        g.type === 'poster' ||
+        g.type === 'website screenshot' ||
+        g.type === 'application screenshot' ||
+        g.type === 'document spread' ||
+        g.type === 'packaging mockup';
+
+      const safePoster = isImageAssetUrl(g.poster)
+        ? g.poster
+        : isImageAssetUrl(g.thumbnail)
+        ? g.thumbnail
+        : validPoster || undefined;
+
       return {
         ...g,
+        id: g.id || `media-${idx}`,
         url:
-          isAccidentalPlaceholderVideo || (isEphemeralBlobUrl(g.url) && !urlIsLiveBlob)
+          isAccidentalPlaceholderVideo || (isEphemeralBlobUrl(candidateUrl) && !urlIsLiveBlob)
             ? validPoster
-            : g.url,
-        type: isImg ? ('image' as const) : isVid ? ('video' as const) : g.type,
-        poster: isImageAssetUrl(g.poster) ? g.poster : validPoster,
+            : candidateUrl,
+        type: isVid
+          ? ('video' as const)
+          : isImg
+          ? preserveImageKind
+            ? g.type
+            : ('image' as const)
+          : g.type,
+        ...(safePoster ? { poster: safePoster } : {}),
+        ...(typeof g.published === 'boolean' ? { published: g.published } : { published: true }),
+        ...(typeof g.approvedForPublic === 'boolean'
+          ? { approvedForPublic: g.approvedForPublic }
+          : { approvedForPublic: true }),
+        ...(typeof g.sortOrder === 'number' ? { sortOrder: g.sortOrder } : { sortOrder: idx }),
       };
     });
 
     const isAccidentalTopLevelPlaceholder =
       LEGACY_NON_VIDEO_CASE_IDS.has(p.id) && p.videoUrl === '/assets/nira-loop.mp4';
 
-    const resolvedStatusLabel =
-      typeof p.statusLabel === 'string' && p.statusLabel.trim().length > 0
-        ? p.statusLabel.trim()
-        : matchedDefault?.statusLabel;
+    const resolvedStatusLabel = resolvePublicStatusLabel({
+      ...p,
+      statusLabel:
+        typeof p.statusLabel === 'string' && p.statusLabel.trim().length > 0
+          ? p.statusLabel.trim()
+          : matchedDefault?.statusLabel,
+      projectType: resolvedProjectType,
+    });
 
     if (p.hasVideo && !isAccidentalTopLevelPlaceholder) {
       const videoIsLiveBlob = isEphemeralBlobUrl(p.videoUrl) && activeBlobUrls?.has(p.videoUrl || '');
@@ -526,7 +761,7 @@ export function sanitizeCaseStudies(
         return {
           ...p,
           projectType: resolvedProjectType,
-          ...(resolvedStatusLabel ? { statusLabel: resolvedStatusLabel } : {}),
+          statusLabel: resolvedStatusLabel,
           videoUrl: p.videoUrl,
           coverImage: validCover,
           posterUrl: validPoster,
@@ -536,7 +771,7 @@ export function sanitizeCaseStudies(
       return {
         ...p,
         projectType: resolvedProjectType,
-        ...(resolvedStatusLabel ? { statusLabel: resolvedStatusLabel } : {}),
+        statusLabel: resolvedStatusLabel,
         hasVideo: false,
         videoUrl: undefined,
         coverImage: validCover,
@@ -548,7 +783,7 @@ export function sanitizeCaseStudies(
     return {
       ...p,
       projectType: resolvedProjectType,
-      ...(resolvedStatusLabel ? { statusLabel: resolvedStatusLabel } : {}),
+      statusLabel: resolvedStatusLabel,
       hasVideo: isAccidentalTopLevelPlaceholder ? false : p.hasVideo,
       videoUrl: isAccidentalTopLevelPlaceholder ? undefined : p.videoUrl,
       coverImage: validCover,

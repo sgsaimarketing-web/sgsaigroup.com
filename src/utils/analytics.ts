@@ -307,7 +307,11 @@ export type ConversionEventName =
   | 'whatsapp_enquiry_click'
   | 'email_enquiry_click'
   | 'showreel_play'
-  | 'case_study_view';
+  | 'case_study_view'
+  | 'select_work_category'
+  | 'open_case_study'
+  | 'play_portfolio_video'
+  | 'click_similar_project';
 
 /**
  * Strips any accidental PII keys from analytics payloads before dispatching.
@@ -352,7 +356,7 @@ export function trackConversionEvent(
     return false;
   }
 
-  const dedupeKey = `${eventName}:${cleanParams.enquiry_id || cleanParams.placement || cleanParams.project_id || cleanParams.service_category || 'global'}`;
+  const dedupeKey = `${eventName}:${cleanParams.enquiry_id || cleanParams.placement || cleanParams.project_id || cleanParams.project_name || cleanParams.category_name || cleanParams.media_title || cleanParams.service_category || 'global'}`;
   const now = Date.now();
   const prev = recentEvents.get(dedupeKey);
   if (prev && now - prev < 1500) {

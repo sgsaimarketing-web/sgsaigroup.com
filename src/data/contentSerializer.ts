@@ -108,16 +108,41 @@ export interface WhoWeAreCard {
   responsiveMedia?: ResponsiveMediaOverrides;
 }
 
+export type GalleryMediaKind =
+  | 'image'
+  | 'poster'
+  | 'video'
+  | 'website screenshot'
+  | 'application screenshot'
+  | 'document spread'
+  | 'packaging mockup';
+
+export interface ProjectFacts {
+  client?: string;
+  sector?: string;
+  scope?: string;
+  status?: string;
+  region?: string;
+  year?: string;
+}
+
 export interface GalleryMediaItem {
   id?: string;
   url: string;
-  type: 'image' | 'video';
+  src?: string;
+  type: GalleryMediaKind;
   title?: string;
+  alt?: string;
   caption?: string;
   aspectRatio?: MediaAspectRatio;
   fit?: MediaFitMode;
   focalPoint?: MediaFocalPoint;
   poster?: string;
+  thumbnail?: string;
+  featured?: boolean;
+  published?: boolean;
+  approvedForPublic?: boolean;
+  sortOrder?: number;
   responsiveMedia?: ResponsiveMediaOverrides;
 }
 
@@ -128,6 +153,11 @@ export interface CaseStudy {
   sector: string;
   projectType?: 'client' | 'capability';
   statusLabel?: string;
+  featured?: boolean;
+  featuredRank?: number;
+  projectFacts?: ProjectFacts;
+  deliverables?: string[];
+  proofPoints?: string[];
   index: string;
   total: string;
   title: string;

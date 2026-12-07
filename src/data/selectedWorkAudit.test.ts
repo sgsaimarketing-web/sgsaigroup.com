@@ -17,44 +17,46 @@ import {
 
 describe('Section 05 — Selected Work QA Verification', () => {
   // Test 1: Category Structure and Count
-  it('verifies all 5 required categories exist with exact IDs and approved labels', () => {
+  it('verifies all 5 domain categories exist with exact IDs and approved labels', () => {
     assert.strictEqual(WORK_CATEGORIES.length, 5);
     const expectedCategories = [
-      { id: 'brand-campaigns', label: 'Brand & Campaigns' },
-      { id: 'packaging-experience', label: 'Packaging & Product Experience' },
-      { id: 'company-assets', label: 'Company Assets & Digital Presence' },
-      { id: 'websites-commerce', label: 'Websites & Digital Commerce' },
-      { id: 'ai-systems', label: 'AI Systems & Business Automation' },
+      { id: 'brand-campaigns', label: 'Brand & Campaigns', shortLabel: 'Brand & Campaigns' },
+      { id: 'packaging-experience', label: 'Packaging & Product Experience', shortLabel: 'Packaging' },
+      { id: 'company-assets', label: 'Company Assets & Digital Presence', shortLabel: 'Company Assets' },
+      { id: 'websites-commerce', label: 'Websites & Digital Commerce', shortLabel: 'Websites & Commerce' },
+      { id: 'ai-systems', label: 'AI Systems & Business Automation', shortLabel: 'AI Systems' },
     ];
 
     expectedCategories.forEach((expected, i) => {
       assert.strictEqual(WORK_CATEGORIES[i].id, expected.id);
       assert.strictEqual(WORK_CATEGORIES[i].label, expected.label);
+      assert.strictEqual(WORK_CATEGORIES[i].shortLabel, expected.shortLabel);
     });
   });
 
   // Test 2: Category Filtering Integrity
-  it('verifies all case studies belong to a valid category and have valid counts', () => {
-    const validCategoryIds = new Set(WORK_CATEGORIES.map((c) => c.id));
+  it('verifies all case studies belong to a valid domain category and have valid covers or CSS-only TCW cover', () => {
+    const validDomainCategoryIds = new Set(WORK_CATEGORIES.map((c) => c.id));
     
-    assert.ok(CASE_STUDIES.length >= 8, 'Should have rich case study catalogue');
+    assert.ok(CASE_STUDIES.length >= 14, 'Should have rich 14-project case study catalogue');
 
     CASE_STUDIES.forEach((project) => {
       assert.ok(
-        validCategoryIds.has(project.categoryId),
-        `Project ${project.id} has invalid categoryId: ${project.categoryId}`
+        validDomainCategoryIds.has(project.categoryId),
+        `Project ${project.id} has invalid domain categoryId: ${project.categoryId}`
       );
       assert.ok(project.title && project.title.length > 0, `Project ${project.id} missing title`);
       assert.ok(project.sector && project.sector.length > 0, `Project ${project.id} missing sector`);
-      assert.ok(project.coverImage && project.coverImage.length > 0, `Project ${project.id} missing coverImage`);
+      if (project.id !== 'tcw-mall-campaign-support') {
+        assert.ok(project.coverImage && project.coverImage.length > 0, `Project ${project.id} missing coverImage`);
+      }
     });
 
-    // Check Brand & Campaigns has at least 4 projects to populate the 4-column layout
     const brandProjects = CASE_STUDIES.filter((p) => p.categoryId === 'brand-campaigns');
-    assert.strictEqual(brandProjects.length, 4, 'Brand & Campaigns must have 4 verified projects matching mockup');
+    assert.strictEqual(brandProjects.length, 5, 'Brand & Campaigns must have 5 projects including TCW Mall');
 
     const companyAssetProjects = CASE_STUDIES.filter((p) => p.categoryId === 'company-assets');
-    assert.ok(companyAssetProjects.length >= 2, 'Company Assets must include verified client work');
+    assert.ok(companyAssetProjects.length >= 3, 'Company Assets must include verified client work');
     assert.ok(
       companyAssetProjects.every((p) => p.projectType === 'client'),
       'Company Assets entries should be clearly classified as client projects'
@@ -153,7 +155,7 @@ describe('Section 05 — Selected Work QA Verification', () => {
   it('verifies modal previous/next navigation stays strictly within selected category', () => {
     const categoryId = 'brand-campaigns';
     const categoryProjects = CASE_STUDIES.filter((p) => p.categoryId === categoryId);
-    assert.ok(categoryProjects.length > 1);
+    assert.strictEqual(categoryProjects.length, 5);
 
     let activeProject = categoryProjects[0];
     const getNextProject = (current: CaseStudy) => {
@@ -165,19 +167,15 @@ describe('Section 05 — Selected Work QA Verification', () => {
       return categoryProjects[(idx - 1 + categoryProjects.length) % categoryProjects.length];
     };
 
-    // Forward through all
+    for (let step = 1; step < categoryProjects.length; step += 1) {
+      activeProject = getNextProject(activeProject);
+      assert.strictEqual(activeProject.id, categoryProjects[step].id);
+    }
     activeProject = getNextProject(activeProject);
-    assert.strictEqual(activeProject.id, categoryProjects[1].id);
-    activeProject = getNextProject(activeProject);
-    assert.strictEqual(activeProject.id, categoryProjects[2].id);
-    activeProject = getNextProject(activeProject);
-    assert.strictEqual(activeProject.id, categoryProjects[3].id);
-    activeProject = getNextProject(activeProject);
-    assert.strictEqual(activeProject.id, categoryProjects[0].id); // wrapped to first
+    assert.strictEqual(activeProject.id, categoryProjects[0].id);
 
-    // Backward
     activeProject = getPrevProject(activeProject);
-    assert.strictEqual(activeProject.id, categoryProjects[3].id);
+    assert.strictEqual(activeProject.id, categoryProjects[categoryProjects.length - 1].id);
   });
 
   // Test 8: Empty Gallery Fallback
@@ -256,5 +254,189 @@ describe('Section 05 — Selected Work QA Verification', () => {
     const updatedSet = [...workingSet, newProject];
     assert.strictEqual(updatedSet.length, initialCount + 1);
     assert.strictEqual(CASE_STUDIES.length, initialCount, 'Original CASE_STUDIES array must remain pristine');
+  });
+
+  // Test 10: TCW Mall >8 gallery collapse & application screenshot approval gate
+  it('collapses >8 TCW assets to max 8 (with expand support) and excludes unapproved application screenshots from public rendering', async () => {
+    const {
+      getPublicGalleryItems,
+      getTcwCollapsedGallery,
+      getCleanProjectFacts,
+      isTcwPlaceholderCover,
+    } = await import('../utils/portfolioMedia.ts');
+
+    const tcwBase = CASE_STUDIES.find((c) => c.id === 'tcw-mall-campaign-support')!;
+    assert.strictEqual(isTcwPlaceholderCover(tcwBase), true);
+
+    const expandedTcw: CaseStudy = {
+      ...tcwBase,
+      gallery: [
+        ...Array.from({ length: 8 }, (_, i) => ({
+          id: `vid-${i}`,
+          url: `/assets/work/tcw-reel-${i}.mp4`,
+          type: 'video' as const,
+          aspectRatio: '9:16' as const,
+          featured: i === 0,
+          poster: '/assets/work/biho-festive-poster.webp',
+          published: true,
+          approvedForPublic: true,
+          sortOrder: i,
+        })),
+        ...Array.from({ length: 4 }, (_, i) => ({
+          id: `poster-${i}`,
+          url: '/assets/work/biho-festive-poster.webp',
+          type: 'poster' as const,
+          aspectRatio: '1:1' as const,
+          published: true,
+          approvedForPublic: true,
+          sortOrder: 8 + i,
+        })),
+      ],
+    };
+
+    const publicTcw = getPublicGalleryItems(expandedTcw);
+    assert.strictEqual(publicTcw.length, 12);
+
+    const collapsed = getTcwCollapsedGallery(publicTcw, false);
+    assert.strictEqual(collapsed.isCollapsible, true);
+    assert.strictEqual(collapsed.totalCount, 12);
+    assert.strictEqual(collapsed.visibleItems.length, 8);
+    assert.strictEqual(
+      collapsed.visibleItems.filter((item) => item.type === 'video').length,
+      4
+    );
+
+    const expanded = getTcwCollapsedGallery(publicTcw, true);
+    assert.strictEqual(expanded.visibleItems.length, 12);
+
+    // Application screenshot approval gating
+    const unapprovedAppProject: CaseStudy = {
+      ...CASE_STUDIES[0],
+      gallery: [
+        {
+          id: 'public-ok',
+          url: '/assets/work/biho-festive-poster.webp',
+          type: 'image',
+          published: true,
+          approvedForPublic: true,
+        },
+        {
+          id: 'app-draft',
+          url: '/assets/work/nelson-diamond.webp',
+          type: 'application screenshot',
+          published: false,
+          approvedForPublic: false,
+        },
+      ],
+    };
+
+    const visibleAppItems = getPublicGalleryItems(unapprovedAppProject);
+    assert.strictEqual(visibleAppItems.length, 1);
+    assert.strictEqual(visibleAppItems[0].id, 'public-ok');
+
+    // Placeholder facts stripping
+    const factsWithPlaceholders: CaseStudy = {
+      ...CASE_STUDIES[0],
+      projectFacts: {
+        client: 'Biho Food',
+        sector: 'N/A',
+        scope: 'TBC',
+        status: 'Coming Soon',
+        region: 'Malaysia',
+        year: 'Not Available',
+      },
+    };
+    const cleanedFacts = getCleanProjectFacts(factsWithPlaceholders);
+    assert.deepStrictEqual(
+      cleanedFacts.map((f) => f.label),
+      ['Client', 'Region']
+    );
+  });
+
+  // Test 11: ProjectModal + SelectedWork SSR & CMS editor redaction gate verification
+  it('verifies ProjectModal hides single-item counter/Prev/Next, omits technical ratio badge, and renders WHAT WE DELIVERED', async () => {
+    const React = (await import('react')).default;
+    const { renderToStaticMarkup } = await import('react-dom/server');
+    const { readFileSync } = await import('node:fs');
+    const { resolve } = await import('node:path');
+    const { ContentProvider } = await import('../context/ContentContext.tsx');
+    const { SelectedWork } = await import('../components/SelectedWork.tsx');
+    const { ProjectModal } = await import('../components/ProjectModal.tsx');
+
+    const workHtml = renderToStaticMarkup(
+      React.createElement(
+        ContentProvider,
+        null,
+        React.createElement(SelectedWork, {
+          onSelectProject: () => {},
+          activeCategory: 'brand-campaigns',
+        })
+      )
+    );
+    assert.ok(workHtml.includes('Brand &amp; Campaigns · 5 Projects'));
+    assert.ok(workHtml.includes('TCW MALL'));
+    assert.ok(workHtml.includes('MULTI-BRAND CAMPAIGN SUPPORT'));
+    assert.ok(workHtml.includes('8 VIDEOS · 4 POSTERS'));
+    assert.ok(workHtml.includes('DIMES · VICO · BEANIES · OATSIDE'));
+    assert.ok(workHtml.includes('CLIENT PROJECT'));
+
+    const mallora = CASE_STUDIES.find((c) => c.id === 'mallora-wellness-packaging')!;
+    const singleCatHtml = renderToStaticMarkup(
+      React.createElement(
+        ContentProvider,
+        null,
+        React.createElement(ProjectModal, {
+          project: mallora,
+          allProjects: CASE_STUDIES,
+          activeCategory: 'websites-commerce',
+          onClose: () => {},
+          onSelectProject: () => {},
+          onDiscussSimilar: () => {},
+        })
+      )
+    );
+
+    assert.strictEqual(singleCatHtml.includes('1 / 1'), false);
+    assert.strictEqual(singleCatHtml.includes('Next Project'), false);
+    assert.strictEqual(singleCatHtml.includes('16:9 · IMAGE'), false);
+    assert.strictEqual(singleCatHtml.includes('1:1 · PACKAGING MOCKUP'), false);
+    assert.ok(singleCatHtml.includes('WHAT WE DELIVERED'));
+    assert.ok(singleCatHtml.includes('PROJECT FACTS'));
+    assert.ok(singleCatHtml.includes('Discuss a Similar Project'));
+
+    const berjaya = CASE_STUDIES.find((c) => c.id === 'project-1796299705860')!;
+    const multiCatHtml = renderToStaticMarkup(
+      React.createElement(
+        ContentProvider,
+        null,
+        React.createElement(ProjectModal, {
+          project: berjaya,
+          allProjects: CASE_STUDIES,
+          activeCategory: 'company-assets',
+          onClose: () => {},
+          onSelectProject: () => {},
+          onDiscussSimilar: () => {},
+        })
+      )
+    );
+
+    assert.ok(multiCatHtml.includes('1 / 3'));
+    assert.ok(multiCatHtml.includes('Next Project'));
+    assert.ok(multiCatHtml.includes('KEY CONTEXT &amp; PROOF'));
+
+    const editorSrc = readFileSync(
+      resolve(process.cwd(), 'src/components/editor/SelectedWorkEditor.tsx'),
+      'utf8'
+    );
+    const normalizedEditorSrc = editorSrc.replace(/\s+/g, ' ');
+    assert.ok(
+      normalizedEditorSrc.includes(
+        'Before publishing application screenshots, remove or redact credentials, licence information, private contact details and confidential client data.'
+      )
+    );
+    assert.ok(editorSrc.includes('approvedForPublic: false'));
+    assert.ok(editorSrc.includes('CONTROLLED_PROJECT_STATUSES'));
+    assert.ok(editorSrc.includes('GALLERY_MEDIA_KIND_OPTIONS'));
+    assert.ok(editorSrc.includes('Set as Cover'));
   });
 });

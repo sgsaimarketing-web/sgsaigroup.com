@@ -36,7 +36,7 @@ const SAMPLE_INDEX_TEMPLATE = `<!doctype html>
   </body>
 </html>`;
 
-test('renderCrawlerSemanticHtml includes all core sections, 5 industries, 6 capabilities, and 12 case studies', () => {
+test('renderCrawlerSemanticHtml includes all core sections, 5 industries, 6 capabilities, and 14 case studies', () => {
   const html = renderCrawlerSemanticHtml(DEFAULT_CRAWLER_SITE_DATA);
 
   assert.ok(html.includes('WE BUILD BRANDS, CAMPAIGNS AND INTELLIGENT SYSTEMS.'));
@@ -60,7 +60,7 @@ test('renderCrawlerSemanticHtml includes all core sections, 5 industries, 6 capa
     assert.ok(html.includes(escapeHtml(capability.title)), `Missing capability ${capability.title}`);
   }
 
-  assert.equal(DEFAULT_CRAWLER_SITE_DATA.caseStudies.length, 12);
+  assert.equal(DEFAULT_CRAWLER_SITE_DATA.caseStudies.length, 14);
   for (const cs of DEFAULT_CRAWLER_SITE_DATA.caseStudies) {
     assert.ok(html.includes(escapeHtml(cs.title)), `Missing case study ${cs.title}`);
     assert.ok(html.includes(escapeHtml(cs.outcome)), `Missing outcome for ${cs.title}`);
@@ -82,8 +82,8 @@ test('renderCrawlerSemanticHtml includes all core sections, 5 industries, 6 capa
     )
   );
   assert.ok(html.includes('Support matched to your next stage.'));
-  assert.ok(html.includes('Deployed Custom System'));
-  assert.ok(html.includes('Custom-Built'));
+  assert.ok(html.includes('DEPLOYED SYSTEM'));
+  assert.ok(html.includes('CUSTOM SYSTEM'));
   assert.ok(html.includes('Mallora Wellness E-commerce Launch'));
   assert.ok(html.includes('Kantha Inflow Services'));
   assert.ok(html.includes('Rasa Dunia Packaging Collection'));
@@ -314,7 +314,11 @@ test('buildStructuredDataGraph emits valid Schema.org graph, verified sameAs URL
   assert.equal(String(heroImageNode.caption || '').includes('NIRA AI World'), false);
   assert.ok(String(heroImageNode.caption || '').includes('NIRAE AI visual'));
 
-  assert.equal(images.length, 13, 'Must include #hero-visual plus all 12 distinct portfolio cover images');
+  assert.equal(
+    images.length,
+    14,
+    'Must include #hero-visual plus the 13 portfolio items that currently have published cover media'
+  );
   assert.ok(videos.length >= 1);
   assert.equal(
     videos.some((v) => String(v.contentUrl || '').includes('nirae-bg')),
@@ -393,11 +397,11 @@ test('renderLlmsMarkdown produces valid Markdown summary with all major sections
   assert.ok(md.includes('Work Completion & Inspection'));
   assert.ok(md.includes('NIRAE Compliance'));
   assert.ok(md.includes('## Selected Work & Case Studies'));
-  assert.ok(md.includes('### Nelson Trading Launch'));
+  assert.ok(md.includes('### Nelson Trading Brand Launch'));
   assert.ok(md.includes('### Smart Contact Capture & WhatsApp Directory'));
-  assert.ok(md.includes('Deployed Custom System'));
+  assert.ok(md.includes('DEPLOYED SYSTEM'));
   assert.ok(md.includes('START & BUILD'));
-  assert.ok(md.includes('https://sgsaigroup.com/assets/work/nelson-diamond.webp'));
+  assert.ok(md.includes('https://sgsaigroup.com/assets/work/nelson-trading.webp'));
   assert.ok(md.includes('## Contact & Inquiries'));
   assert.ok(md.includes('Complimentary 2-Page Brand & Digital Presence Audit'));
 });
@@ -469,8 +473,10 @@ test('hydrateCrawlerSiteData upgrades untouched legacy defaults and strips remov
   ]);
   assert.equal(legacyUntouched.whoWeAre.headlineMain, 'One partner for brand growth');
   assert.equal(legacyUntouched.whoWeAre.pathways?.length, 3);
-  assert.equal(legacyUntouched.caseStudies.length, 1);
-  assert.equal(legacyUntouched.caseStudies[0].id, 'nelson-trading-launch');
+  assert.deepEqual(
+    legacyUntouched.caseStudies.map((c) => c.id),
+    ['tcw-mall-campaign-support', 'nelson-trading-launch']
+  );
   assert.equal(legacyUntouched.caseStudies[0].hasVideo, false);
   assert.equal(legacyUntouched.caseStudies[0].videoUrl, undefined);
 
@@ -550,8 +556,9 @@ test('hydrateCrawlerSiteData upgrades untouched legacy defaults and strips remov
     legacyAiMigration.caseStudies.map((c) => c.id),
     [
       'work-completion-inspection-system',
+      'tcw-mall-campaign-support',
       'business-document-operations-system',
-      'budget-planning-tools',
+      'project-1795967787917',
       'smart-contact-capture-directory',
     ]
   );

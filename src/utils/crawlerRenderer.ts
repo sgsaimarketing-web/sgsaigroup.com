@@ -1,4 +1,10 @@
 import type { SiteData } from '../data/contentSerializer.ts';
+import type {
+  CaseStudy,
+  GalleryMediaItem,
+  GalleryMediaKind,
+  ProjectFacts,
+} from '../data/siteContent.ts';
 import {
   SITE_CONFIG,
   NAV_LINKS,
@@ -19,6 +25,13 @@ import {
   DEFAULT_BRAND_AUDIT_CONTENT,
 } from './brandAudit.ts';
 import { getPublishedSitemapEntries } from './seoRoutes.ts';
+import {
+  getResolvedCardCoverUrl,
+  hasPublishedCoverMedia,
+  isGalleryItemPublic,
+  resolvePublicStatusLabel,
+  TCW_MALL_PROJECT_ID,
+} from './portfolioMedia.ts';
 
 export const CANONICAL_ORIGIN = 'https://sgsaigroup.com';
 export const SEO_PAGE_TITLE = 'SGS AI Marketing Malaysia | Branding, Websites & Business Systems';
@@ -74,8 +87,24 @@ const REMOVED_PLACEHOLDER_CASE_IDS = new Set([
 const REMOVED_FICTIONAL_AI_CASE_REPLACEMENTS: Record<string, string> = {
   'supply-chain-network-suite': 'work-completion-inspection-system',
   'enterprise-workflow-automation': 'business-document-operations-system',
-  'connected-intelligence-dashboard': 'budget-planning-tools',
+  'connected-intelligence-dashboard': 'project-1795967787917',
 };
+
+const CRAWLER_SUPABASE_ALIASES: Record<string, string> = {
+  'project-1795967722404': 'rasa-dunia-packaging',
+  'project-1795967683794': 'mallora-wellness-packaging',
+  'project-1795967750811': 'kld-corporate-identity',
+};
+
+const VALID_CRAWLER_MEDIA_KINDS = new Set<GalleryMediaKind>([
+  'image',
+  'poster',
+  'video',
+  'website screenshot',
+  'application screenshot',
+  'document spread',
+  'packaging mockup',
+]);
 
 const LEGACY_SEO_TITLES = new Set(['SGS AI Marketing Malaysia | SGS AI Group']);
 const LEGACY_SEO_DESCRIPTIONS = new Set([
@@ -535,10 +564,14 @@ export function hydrateCrawlerSiteData(raw: unknown): SiteData {
   };
 
   const defaultCategoryById = new Map(WORK_CATEGORIES.map((c) => [c.id, c]));
-  const workCategories =
+  const parsedWorkCategories =
     Array.isArray(raw.workCategories) && raw.workCategories.length > 0
       ? raw.workCategories
           .filter(isPlainObject)
+          .filter((cat) => {
+            const catId = asNonEmptyString(cat.id, '');
+            return catId !== 'corporate-solutions' && catId !== 'featured-work';
+          })
           .map((cat, idx) => {
             const id = asNonEmptyString(cat.id, `category-${idx + 1}`);
             const defCat = defaultCategoryById.get(id);
@@ -548,19 +581,43 @@ export function hydrateCrawlerSiteData(raw: unknown): SiteData {
                 : defCat?.shortLabel;
             return {
               id,
-              label: asNonEmptyString(cat.label, ''),
+              label: asNonEmptyString(cat.label, defCat?.label || ''),
               ...(shortLabel ? { shortLabel } : {}),
             };
           })
           .filter((cat) => cat.label)
       : WORK_CATEGORIES;
 
+  const hasCorporateUpgrade =
+    Array.isArray(raw.workCategories) &&
+    raw.workCategories.some(
+      (cat) => isPlainObject(cat) && asNonEmptyString(cat.id, '') === 'corporate-solutions'
+    );
+  const parsedIds = new Set(parsedWorkCategories.map((c) => c.id));
+  const missingCanonical = WORK_CATEGORIES.some((c) => !parsedIds.has(c.id));
+  const workCategories =
+    hasCorporateUpgrade || missingCanonical || parsedWorkCategories.length === 0
+      ? WORK_CATEGORIES.map((defCat) => {
+          const match = parsedWorkCategories.find((c) => c.id === defCat.id);
+          return match || defCat;
+        })
+      : parsedWorkCategories;
+
+  const hasCanonicalKld =
+    Array.isArray(raw.caseStudies) &&
+    raw.caseStudies.some(
+      (cs) => isPlainObject(cs) && typeof cs.id === 'string' && cs.id.trim() === 'kld-corporate-identity'
+    );
+
   const rawCaseStudies =
     Array.isArray(raw.caseStudies) && raw.caseStudies.length > 0
       ? raw.caseStudies
           .filter(isPlainObject)
-          .map((cs, idx) => {
+          .map((cs, idx): (CaseStudy & { _wasAlias?: boolean }) | null => {
             const incomingId = typeof cs.id === 'string' ? cs.id.trim() : '';
+            if (incomingId === 'project-1795967750811' && hasCanonicalKld) {
+              return null;
+            }
             const mappedReplacementId = REMOVED_FICTIONAL_AI_CASE_REPLACEMENTS[incomingId];
             if (mappedReplacementId) {
               const replacement = CASE_STUDIES.find((item) => item.id === mappedReplacementId);
@@ -570,21 +627,25 @@ export function hydrateCrawlerSiteData(raw: unknown): SiteData {
               return null;
             }
 
+            const aliasedId = CRAWLER_SUPABASE_ALIASES[incomingId];
+            const resolvedId = aliasedId || asNonEmptyString(cs.id, CASE_STUDIES[idx]?.id || `case-${idx + 1}`);
             const matchedFallback =
-              (incomingId && CASE_STUDIES.find((item) => item.id === incomingId)) ||
-              CASE_STUDIES[idx];
+              CASE_STUDIES.find((item) => item.id === resolvedId) || CASE_STUDIES[idx];
             const rawThumbnails = Array.isArray(cs.thumbnails)
               ? cs.thumbnails.map((u) => sanitizePublicUrl(u)).filter(Boolean)
               : matchedFallback?.thumbnails || [];
-            const resolvedId = asNonEmptyString(cs.id, matchedFallback?.id || `case-${idx + 1}`);
-            const resolvedProjectType: 'client' | 'capability' =
-              cs.projectType === 'capability' || cs.projectType === 'client'
-                ? cs.projectType
-                : matchedFallback?.projectType || 'client';
-            const resolvedStatusLabel =
-              typeof cs.statusLabel === 'string' && cs.statusLabel.trim().length > 0
+            const resolvedProjectType: 'client' | 'capability' = aliasedId
+              ? 'client'
+              : cs.projectType === 'capability' || cs.projectType === 'client'
+              ? cs.projectType
+              : matchedFallback?.projectType || 'client';
+            const rawStatusStr =
+              aliasedId
+                ? 'CLIENT PROJECT'
+                : typeof cs.statusLabel === 'string' && cs.statusLabel.trim().length > 0
                 ? cs.statusLabel.trim()
                 : matchedFallback?.statusLabel;
+
             const LEGACY_NON_VIDEO_IDS = new Set([
               'nelson-trading-launch',
               'enterprise-workflow-automation',
@@ -607,8 +668,10 @@ export function hydrateCrawlerSiteData(raw: unknown): SiteData {
               'Mallora Wellness — E-commerce Setup & Visual Launch',
             ]);
             const LEGACY_RASA_CASE_TITLES = new Set([
+              'Rasa Dunia',
               'Rasa Dunia Signature Packaging',
               'Rasa Dunia Premium Food Packaging',
+              'Rasa Dunia — Premium Food Packaging Collection',
             ]);
             const LEGACY_KANTHA_CASE_TITLES = new Set([
               'Kantha Inflow Services — Corporate Profile & Digital Presence',
@@ -617,6 +680,10 @@ export function hydrateCrawlerSiteData(raw: unknown): SiteData {
               'KLD Construction & Sewerage — Corporate Profile & Identity System',
               'KLD Construction & Sewerage — Corporate Identity',
               'KLD Construction & Sewerage Company — Corporate Identity System',
+            ]);
+            const LEGACY_BERJAYA_PROFILE_TITLES = new Set([
+              'Berjaya Sewerage — Corporate Profile & Market Credibility',
+              'Berjaya Sewerage Services — Company Profile & Digital Presence',
             ]);
 
             const rawTitle = asNonEmptyString(cs.title, matchedFallback?.title || '');
@@ -628,6 +695,9 @@ export function hydrateCrawlerSiteData(raw: unknown): SiteData {
               resolvedTitle = matchedFallback.title;
               resolvedSubtitle = matchedFallback.subtitle;
             } else if (resolvedId === 'rasa-dunia-packaging' && matchedFallback && LEGACY_RASA_CASE_TITLES.has(rawTitle)) {
+              resolvedTitle = matchedFallback.title;
+              resolvedSubtitle = matchedFallback.subtitle;
+            } else if (resolvedId === 'project-1796299705860' && matchedFallback && LEGACY_BERJAYA_PROFILE_TITLES.has(rawTitle)) {
               resolvedTitle = matchedFallback.title;
               resolvedSubtitle = matchedFallback.subtitle;
             } else if (resolvedId === 'kantha-inflow-corporate-presence' && matchedFallback && LEGACY_KANTHA_CASE_TITLES.has(rawTitle)) {
@@ -663,38 +733,152 @@ export function hydrateCrawlerSiteData(raw: unknown): SiteData {
               resolvedSubtitle = matchedFallback.subtitle;
             }
 
+            const rawCategoryId = asNonEmptyString(
+              cs.categoryId,
+              matchedFallback?.categoryId || 'brand-campaigns'
+            );
+            const normalizedCategoryId =
+              rawCategoryId === 'featured-work' || rawCategoryId === 'corporate-solutions'
+                ? matchedFallback?.categoryId || 'brand-campaigns'
+                : rawCategoryId;
+            const normalizedCategoryLabel =
+              rawCategoryId === 'featured-work' || rawCategoryId === 'corporate-solutions'
+                ? matchedFallback?.categoryLabel || 'Selected Work'
+                : asNonEmptyString(
+                    cs.categoryLabel,
+                    matchedFallback?.categoryLabel || 'Selected Work'
+                  );
+
+            const sanitizedGallery: GalleryMediaItem[] | undefined = Array.isArray(cs.gallery)
+              ? cs.gallery
+                  .filter(isPlainObject)
+                  .map((g, gIdx): GalleryMediaItem | null => {
+                    const gUrl = sanitizePublicUrl(g.url || g.src);
+                    if (!gUrl) return null;
+                    const gType =
+                      typeof g.type === 'string' && VALID_CRAWLER_MEDIA_KINDS.has(g.type as GalleryMediaKind)
+                        ? (g.type as GalleryMediaKind)
+                        : matchedFallback?.gallery?.[gIdx]?.type || 'image';
+                    const rawCaption = typeof g.caption === 'string' ? g.caption.trim() : '';
+                    const bihoCapFallback =
+                      resolvedId === 'biho-festive-campaign' && /^New\s+9:16\s+Asset/i.test(rawCaption)
+                        ? matchedFallback?.gallery?.[gIdx]?.caption
+                        : undefined;
+                    return {
+                      id: asNonEmptyString(g.id, `media-${gIdx}`),
+                      url: gUrl,
+                      type: gType,
+                      ...(typeof g.title === 'string' && g.title.trim() ? { title: g.title.trim() } : {}),
+                      ...(typeof g.alt === 'string' && g.alt.trim() ? { alt: g.alt.trim() } : {}),
+                      ...(bihoCapFallback || rawCaption ? { caption: bihoCapFallback || rawCaption } : {}),
+                      ...(typeof g.aspectRatio === 'string' ? { aspectRatio: g.aspectRatio as GalleryMediaItem['aspectRatio'] } : {}),
+                      ...(typeof g.fit === 'string' ? { fit: g.fit as GalleryMediaItem['fit'] } : {}),
+                      ...(typeof g.focalPoint === 'string' ? { focalPoint: g.focalPoint as GalleryMediaItem['focalPoint'] } : {}),
+                      ...(sanitizePublicUrl(g.poster) ? { poster: sanitizePublicUrl(g.poster) } : {}),
+                      ...(sanitizePublicUrl(g.thumbnail) ? { thumbnail: sanitizePublicUrl(g.thumbnail) } : {}),
+                      ...(typeof g.featured === 'boolean' ? { featured: g.featured } : {}),
+                      published: g.published !== false,
+                      approvedForPublic: g.approvedForPublic !== false,
+                      sortOrder: typeof g.sortOrder === 'number' ? g.sortOrder : gIdx,
+                    };
+                  })
+                  .filter((item): item is GalleryMediaItem => item !== null)
+              : matchedFallback?.gallery;
+
+            const rawFacts = isPlainObject(cs.projectFacts)
+              ? ({
+                  ...(typeof cs.projectFacts.client === 'string' ? { client: cs.projectFacts.client } : {}),
+                  ...(typeof cs.projectFacts.sector === 'string' ? { sector: cs.projectFacts.sector } : {}),
+                  ...(typeof cs.projectFacts.scope === 'string' ? { scope: cs.projectFacts.scope } : {}),
+                  ...(typeof cs.projectFacts.status === 'string' ? { status: cs.projectFacts.status } : {}),
+                  ...(typeof cs.projectFacts.region === 'string' ? { region: cs.projectFacts.region } : {}),
+                  ...(typeof cs.projectFacts.year === 'string' ? { year: cs.projectFacts.year } : {}),
+                } as ProjectFacts)
+              : matchedFallback?.projectFacts;
+
+            const safeCover =
+              resolvedId === TCW_MALL_PROJECT_ID
+                ? sanitizePublicUrl(cs.coverImage) || ''
+                : sanitizePublicUrl(cs.coverImage) || matchedFallback?.coverImage || '';
+            const safePoster =
+              resolvedId === TCW_MALL_PROJECT_ID
+                ? sanitizePublicUrl(cs.posterUrl) || ''
+                : sanitizePublicUrl(cs.posterUrl) || matchedFallback?.posterUrl;
+
             return {
               id: resolvedId,
-              categoryId: asNonEmptyString(cs.categoryId, matchedFallback?.categoryId || 'brand-campaigns'),
-              categoryLabel: asNonEmptyString(cs.categoryLabel, matchedFallback?.categoryLabel || 'Selected Work'),
+              categoryId: normalizedCategoryId,
+              categoryLabel: normalizedCategoryLabel,
               sector: asNonEmptyString(cs.sector, matchedFallback?.sector || ''),
               projectType: resolvedProjectType,
-              ...(resolvedStatusLabel ? { statusLabel: resolvedStatusLabel } : {}),
+              statusLabel: resolvePublicStatusLabel({
+                statusLabel: rawStatusStr,
+                projectType: resolvedProjectType,
+              }),
+              featured:
+                typeof cs.featured === 'boolean' ? cs.featured : matchedFallback?.featured,
+              featuredRank:
+                typeof cs.featuredRank === 'number'
+                  ? cs.featuredRank
+                  : matchedFallback?.featuredRank,
+              projectFacts: rawFacts,
+              deliverables: asStringArray(cs.deliverables, matchedFallback?.deliverables || []),
+              proofPoints: asStringArray(cs.proofPoints, matchedFallback?.proofPoints || []),
               index: asNonEmptyString(cs.index, matchedFallback?.index || String(idx + 1).padStart(2, '0')),
               total: asNonEmptyString(cs.total, matchedFallback?.total || ''),
               title: resolvedTitle,
               subtitle: resolvedSubtitle,
-              coverImage: sanitizePublicUrl(cs.coverImage) || matchedFallback?.coverImage || '',
-              posterUrl: sanitizePublicUrl(cs.posterUrl) || matchedFallback?.posterUrl,
+              coverImage: safeCover,
+              posterUrl: safePoster,
               videoUrl: resolvedHasVideo ? resolvedVideoUrl : undefined,
               hasVideo: resolvedHasVideo,
               thumbnails: rawThumbnails,
+              ...(sanitizedGallery ? { gallery: sanitizedGallery } : {}),
               challenge: asNonEmptyString(cs.challenge, matchedFallback?.challenge || ''),
               approach: asNonEmptyString(cs.approach, matchedFallback?.approach || ''),
               execution: asNonEmptyString(cs.execution, matchedFallback?.execution || ''),
               outcome: asNonEmptyString(cs.outcome, matchedFallback?.outcome || ''),
               tags: asStringArray(cs.tags, matchedFallback?.tags || []),
+              _wasAlias: Boolean(aliasedId),
             };
           })
           .filter((cs): cs is NonNullable<typeof cs> => cs !== null && Boolean(cs.title))
       : CASE_STUDIES;
 
-  const seenCaseIds = new Set<string>();
-  const caseStudies = rawCaseStudies.filter((cs) => {
-    if (seenCaseIds.has(cs.id)) return false;
-    seenCaseIds.add(cs.id);
-    return true;
-  });
+  const caseIndexById = new Map<string, number>();
+  const caseStudies: CaseStudy[] = [];
+  for (const item of rawCaseStudies) {
+    const { _wasAlias, ...cleanCs } = item as CaseStudy & { _wasAlias?: boolean };
+    const existingIdx = caseIndexById.get(cleanCs.id);
+    if (existingIdx !== undefined) {
+      if (_wasAlias && cleanCs.coverImage?.includes('supabase.co')) {
+        caseStudies[existingIdx] = {
+          ...caseStudies[existingIdx],
+          coverImage: cleanCs.coverImage,
+          posterUrl: cleanCs.posterUrl || cleanCs.coverImage,
+          thumbnails: cleanCs.thumbnails?.length ? cleanCs.thumbnails : caseStudies[existingIdx].thumbnails,
+          gallery: cleanCs.gallery?.length ? cleanCs.gallery : caseStudies[existingIdx].gallery,
+          projectType: 'client',
+          statusLabel: 'CLIENT PROJECT',
+        };
+      }
+      continue;
+    }
+    caseIndexById.set(cleanCs.id, caseStudies.length);
+    caseStudies.push(cleanCs);
+  }
+
+  if (!caseStudies.some((cs) => cs.id === TCW_MALL_PROJECT_ID)) {
+    const tcwFallback = CASE_STUDIES.find((cs) => cs.id === TCW_MALL_PROJECT_ID);
+    if (tcwFallback) {
+      const bssIdx = caseStudies.findIndex((cs) => cs.id === 'work-completion-inspection-system');
+      if (bssIdx >= 0) {
+        caseStudies.splice(bssIdx + 1, 0, tcwFallback);
+      } else {
+        caseStudies.unshift(tcwFallback);
+      }
+    }
+  }
 
   if (
     caseStudies.some(
@@ -962,9 +1146,10 @@ export function renderCrawlerSemanticHtml(data: SiteData): string {
 
   const caseStudiesHtml = data.caseStudies
     .map((cs) => {
-      const coverUrl = sanitizePublicUrl(cs.coverImage || cs.posterUrl);
+      const coverUrl = sanitizePublicUrl(getResolvedCardCoverUrl(cs));
       const safeVideoUrl = cs.hasVideo ? sanitizePublicUrl(cs.videoUrl) : '';
       const usesDeliverableDossier = ['company-assets', 'websites-commerce'].includes(cs.categoryId);
+      const statusText = resolvePublicStatusLabel(cs);
       const tagsHtml = cs.tags
         .map(
           (tag) =>
@@ -975,7 +1160,7 @@ export function renderCrawlerSemanticHtml(data: SiteData): string {
             <div class="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wider text-blue-600 mb-2">
               <span>${escapeHtml(cs.categoryLabel)}</span>
               ${cs.sector ? `<span>·</span><span>${escapeHtml(cs.sector)}</span>` : ''}
-              <span>·</span><span class="${cs.projectType === 'client' ? 'text-blue-700' : 'text-amber-700'}">${escapeHtml(cs.statusLabel || (cs.projectType === 'client' ? 'Client Project' : 'Capability Showcase'))}</span>
+              <span>·</span><span class="${cs.projectType === 'client' ? 'text-blue-700' : 'text-amber-700'}">${escapeHtml(statusText)}</span>
             </div>
             <h3 class="text-2xl font-bold text-slate-900 mb-2">${escapeHtml(cs.title)}</h3>
             <p class="text-slate-600 mb-5 leading-relaxed">${escapeHtml(cs.subtitle)}</p>
@@ -1347,7 +1532,9 @@ export function buildStructuredDataGraph(data: SiteData): Record<string, unknown
   }
 
   for (const cs of data.caseStudies) {
-    const imgAbs = toAbsolutePublicUrl(sanitizePublicUrl(cs.coverImage || cs.posterUrl));
+    if (!hasPublishedCoverMedia(cs)) continue;
+    const resolvedCover = getResolvedCardCoverUrl(cs);
+    const imgAbs = toAbsolutePublicUrl(sanitizePublicUrl(resolvedCover));
     if (!imgAbs || seenImages.has(imgAbs)) continue;
     seenImages.add(imgAbs);
     imageNodes.push({
@@ -1382,10 +1569,20 @@ export function buildStructuredDataGraph(data: SiteData): Record<string, unknown
 
   for (const cs of data.caseStudies) {
     if (!cs.hasVideo) continue;
-    const vidAbs = toAbsolutePublicUrl(sanitizePublicUrl(cs.videoUrl));
+    const hasGalleryEntries = Array.isArray(cs.gallery) && cs.gallery.length > 0;
+    const publicVideo = hasGalleryEntries
+      ? cs.gallery!.find((item) => item.type === 'video' && isGalleryItemPublic(item))
+      : undefined;
+    if (hasGalleryEntries && !publicVideo && !cs.videoUrl) continue;
+    const vidAbs = toAbsolutePublicUrl(
+      sanitizePublicUrl((publicVideo?.url || cs.videoUrl) ?? '')
+    );
     if (!vidAbs || seenVideos.has(vidAbs)) continue;
     seenVideos.add(vidAbs);
-    const thumbAbs = toAbsolutePublicUrl(sanitizePublicUrl(cs.posterUrl || cs.coverImage)) || ogImageUrl;
+    const thumbAbs =
+      toAbsolutePublicUrl(
+        sanitizePublicUrl(publicVideo?.poster || getResolvedCardCoverUrl(cs))
+      ) || ogImageUrl;
     videoNodes.push({
       '@type': 'VideoObject',
       '@id': `${CANONICAL_ORIGIN}/#video-${cs.id}`,
@@ -1593,7 +1790,7 @@ export function renderLlmsMarkdown(data: SiteData): string {
   lines.push('');
 
   for (const cs of data.caseStudies) {
-    const typeLabel = ` · ${cs.statusLabel || (cs.projectType === 'client' ? 'Client Project' : 'Capability Showcase')}`;
+    const typeLabel = ` · ${resolvePublicStatusLabel(cs)}`;
     const usesDeliverableDossier = ['company-assets', 'websites-commerce'].includes(cs.categoryId);
     lines.push(`### ${cs.title} (${cs.categoryLabel} · ${cs.sector}${typeLabel})`);
     lines.push(cs.subtitle);
@@ -1604,7 +1801,9 @@ export function renderLlmsMarkdown(data: SiteData): string {
     if (cs.tags.length > 0) {
       lines.push(`- **Tags**: ${cs.tags.join(', ')}`);
     }
-    const coverAbs = toAbsolutePublicUrl(sanitizePublicUrl(cs.coverImage || cs.posterUrl));
+    const coverAbs = hasPublishedCoverMedia(cs)
+      ? toAbsolutePublicUrl(sanitizePublicUrl(getResolvedCardCoverUrl(cs)))
+      : '';
     if (coverAbs) {
       lines.push(`- **Visual Asset**: ${coverAbs}`);
     }

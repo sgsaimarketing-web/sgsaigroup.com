@@ -5,6 +5,7 @@ import type {
   DeviceBreakpoint,
   DeviceHeightScale,
   DeviceMediaOverride,
+  GalleryMediaKind,
   MediaAspectRatio,
   MediaFitMode,
   MediaFocalPoint,
@@ -22,7 +23,7 @@ import { uploadCmsMediaFile, uploadDataUrlAsset } from '../../lib/mediaUpload.ts
 interface MediaControlProps {
   label: string;
   url: string;
-  mediaType?: 'image' | 'video';
+  mediaType?: GalleryMediaKind;
   fit?: MediaFitMode;
   focalPoint?: MediaFocalPoint;
   aspectRatio?: MediaAspectRatio;
@@ -35,7 +36,7 @@ interface MediaControlProps {
   onVideoFileSelect?: (file: File) => void;
   onChange: (patch: {
     url?: string;
-    type?: 'image' | 'video';
+    type?: GalleryMediaKind;
     fit?: MediaFitMode;
     focalPoint?: MediaFocalPoint;
     aspectRatio?: MediaAspectRatio;
@@ -170,7 +171,13 @@ export const MediaControl: React.FC<MediaControlProps> = ({
   // Detect genuine media type using unified responsiveMedia helpers
   const isImageSrc = isImageAssetUrl(url);
   const isVideoSrc = isVideoAssetUrl(url);
-  const resolvedMediaType = isImageSrc ? 'image' : isVideoSrc ? 'video' : mediaType;
+  const normalizedFallbackType: 'image' | 'video' = mediaType === 'video' ? 'video' : 'image';
+  const resolvedMediaType: 'image' | 'video' = isImageSrc
+    ? 'image'
+    : isVideoSrc
+    ? 'video'
+    : normalizedFallbackType;
+  const preservedImageKind: GalleryMediaKind = mediaType === 'video' ? 'image' : mediaType;
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -239,7 +246,7 @@ export const MediaControl: React.FC<MediaControlProps> = ({
 
         onChange({
           url: uploaded.url,
-          type: 'image',
+          type: preservedImageKind,
         });
 
         setCompressionBadge(
@@ -418,7 +425,7 @@ export const MediaControl: React.FC<MediaControlProps> = ({
               const isVid = isVideoAssetUrl(val);
               onChange({
                 url: val,
-                type: isImg ? 'image' : isVid ? 'video' : mediaType,
+                type: isImg ? preservedImageKind : isVid ? 'video' : mediaType,
               });
             }}
             placeholder="Asset path or URL (e.g. /assets/work/photo.jpg)"
@@ -508,7 +515,7 @@ export const MediaControl: React.FC<MediaControlProps> = ({
               <span className="text-white/40">Format:</span>
               <button
                 type="button"
-                onClick={() => onChange({ type: 'image' })}
+                onClick={() => onChange({ type: preservedImageKind })}
                 className={`px-2 py-0.5 rounded cursor-pointer ${resolvedMediaType === 'image' ? 'bg-white/20 text-white font-bold' : 'text-white/50 hover:text-white'}`}
               >
                 Image
@@ -532,7 +539,10 @@ export const MediaControl: React.FC<MediaControlProps> = ({
                 key={asset.url}
                 type="button"
                 onClick={() => {
-                  onChange({ url: asset.url, type: asset.type as 'image' | 'video' });
+                  onChange({
+                    url: asset.url,
+                    type: asset.type === 'video' ? 'video' : preservedImageKind,
+                  });
                   setShowPresets(false);
                 }}
                 className={`flex items-center gap-1.5 text-left p-1 rounded hover:bg-white/10 transition cursor-pointer ${url === asset.url ? 'bg-[#2563EB]/30 border border-[#2563EB]/40' : ''}`}

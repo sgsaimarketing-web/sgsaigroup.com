@@ -8,7 +8,7 @@
  * With Private Visual Website Content & Design Editor (CMS)
  */
 
-import React, { useState, useEffect, Suspense, lazy } from 'react';
+import React, { useState, useEffect, useRef, Suspense, lazy } from 'react';
 import { Header } from './components/Header.tsx';
 import { Hero } from './components/Hero.tsx';
 import { WhoWeAre } from './components/WhoWeAre.tsx';
@@ -50,6 +50,7 @@ function WebsiteContent() {
   const [preselectedObjective, setPreselectedObjective] = useState<string>('Brand Strategy & Creative');
   const [preselectedBriefNote, setPreselectedBriefNote] = useState<string>('');
   const [preselectionVersion, setPreselectionVersion] = useState<number>(0);
+  const lastWorkTriggerRef = useRef<HTMLElement | null>(null);
 
   const handleNavigateToWork = (categoryId?: string) => {
     if (categoryId) {
@@ -90,6 +91,13 @@ function WebsiteContent() {
       'ai-systems': 'AI Applications & Engineering',
     };
     const objective = categoryObjectiveMap[project.categoryId] || 'Brand Strategy & Creative';
+    trackConversionEvent('click_similar_project', {
+      placement: 'project_modal_cta',
+      service_category: objective,
+      project_id: project.id,
+      project_name: project.title,
+      project_category: project.categoryLabel,
+    });
     trackConversionEvent('consultation_cta_click', {
       placement: 'project_modal_cta',
       service_category: objective,
@@ -275,11 +283,20 @@ function WebsiteContent() {
             }
           />
 
-          {/* 06 — Selected Work: Five Interactive Categories & Case Study Showcase */}
+          {/* 06 — Selected Work: Curated Editorial Showcase & Case Studies */}
           <SelectedWork
             activeCategory={activeWorkCategory}
             onCategoryChange={setActiveWorkCategory}
             onSelectProject={(project) => {
+              if (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement) {
+                lastWorkTriggerRef.current = document.activeElement;
+              }
+              trackConversionEvent('open_case_study', {
+                project_id: project.id,
+                project_name: project.title,
+                project_category: project.categoryLabel,
+                project_status: project.statusLabel || (project.projectType === 'client' ? 'CLIENT PROJECT' : 'CUSTOM SYSTEM'),
+              });
               trackConversionEvent('case_study_view', {
                 project_id: project.id,
                 category_id: project.categoryId,
@@ -305,8 +322,24 @@ function WebsiteContent() {
       <ProjectModal
         project={selectedProject}
         allProjects={siteData.caseStudies}
-        onClose={() => setSelectedProject(null)}
-        onSelectProject={(project) => setSelectedProject(project)}
+        activeCategory={activeWorkCategory}
+        onClose={() => {
+          setSelectedProject(null);
+          const triggerEl = lastWorkTriggerRef.current;
+          lastWorkTriggerRef.current = null;
+          if (triggerEl && typeof requestAnimationFrame === 'function') {
+            requestAnimationFrame(() => triggerEl.focus());
+          }
+        }}
+        onSelectProject={(project) => {
+          trackConversionEvent('open_case_study', {
+            project_id: project.id,
+            project_name: project.title,
+            project_category: project.categoryLabel,
+            project_status: project.statusLabel || (project.projectType === 'client' ? 'CLIENT PROJECT' : 'CUSTOM SYSTEM'),
+          });
+          setSelectedProject(project);
+        }}
         onDiscussSimilar={handleDiscussSimilarProject}
       />
 

@@ -93,14 +93,18 @@ test('expertise section contains headline progression and all 6 core capabilitie
   );
 });
 
-test('selected work has 5 deliverable-led categories and rich case study dossiers', () => {
+test('selected work has 5 domain categories and 14 factual case study dossiers', () => {
   assert.equal(WORK_CATEGORIES.length, 5);
   const categoryIds = WORK_CATEGORIES.map((c) => c.id);
-  assert.ok(categoryIds.includes('brand-campaigns'));
-  assert.ok(categoryIds.includes('packaging-experience'));
-  assert.ok(categoryIds.includes('company-assets'));
-  assert.ok(categoryIds.includes('websites-commerce'));
-  assert.ok(categoryIds.includes('ai-systems'));
+  assert.deepEqual(categoryIds, [
+    'brand-campaigns',
+    'packaging-experience',
+    'company-assets',
+    'websites-commerce',
+    'ai-systems',
+  ]);
+  assert.equal(WORK_CATEGORIES[0].shortLabel, 'Brand & Campaigns');
+  assert.equal(categoryIds.includes('featured-work'), false);
   assert.equal(categoryIds.includes('corporate-solutions'), false);
 
   const kantha = CASE_STUDIES.find((c) => c.id === 'kantha-inflow-corporate-presence');
@@ -108,24 +112,23 @@ test('selected work has 5 deliverable-led categories and rich case study dossier
   assert.equal(kantha.projectType, 'client');
   assert.equal(kantha.categoryId, 'company-assets');
   assert.equal(kantha.gallery?.length, 3);
-  assert.ok(kantha.gallery?.every((item) => item.type === 'image'));
+  assert.ok(kantha.gallery?.every((item) => item.type !== 'video'));
 
   const mallora = CASE_STUDIES.find((c) => c.id === 'mallora-wellness-packaging');
   assert.ok(mallora);
   assert.equal(mallora.categoryId, 'websites-commerce');
 
-  const primaryProject = CASE_STUDIES.find(
-    (c) => c.id === 'nelson-trading-launch' || c.id === 'luxury-fragrance-launch'
-  );
+  const primaryProject = CASE_STUDIES.find((c) => c.id === 'nelson-trading-launch');
   assert.ok(primaryProject);
-  assert.equal(primaryProject.sector, 'FMCG');
+  assert.equal(primaryProject.title, 'Nelson Trading Brand Launch');
+  assert.equal(primaryProject.sector, 'FMCG · Premium Imports');
   assert.ok(primaryProject.challenge);
   assert.ok(primaryProject.approach);
   assert.ok(primaryProject.execution);
   assert.ok(primaryProject.outcome);
   assert.ok(primaryProject.thumbnails.length >= 3);
 
-  assert.equal(CASE_STUDIES.length, 12);
+  assert.equal(CASE_STUDIES.length, 14);
   for (const removedId of [
     'artisanal-fmcg-packaging',
     'luxury-retail-merchandising',
@@ -133,6 +136,7 @@ test('selected work has 5 deliverable-led categories and rich case study dossier
     'supply-chain-network-suite',
     'enterprise-workflow-automation',
     'connected-intelligence-dashboard',
+    'budget-planning-tools',
   ]) {
     assert.equal(
       CASE_STUDIES.some((c) => c.id === removedId),
@@ -141,34 +145,40 @@ test('selected work has 5 deliverable-led categories and rich case study dossier
     );
   }
 
+  const tcw = CASE_STUDIES.find((c) => c.id === 'tcw-mall-campaign-support');
+  assert.ok(tcw);
+  assert.equal(tcw.categoryId, 'brand-campaigns');
+  assert.equal(tcw.featuredRank, 2);
+  assert.equal(tcw.coverImage, '');
+
   const bss = CASE_STUDIES.find((c) => c.id === 'work-completion-inspection-system');
   assert.ok(bss);
   assert.equal(bss.projectType, 'client');
-  assert.equal(bss.statusLabel, 'Deployed Custom System');
+  assert.equal(bss.statusLabel, 'DEPLOYED SYSTEM');
   assert.equal(bss.categoryId, 'ai-systems');
   assert.equal(bss.coverImage.includes('kantha-'), false);
 
   const docOps = CASE_STUDIES.find((c) => c.id === 'business-document-operations-system');
   assert.ok(docOps);
   assert.equal(docOps.projectType, 'capability');
-  assert.equal(docOps.statusLabel, 'Custom-Built');
+  assert.equal(docOps.statusLabel, 'CUSTOM SYSTEM');
 
-  const budgetTools = CASE_STUDIES.find((c) => c.id === 'budget-planning-tools');
-  assert.ok(budgetTools);
-  assert.equal(budgetTools.projectType, 'capability');
-  assert.equal(budgetTools.statusLabel, 'Custom-Built');
+  const voucherPortal = CASE_STUDIES.find((c) => c.id === 'project-1795967787917');
+  assert.ok(voucherPortal);
+  assert.equal(voucherPortal.projectType, 'capability');
+  assert.equal(voucherPortal.statusLabel, 'CUSTOM SYSTEM');
 
   const contactDir = CASE_STUDIES.find((c) => c.id === 'smart-contact-capture-directory');
   assert.ok(contactDir);
   assert.equal(contactDir.projectType, 'capability');
-  assert.equal(contactDir.statusLabel, 'Custom-Built');
+  assert.equal(contactDir.statusLabel, 'CUSTOM SYSTEM');
   assert.equal(contactDir.categoryId, 'ai-systems');
 
   for (const nonVideoId of [
     'nelson-trading-launch',
     'work-completion-inspection-system',
     'business-document-operations-system',
-    'budget-planning-tools',
+    'project-1795967787917',
     'smart-contact-capture-directory',
   ]) {
     const item = CASE_STUDIES.find((c) => c.id === nonVideoId);
@@ -222,7 +232,7 @@ test('all case study assets exist on disk and non-video posters are typed as ima
       checkAssetExists(item.url);
       checkAssetExists(item.poster);
       if (item.url.endsWith('.webp') || item.url.endsWith('.png') || item.url.endsWith('.jpg')) {
-        assert.equal(item.type, 'image', `Image asset ${item.url} should not have type "video"`);
+        assert.notEqual(item.type, 'video', `Image asset ${item.url} should not have type "video"`);
       }
     }
   }

@@ -82,8 +82,10 @@ describe('Contact Form Direct Routing & Media CMS Verification', () => {
   // Test 4: Selected Work 3-Tab Schema Integrity
   it('verifies all case studies satisfy the 3-tab schema requirements (Media, Story, Dossier)', () => {
     CASE_STUDIES.forEach((project) => {
-      // Tab 1: Media
-      assert.ok(project.coverImage, `Project ${project.id} must have coverImage`);
+      // Tab 1: Media (TCW Mall intentionally keeps empty CSS-only cover until genuine CMS upload)
+      if (project.id !== 'tcw-mall-campaign-support') {
+        assert.ok(project.coverImage, `Project ${project.id} must have coverImage`);
+      }
       assert.ok(['cover', 'contain', undefined].includes(project.coverFit), 'Invalid coverFit');
       assert.ok(
         ['center', 'top', 'bottom', 'left', 'right', undefined].includes(project.coverFocalPoint),
@@ -267,14 +269,19 @@ describe('Contact Form Direct Routing & Media CMS Verification', () => {
     assert.strictEqual(updatedProject.hasVideo, true);
   });
 
-  // Test 14: Nelson Trading Launch Primary Publication (Clean Photography Assets Only)
-  it('publishes Nelson Trading Launch as the primary showcase project with clean photography and dedicated reels for video case studies', () => {
+  // Test 14: Primary Featured Project & Video Showcase Reels Integrity
+  it('publishes flagship featured project first and preserves verified video reel case studies', () => {
     const primary = CASE_STUDIES[0];
-    assert.strictEqual(primary.id, 'nelson-trading-launch');
-    assert.strictEqual(primary.title, 'Nelson Trading Launch');
-    assert.strictEqual(primary.sector, 'FMCG');
-    assert.strictEqual(primary.hasVideo, false);
+    assert.strictEqual(primary.id, 'work-completion-inspection-system');
+    assert.strictEqual(primary.featured, true);
+    assert.strictEqual(primary.featuredRank, 1);
     assert.ok(primary.coverImage, 'Primary project must have active cover image');
+
+    const nelson = CASE_STUDIES.find((p) => p.id === 'nelson-trading-launch')!;
+    assert.ok(nelson);
+    assert.strictEqual(nelson.title, 'Nelson Trading Brand Launch');
+    assert.strictEqual(nelson.sector, 'FMCG · Premium Imports');
+    assert.strictEqual(nelson.hasVideo, false);
 
     const reelProjects = CASE_STUDIES.filter((p) => p.hasVideo);
     assert.ok(reelProjects.length >= 2, 'Must preserve verified video reel case studies');
@@ -373,13 +380,20 @@ describe('Contact Form Direct Routing & Media CMS Verification', () => {
 
     assert.deepStrictEqual(
       hydrated.workCategories.map((category) => category.id),
-      ['brand-campaigns', 'packaging-experience', 'company-assets', 'websites-commerce', 'ai-systems']
+      [
+        'brand-campaigns',
+        'packaging-experience',
+        'company-assets',
+        'websites-commerce',
+        'ai-systems',
+      ]
     );
     const mallora = hydrated.caseStudies.find((project) => project.id === 'mallora-wellness-packaging');
     assert.strictEqual(mallora?.title, 'Custom Mallora CMS Title');
     assert.strictEqual(mallora?.categoryId, 'websites-commerce');
     assert.ok(hydrated.caseStudies.some((project) => project.id === 'kantha-inflow-corporate-presence'));
     assert.ok(hydrated.caseStudies.some((project) => project.id === 'kld-corporate-identity'));
+    assert.ok(hydrated.caseStudies.some((project) => project.id === 'tcw-mall-campaign-support'));
   });
 
   it('repairs the Mallora category after portfolio filters were already upgraded', () => {
@@ -403,7 +417,7 @@ describe('Contact Form Direct Routing & Media CMS Verification', () => {
     assert.strictEqual(mallora?.title, 'Mallora Wellness E-commerce Launch');
   });
 
-  it('upgrades removed placeholder case studies to factual NIRAE AI projects without wiping custom entries', () => {
+  it('upgrades removed placeholder case studies and reconciles live Supabase aliases, KLD deduping, BIHO captions, and TCW CSS placeholder safely', () => {
     const customEntry = {
       ...CASE_STUDIES[0],
       id: 'custom-client-system',
@@ -420,6 +434,49 @@ describe('Contact Form Direct Routing & Media CMS Verification', () => {
         { ...CASE_STUDIES[8], id: 'supply-chain-network-suite', title: 'Old Fictional Network' },
         { ...CASE_STUDIES[9], id: 'enterprise-workflow-automation', title: 'Old Fictional Automation' },
         { ...CASE_STUDIES[10], id: 'connected-intelligence-dashboard', title: 'Old Fictional Matrix' },
+        {
+          id: 'project-1795967722404',
+          title: 'Rasa Dunia',
+          coverImage: 'https://bhnrghkqxhqpvahuidfd.supabase.co/storage/v1/object/public/cms-media/images/rasa-dunia.webp',
+          categoryId: 'packaging-experience',
+        } as never,
+        {
+          id: 'project-1795967683794',
+          title: 'Mallora Wellness',
+          coverImage: 'https://bhnrghkqxhqpvahuidfd.supabase.co/storage/v1/object/public/cms-media/images/mallora.webp',
+          categoryId: 'websites-commerce',
+        } as never,
+        {
+          id: 'kld-corporate-identity',
+          title: 'KLD Corporate Identity',
+          coverImage: '/assets/work/kld-cover.webp',
+          categoryId: 'company-assets',
+        } as never,
+        {
+          id: 'project-1795967750811',
+          title: 'KLD Corporate Identity Duplicate',
+          coverImage: 'https://bhnrghkqxhqpvahuidfd.supabase.co/storage/v1/object/public/cms-media/images/kld-live.webp',
+          categoryId: 'company-assets',
+        } as never,
+        {
+          id: 'project-1796299705860',
+          title: 'Berjaya Sewerage — Corporate Profile & Market Credibility',
+          coverImage: 'https://bhnrghkqxhqpvahuidfd.supabase.co/storage/v1/object/public/cms-media/images/1796299774793-img-berjaya-profile-01.webp',
+          categoryId: 'company-assets',
+        } as never,
+        {
+          id: 'biho-festive-campaign',
+          title: 'BIHO Food Brand & Festive Campaigns',
+          categoryId: 'brand-campaigns',
+          gallery: [
+            {
+              id: 'b-4',
+              url: '/assets/work/biho-festive-poster.webp',
+              type: 'image',
+              caption: 'New 9:16 Asset 04',
+            },
+          ],
+        } as never,
         customEntry,
       ],
     });
@@ -427,9 +484,43 @@ describe('Contact Form Direct Routing & Media CMS Verification', () => {
     const ids = hydrated.caseStudies.map((c) => c.id);
     assert.ok(ids.includes('work-completion-inspection-system'));
     assert.ok(ids.includes('business-document-operations-system'));
-    assert.ok(ids.includes('budget-planning-tools'));
+    assert.ok(ids.includes('project-1795967787917'));
     assert.ok(ids.includes('smart-contact-capture-directory'));
+    assert.ok(ids.includes('rasa-dunia-packaging'));
+    assert.ok(ids.includes('mallora-wellness-packaging'));
+    assert.ok(ids.includes('tcw-mall-campaign-support'));
     assert.ok(ids.includes('custom-client-system'));
+    assert.strictEqual(ids.includes('project-1795967722404'), false);
+    assert.strictEqual(ids.includes('project-1795967683794'), false);
+    assert.strictEqual(ids.includes('project-1795967750811'), false);
+
+    const kld = hydrated.caseStudies.find((c) => c.id === 'kld-corporate-identity')!;
+    assert.strictEqual(kld.coverImage, '/assets/work/kld-cover.webp');
+
+    const soloAliasedKld = hydrateSiteData({
+      caseStudies: [
+        {
+          id: 'project-1795967750811',
+          title: 'KLD Corporate Identity Duplicate',
+          coverImage: 'https://bhnrghkqxhqpvahuidfd.supabase.co/storage/v1/object/public/cms-media/images/kld-live.webp',
+          categoryId: 'company-assets',
+        } as never,
+      ],
+    });
+    assert.strictEqual(
+      soloAliasedKld.caseStudies.find((c) => c.id === 'kld-corporate-identity')?.coverImage,
+      'https://bhnrghkqxhqpvahuidfd.supabase.co/storage/v1/object/public/cms-media/images/kld-live.webp'
+    );
+
+    const berjaya = hydrated.caseStudies.find((c) => c.id === 'project-1796299705860')!;
+    assert.strictEqual(berjaya.title, 'Berjaya Sewerage Corporate Profile');
+
+    const biho = hydrated.caseStudies.find((c) => c.id === 'biho-festive-campaign')!;
+    assert.strictEqual(Boolean(biho.gallery?.[0]?.caption?.includes('New 9:16 Asset')), false);
+
+    const tcw = hydrated.caseStudies.find((c) => c.id === 'tcw-mall-campaign-support')!;
+    assert.strictEqual(tcw.coverImage, '');
+
     for (const removed of [
       'artisanal-fmcg-packaging',
       'luxury-retail-merchandising',
