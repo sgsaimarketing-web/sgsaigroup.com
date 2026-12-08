@@ -6,6 +6,7 @@ import {
   resolveAnalyticsConfigWithEnv,
   sanitizeAnalyticsParams,
   trackConversionEvent,
+  trackPageView,
   updateConsentState,
 } from './analytics.ts';
 
@@ -30,6 +31,8 @@ function createStorageMock() {
 function setupBrowserGlobals() {
   const prevWindow = (globalThis as { window?: unknown }).window;
   const prevDocument = (globalThis as { document?: unknown }).document;
+  const prevNodeEnv = process.env.NODE_ENV;
+  process.env.NODE_ENV = 'production';
   const localStorage = createStorageMock();
   const sessionStorage = createStorageMock();
   const dataLayer: unknown[] = [];
@@ -61,6 +64,11 @@ function setupBrowserGlobals() {
     restore() {
       (globalThis as { window?: unknown }).window = prevWindow;
       (globalThis as { document?: unknown }).document = prevDocument;
+      if (prevNodeEnv === undefined) {
+        delete process.env.NODE_ENV;
+      } else {
+        process.env.NODE_ENV = prevNodeEnv;
+      }
     },
   };
 }
@@ -258,3 +266,69 @@ test('resolveAnalyticsConfigWithEnv supports VITE_GA_MEASUREMENT_ID fallback wit
     }
   }
 });
+
+test('trackPageView deduplicates consecutive routes, configures GA4 with send_page_view: false, and emits all site funnel events cleanly', () => {
+  const env = setupBrowserGlobals();
+  resetAnalyticsDedupeForTests();
+
+  try {
+    updateConsentState('granted');
+    env.gtagCalls.length = 0;
+    env.dataLayer.length = 0;
+
+    initializeAnalyticsTags({
+      ga4MeasurementId: 'G-TEST123456',
+      consentBannerEnabled: true,
+    });
+
+    const configCall = env.gtagCalls.find(
+      (args) => args[0] === 'config' && args[1] === 'G-TEST123456'
+    );
+    assert.ok(configCall, 'Expected GA4 config call');
+    assert.deepEqual(configCall?.[2], { send_page_view: false });
+
+    // Repeating same pathname + hash must be deduplicated
+    assert.equal(trackPageView('/', ''), false);
+    assert.equal(trackPageView('/privacy', ''), true);
+    assert.equal(trackPageView('/privacy', ''), false);
+
+    // GTM container takes priority over GA4 when configured
+    resetAnalyticsDedupeForTests();
+    env.gtagCalls.length = 0;
+    env.dataLayer.length = 0;
+    initializeAnalyticsTags({
+      ga4MeasurementId: 'G-TEST123456',
+      gtmContainerId: 'GTM-TEST999',
+      consentBannerEnabled: true,
+    });
+    assert.equal(
+      env.gtagCalls.some((args) => args[0] === 'config' && args[1] === 'G-TEST123456'),
+      false
+    );
+    assert.equal(trackPageView('/privacy', ''), true);
+    assert.ok(
+      env.dataLayer.some(
+        (entry) =>
+          typeof entry === 'object' &&
+          entry !== null &&
+          (entry as Record<string, unknown>).event === 'virtual_page_view'
+      )
+    );
+
+    // Verify all newly added non-PII events
+    assert.equal(trackConversionEvent('hero_cta_click', { cta_name: 'discuss_your_project' }), true);
+    assert.equal(trackConversionEvent('nirae_cta_click', { cta_name: 'explore_nirae_systems' }), true);
+    assert.equal(trackConversionEvent('portfolio_tab_view', { portfolio_category: 'ai-systems' }), true);
+    assert.equal(trackConversionEvent('portfolio_case_open', { project_slug: 'finance-portal' }), true);
+    assert.equal(trackConversionEvent('portfolio_video_play', { project_slug: 'biho-festive-campaign' }), true);
+    assert.equal(trackConversionEvent('whatsapp_click', { placement: 'footer' }), true);
+    assert.equal(trackConversionEvent('email_click', { placement: 'contact' }), true);
+    assert.equal(trackConversionEvent('complimentary_audit_click', { placement: 'contact_audit_panel' }), true);
+    assert.equal(trackConversionEvent('contact_form_submit_success', { service_category: 'Digital Marketing' }), true);
+    assert.equal(trackConversionEvent('contact_form_submit_error', { service_category: 'Digital Marketing' }), true);
+  } finally {
+    resetAnalyticsDedupeForTests();
+    env.restore();
+  }
+});
+

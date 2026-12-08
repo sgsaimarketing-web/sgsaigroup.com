@@ -21,7 +21,7 @@ import {
 } from '../data/siteContent.ts';
 import {
   sanitizeOfficialSocialUrl,
-  OfficialSocialPlatform,
+  type OfficialSocialPlatform,
 } from './socialChannels.ts';
 import {
   COMPLIMENTARY_AUDIT_PUBLIC_NAME,
@@ -691,23 +691,82 @@ export function hydrateCrawlerSiteData(raw: unknown): SiteData {
 
             const rawTitle = asNonEmptyString(cs.title, matchedFallback?.title || '');
             const rawSubtitle = asNonEmptyString(cs.subtitle, matchedFallback?.subtitle || '');
-
             let resolvedTitle = rawTitle;
             let resolvedSubtitle = rawSubtitle;
+
             if (resolvedId === 'mallora-wellness-packaging' && matchedFallback && LEGACY_MALLORA_CASE_TITLES.has(rawTitle)) {
               resolvedTitle = matchedFallback.title;
-              resolvedSubtitle = matchedFallback.subtitle;
             } else if (resolvedId === 'rasa-dunia-packaging' && matchedFallback && LEGACY_RASA_CASE_TITLES.has(rawTitle)) {
               resolvedTitle = matchedFallback.title;
-              resolvedSubtitle = matchedFallback.subtitle;
             } else if (resolvedId === 'project-1796299705860' && matchedFallback && LEGACY_BERJAYA_PROFILE_TITLES.has(rawTitle)) {
               resolvedTitle = matchedFallback.title;
-              resolvedSubtitle = matchedFallback.subtitle;
             } else if (resolvedId === 'kantha-inflow-corporate-presence' && matchedFallback && LEGACY_KANTHA_CASE_TITLES.has(rawTitle)) {
               resolvedTitle = matchedFallback.title;
-              resolvedSubtitle = matchedFallback.subtitle;
             } else if (resolvedId === 'kld-corporate-identity' && matchedFallback && LEGACY_KLD_CASE_TITLES.has(rawTitle)) {
               resolvedTitle = matchedFallback.title;
+            } else if (
+              resolvedId === 'project-1795967787917' &&
+              matchedFallback &&
+              rawTitle === 'Business Document & Voucher Portal'
+            ) {
+              resolvedTitle = matchedFallback.title;
+            } else if (
+              resolvedId === 'business-document-operations-system' &&
+              matchedFallback &&
+              (rawTitle === 'Business Document & Operations System' ||
+                rawTitle === 'Business Documents & Operations System')
+            ) {
+              resolvedTitle = matchedFallback.title;
+            }
+
+            if (resolvedId === 'mallora-wellness-packaging' && matchedFallback) {
+              if (
+                LEGACY_MALLORA_CASE_TITLES.has(rawTitle) ||
+                rawSubtitle ===
+                  'Packaging direction, e-commerce storefront setup and launch visuals for an emerging wellness brand.'
+              ) {
+                resolvedSubtitle = matchedFallback.subtitle;
+              }
+            } else if (resolvedId === 'rasa-dunia-packaging' && matchedFallback) {
+              if (
+                LEGACY_RASA_CASE_TITLES.has(rawTitle) ||
+                rawSubtitle ===
+                  'A coordinated premium packaging direction for nuts, dates and Grade A ikan bilis.'
+              ) {
+                resolvedSubtitle = matchedFallback.subtitle;
+              }
+            } else if (resolvedId === 'project-1796299705860' && matchedFallback) {
+              if (
+                LEGACY_BERJAYA_PROFILE_TITLES.has(rawTitle) ||
+                rawSubtitle ===
+                  'A market-facing company profile translating operational experience, leadership and technical capability into a credible business asset.'
+              ) {
+                resolvedSubtitle = matchedFallback.subtitle;
+              }
+            } else if (resolvedId === 'kantha-inflow-corporate-presence' && matchedFallback && LEGACY_KANTHA_CASE_TITLES.has(rawTitle)) {
+              resolvedSubtitle = matchedFallback.subtitle;
+            } else if (resolvedId === 'kld-corporate-identity' && matchedFallback && LEGACY_KLD_CASE_TITLES.has(rawTitle)) {
+              resolvedSubtitle = matchedFallback.subtitle;
+            } else if (
+              resolvedId === 'biho-festive-campaign' &&
+              matchedFallback &&
+              rawSubtitle ===
+                'Ongoing social and festive campaigns rooted in BIHO’s Malaysian food heritage and halal-certified range.'
+            ) {
+              resolvedSubtitle = matchedFallback.subtitle;
+            } else if (
+              resolvedId === 'mykaapie-filter-coffee' &&
+              matchedFallback &&
+              rawSubtitle ===
+                'Launch content bringing South Indian filter-coffee culture to a modern Malaysian audience.'
+            ) {
+              resolvedSubtitle = matchedFallback.subtitle;
+            } else if (
+              resolvedId === TCW_MALL_PROJECT_ID &&
+              matchedFallback &&
+              rawSubtitle ===
+                'Multi-brand campaign videos and promotional posters supporting Dimes, Vico, Beanies and Oatside across retail channels.'
+            ) {
               resolvedSubtitle = matchedFallback.subtitle;
             } else if (
               resolvedId === 'work-completion-inspection-system' &&
@@ -720,10 +779,10 @@ export function hydrateCrawlerSiteData(raw: unknown): SiteData {
               resolvedId === 'business-document-operations-system' &&
               matchedFallback &&
               (rawTitle === 'Business Document & Operations System' ||
+                rawTitle === 'Business Documents & Operations System' ||
                 rawSubtitle ===
                   'Integrated quotations, job records, purchase orders, vendor tracking and approval workflows built to keep daily operations structured and traceable.')
             ) {
-              resolvedTitle = matchedFallback.title;
               resolvedSubtitle = matchedFallback.subtitle;
             } else if (
               resolvedId === 'smart-contact-capture-directory' &&
@@ -734,6 +793,37 @@ export function hydrateCrawlerSiteData(raw: unknown): SiteData {
                   'Structured business card and contact intake system that organises supplier, client and partner details with one-tap WhatsApp follow-up.')
             ) {
               resolvedSubtitle = matchedFallback.subtitle;
+            }
+
+            let resolvedExecution = asNonEmptyString(cs.execution, matchedFallback?.execution || '');
+            if (resolvedId === 'project-1796299705860' && matchedFallback) {
+              if (
+                resolvedExecution.includes(';') ||
+                /editorial design\.|milestone timeline\./i.test(resolvedExecution)
+              ) {
+                resolvedExecution = matchedFallback.execution;
+              }
+            } else if (resolvedId === 'kantha-inflow-corporate-presence' && matchedFallback) {
+              if (
+                resolvedExecution.includes(';') ||
+                resolvedExecution.startsWith('Company-profile structure and content direction')
+              ) {
+                resolvedExecution = matchedFallback.execution;
+              }
+            } else if (resolvedId === 'kld-corporate-identity' && matchedFallback) {
+              if (
+                resolvedExecution ===
+                'Company profile, business-card design and coordinated corporate assets for client-facing communication.'
+              ) {
+                resolvedExecution = matchedFallback.execution;
+              }
+            } else if (resolvedId === 'mallora-wellness-packaging' && matchedFallback) {
+              if (
+                resolvedExecution ===
+                'Initial packaging design, e-commerce setup, product presentation, and coordinated launch-ready visual assets.'
+              ) {
+                resolvedExecution = matchedFallback.execution;
+              }
             }
 
             const rawCategoryId = asNonEmptyString(
@@ -767,13 +857,26 @@ export function hydrateCrawlerSiteData(raw: unknown): SiteData {
                       resolvedId === 'biho-festive-campaign' && /^New\s+9:16\s+Asset/i.test(rawCaption)
                         ? matchedFallback?.gallery?.[gIdx]?.caption
                         : undefined;
+                    const cleanedMalloraCaption =
+                      resolvedId === 'mallora-wellness-packaging' &&
+                      /actual client assets to follow|representative packaging and e-commerce mockup/i.test(rawCaption)
+                        ? 'Packaging and e-commerce launch direction'
+                        : undefined;
+                    const rawAlt = typeof g.alt === 'string' ? g.alt.trim() : '';
+                    const cleanedMalloraAlt =
+                      resolvedId === 'mallora-wellness-packaging' &&
+                      /actual client assets to follow|representative packaging and e-commerce mockup/i.test(rawAlt)
+                        ? 'Mallora Wellness packaging and e-commerce launch direction'
+                        : rawAlt;
                     return {
                       id: asNonEmptyString(g.id, `media-${gIdx}`),
                       url: gUrl,
                       type: gType,
                       ...(typeof g.title === 'string' && g.title.trim() ? { title: g.title.trim() } : {}),
-                      ...(typeof g.alt === 'string' && g.alt.trim() ? { alt: g.alt.trim() } : {}),
-                      ...(bihoCapFallback || rawCaption ? { caption: bihoCapFallback || rawCaption } : {}),
+                      ...(cleanedMalloraAlt ? { alt: cleanedMalloraAlt } : {}),
+                      ...(bihoCapFallback || cleanedMalloraCaption || rawCaption
+                        ? { caption: bihoCapFallback || cleanedMalloraCaption || rawCaption }
+                        : {}),
                       ...(typeof g.aspectRatio === 'string' ? { aspectRatio: g.aspectRatio as GalleryMediaItem['aspectRatio'] } : {}),
                       ...(typeof g.fit === 'string' ? { fit: g.fit as GalleryMediaItem['fit'] } : {}),
                       ...(typeof g.focalPoint === 'string' ? { focalPoint: g.focalPoint as GalleryMediaItem['focalPoint'] } : {}),
@@ -839,7 +942,7 @@ export function hydrateCrawlerSiteData(raw: unknown): SiteData {
               ...(sanitizedGallery ? { gallery: sanitizedGallery } : {}),
               challenge: asNonEmptyString(cs.challenge, matchedFallback?.challenge || ''),
               approach: asNonEmptyString(cs.approach, matchedFallback?.approach || ''),
-              execution: asNonEmptyString(cs.execution, matchedFallback?.execution || ''),
+              execution: resolvedExecution,
               outcome: asNonEmptyString(cs.outcome, matchedFallback?.outcome || ''),
               tags: asStringArray(cs.tags, matchedFallback?.tags || []),
               _wasAlias: Boolean(aliasedId),
@@ -977,7 +1080,8 @@ export function hydrateCrawlerSiteData(raw: unknown): SiteData {
       ? CONTACT_CONTENT.footerTagline
       : rawFooterTagline,
     footerPrivacy:
-      rawFooterPrivacy === 'Information shared here is used strictly to respond to your enquiry.'
+      rawFooterPrivacy === 'Information shared here is used strictly to respond to your enquiry.' ||
+      rawFooterPrivacy === 'Details you share by email or phone are used only to respond to your enquiry.'
         ? CONTACT_CONTENT.footerPrivacy
         : rawFooterPrivacy,
     brandAudit: isLegacyBrandAudit
@@ -1174,7 +1278,16 @@ export function renderCrawlerSemanticHtml(data: SiteData): string {
             <dl class="grid md:grid-cols-2 gap-4 text-sm">
               <div><dt class="font-semibold text-slate-900">${usesDeliverableDossier ? 'Overview / Challenge' : 'Challenge'}</dt><dd class="text-slate-600 mt-1">${escapeHtml(cs.challenge)}</dd></div>
               <div><dt class="font-semibold text-slate-900">${usesDeliverableDossier ? 'Our Direction' : 'Approach'}</dt><dd class="text-slate-600 mt-1">${escapeHtml(cs.approach)}</dd></div>
-              <div><dt class="font-semibold text-slate-900">${usesDeliverableDossier ? 'Delivered' : 'Execution'}</dt><dd class="text-slate-600 mt-1">${escapeHtml(cs.execution)}</dd></div>
+              <div><dt class="font-semibold text-slate-900">${usesDeliverableDossier ? 'Delivered' : 'Execution'}</dt>${
+                cs.execution.includes('\n')
+                  ? `<dd class="text-slate-600 mt-1"><ul class="list-disc pl-4 space-y-1">${cs.execution
+                      .split(/\r?\n/)
+                      .map((line) => line.replace(/^[-•]\s*/, '').replace(/\.\s*$/, '').trim())
+                      .filter(Boolean)
+                      .map((line) => `<li>${escapeHtml(line)}</li>`)
+                      .join('')}</ul></dd>`
+                  : `<dd class="text-slate-600 mt-1">${escapeHtml(cs.execution)}</dd>`
+              }</div>
               <div><dt class="font-semibold text-slate-900">${usesDeliverableDossier ? 'Business Value' : 'Outcome'}</dt><dd class="text-slate-600 mt-1">${escapeHtml(cs.outcome)}</dd></div>
             </dl>
             ${tagsHtml ? `<div class="mt-4 flex flex-wrap gap-2">${tagsHtml}</div>` : ''}
@@ -1272,7 +1385,7 @@ export function renderCrawlerSemanticHtml(data: SiteData): string {
 
         <section id="nirae-ai" class="bg-[#070A11] text-white px-6 py-20 border-t border-white/10">
           <div class="mx-auto max-w-7xl">
-            <p class="text-xs font-semibold uppercase tracking-[0.2em] text-sky-400 mb-3">NIRAE AI · TECHNOLOGY BY ${escapeHtml(data.config.brandName.toUpperCase())}</p>
+            <p class="text-xs font-semibold uppercase tracking-[0.2em] text-sky-400 mb-3">NIRAE AI · TECHNOLOGY BY ${escapeHtml(data.config.brandName.trim().toUpperCase())}</p>
             <h2 class="text-3xl md:text-5xl font-extrabold tracking-tight mb-4">Intelligence that brings business into focus.</h2>
             <p class="text-lg text-slate-300 max-w-3xl mb-3 leading-relaxed">Practical systems that help teams organise operational information and act with greater clarity.</p>
             <p class="text-sm font-semibold text-white/90 mb-8">Observe. Organise. Act.</p>
@@ -1353,7 +1466,7 @@ export function renderCrawlerSemanticHtml(data: SiteData): string {
           <div class="text-xs text-slate-400">
             <p>${escapeHtml(data.config.regions)}</p>
             <p class="mt-1">WhatsApp / TK: ${escapeHtml(data.config.phoneTK)}${data.config.phoneAppointments ? ` · Appointments: ${escapeHtml(data.config.phoneAppointments)}` : ''}</p>
-            <p class="mt-1">${escapeHtml(data.config.copyright && data.config.copyright.includes('SA0658351-U') ? data.config.copyright : `${data.config.copyright || '© 2026 SGS AI Marketing. All rights reserved.'} · SSM Registration No. SA0658351-U`)}</p>
+            <p class="mt-1">${escapeHtml(data.config.copyright && data.config.copyright.includes('SA0658351-U') ? data.config.copyright : `${data.config.copyright || '© 2026 SGS AI Marketing. All rights reserved.'} · SSM Registration No. SA0658351-U`)} · <a href="/privacy" class="underline hover:text-white">Privacy Notice</a></p>
           </div>
         </div>
       </footer>
@@ -1708,6 +1821,138 @@ export function injectPrerenderedRootHtml(templateHtml: string, data: SiteData):
     output = output.replace(rootDivPattern, `<div id="root">\n${semanticHtml}\n</div>`);
   }
 
+  return output;
+}
+
+/**
+ * Semantic HTML fallback for `/privacy` so crawlers and non-JS requests
+ * receive a complete, well-structured Privacy Notice document.
+ */
+export function renderPrivacyCrawlerHtml(data: SiteData): string {
+  const brandName = escapeHtml(data.config.brandName || 'SGS AI Group');
+  const marketingName = escapeHtml(data.config.marketingBrandName || 'SGS AI Marketing');
+  const email = escapeHtml(data.config.email || 'marketing@sgsaigroup.com');
+  const phoneTK = escapeHtml(data.config.phoneTK || '+60 11-3944 0907');
+
+  return `<div data-sgs-prerender="privacy" class="min-h-screen bg-[#0F1218] text-white">
+      <header class="sticky top-0 z-40 border-b border-white/10 bg-[#0F1218]/95">
+        <div class="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
+          <a href="${CANONICAL_ORIGIN}/" class="font-bold tracking-tight text-white">${brandName}</a>
+          <a href="${CANONICAL_ORIGIN}/#contact" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white">Contact Us</a>
+        </div>
+      </header>
+      <main class="mx-auto max-w-4xl px-6 py-16 space-y-8">
+        <header class="space-y-3 border-b border-white/10 pb-8">
+          <p class="text-xs font-semibold uppercase tracking-[0.2em] text-sky-400">PRIVACY NOTICE</p>
+          <h1 class="text-3xl md:text-5xl font-extrabold tracking-tight text-white">Privacy Notice — ${marketingName}</h1>
+          <p class="text-sm text-slate-300">${marketingName} (SSM Registration No. ${SSM_REGISTRATION_NUMBER}), operating under ${brandName}, Malaysia &amp; Singapore.</p>
+        </header>
+        <section class="space-y-2">
+          <h2 class="text-xl font-bold text-white">Information We Collect</h2>
+          <p class="text-slate-300 text-sm leading-relaxed">When you submit our contact enquiry form, request a Complimentary 2-Page Brand &amp; Digital Presence Audit, or contact us via WhatsApp, email, or phone, we collect your name, email address, company name, service selection, project summary, and details you voluntarily share.</p>
+        </section>
+        <section class="space-y-2">
+          <h2 class="text-xl font-bold text-white">How We Use Information</h2>
+          <p class="text-slate-300 text-sm leading-relaxed">Details submitted are used solely to review your enquiry, prepare relevant follow-up information, communicate with you regarding brand strategy, digital marketing, website, or NIRAE AI system requests, and maintain internal communication records.</p>
+        </section>
+        <section class="space-y-2">
+          <h2 class="text-xl font-bold text-white">Analytics &amp; Measurement</h2>
+          <p class="text-slate-300 text-sm leading-relaxed">Aggregate analytics measurement helps understand public page views and engagement without sending names, email addresses, or enquiry message contents into analytics payloads.</p>
+        </section>
+        <section class="space-y-2">
+          <h2 class="text-xl font-bold text-white">Your Rights &amp; Contact</h2>
+          <p class="text-slate-300 text-sm leading-relaxed">You may request access to, correction of, or deletion of personal information you submitted by emailing <a href="mailto:${email}" class="underline text-sky-400">${email}</a> or calling ${phoneTK}.</p>
+        </section>
+        <p class="text-xs text-slate-400 border-t border-white/10 pt-6">General privacy notice provided for website transparency and enquiry communication; obtain formal Malaysian PDPA legal advice if formal regulatory review is required.</p>
+      </main>
+    </div>`;
+}
+
+export function injectPrerenderedPrivacyHtml(templateHtml: string, data: SiteData): string {
+  const privacyTitle = `Privacy Notice | ${escapeHtml(asNonEmptyString(data.config.marketingBrandName, 'SGS AI Marketing'))}`;
+  const privacyDesc =
+    'Privacy Notice for SGS AI Marketing (SA0658351-U) and SGS AI Group explaining how contact enquiry, WhatsApp, and email communications are handled.';
+  const privacyUrl = `${CANONICAL_ORIGIN}/privacy`;
+  const privacyHtml = renderPrivacyCrawlerHtml(data);
+
+  let output = templateHtml;
+  output = output.replace(/<html(\s+[^>]*)lang=["']en["']/i, '<html$1lang="en-MY"');
+  output = output.replace(/<title>[\s\S]*?<\/title>/i, `<title>${privacyTitle}</title>`);
+  output = output.replace(
+    /<meta\s+name=["']description["'][\s\S]*?\/?>/i,
+    `<meta name="description" content="${escapeHtml(privacyDesc)}" />`
+  );
+  output = output.replace(
+    /<meta\s+name=["']robots["'][\s\S]*?\/?>/i,
+    `<meta name="robots" content="index, follow" />`
+  );
+  output = output.replace(
+    /<link\s+rel=["']canonical["'][\s\S]*?\/?>/i,
+    `<link rel="canonical" href="${privacyUrl}" />`
+  );
+  output = output.replace(
+    /<meta\s+property=["']og:url["'][\s\S]*?\/?>/i,
+    `<meta property="og:url" content="${privacyUrl}" />`
+  );
+  output = output.replace(
+    /<meta\s+property=["']og:title["'][\s\S]*?\/?>/i,
+    `<meta property="og:title" content="${privacyTitle}" />`
+  );
+  output = output.replace(
+    /<meta\s+property=["']og:description["'][\s\S]*?\/?>/i,
+    `<meta property="og:description" content="${escapeHtml(privacyDesc)}" />`
+  );
+  output = output.replace(
+    /<meta\s+name=["']twitter:title["'][\s\S]*?\/?>/i,
+    `<meta name="twitter:title" content="${privacyTitle}" />`
+  );
+  output = output.replace(
+    /<meta\s+name=["']twitter:description["'][\s\S]*?\/?>/i,
+    `<meta name="twitter:description" content="${escapeHtml(privacyDesc)}" />`
+  );
+
+  const webPageSchema = `<script type="application/ld+json">\n${serializeJsonLd({
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    '@id': `${privacyUrl}#webpage`,
+    url: privacyUrl,
+    name: 'Privacy Notice | SGS AI Marketing',
+    description: privacyDesc,
+    inLanguage: 'en-MY',
+    isPartOf: { '@id': `${CANONICAL_ORIGIN}/#website` },
+  })}\n</script>`;
+  output = output.replace(
+    /<script\s+type=["']application\/ld\+json["'][\s\S]*?<\/script>/i,
+    webPageSchema
+  );
+
+  const rootDivPattern = /<div\s+id=["']root["']\s*>\s*<\/div>/i;
+  if (rootDivPattern.test(output)) {
+    output = output.replace(rootDivPattern, `<div id="root">\n${privacyHtml}\n</div>`);
+  }
+
+  return output;
+}
+
+/**
+ * Ensures private CMS routes (/admin or ?edit/?editor/?cms) emit strict noindex directives.
+ */
+export function applyAdminNoIndexMeta(templateHtml: string): string {
+  let output = templateHtml;
+  output = output.replace(/<html(\s+[^>]*)lang=["']en["']/i, '<html$1lang="en-MY"');
+  output = output.replace(
+    /<title>[\s\S]*?<\/title>/i,
+    '<title>Private CMS Admin | SGS AI Marketing</title>'
+  );
+  if (/<meta\s+name=["']robots["']/i.test(output)) {
+    output = output.replace(
+      /<meta\s+name=["']robots["'][\s\S]*?\/?>/i,
+      '<meta name="robots" content="noindex, nofollow" />'
+    );
+  } else {
+    output = output.replace(/<\/head>/i, '  <meta name="robots" content="noindex, nofollow" />\n  </head>');
+  }
+  output = output.replace(/<link\s+rel=["']canonical["'][\s\S]*?\/?>\s*/i, '');
   return output;
 }
 

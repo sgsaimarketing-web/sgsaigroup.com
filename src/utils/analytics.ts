@@ -38,6 +38,7 @@ declare global {
 const recentEvents = new Map<string, number>();
 let initializedTagSignature = '';
 let activeConfigSnapshot: AnalyticsConfig = {};
+let lastTrackedPageLocation = '';
 
 export function isValidGa4Id(val?: string): boolean {
   return typeof val === 'string' && /^G-[A-Z0-9]{6,14}$/i.test(val.trim());
@@ -51,11 +52,11 @@ export function isValidGoogleAdsId(val?: string): boolean {
   return typeof val === 'string' && /^AW-[0-9]{6,14}$/i.test(val.trim());
 }
 
-function readViteGaMeasurementId(): string {
+function readEnvValue(key: string): string {
   try {
-    const metaEnv = (import.meta as { env?: Record<string, string | undefined> }).env;
-    const rawMeta = metaEnv?.VITE_GA_MEASUREMENT_ID;
-    if (typeof rawMeta === 'string' && isValidGa4Id(rawMeta)) {
+    const metaEnv = (import.meta as { env?: Record<string, string | boolean | undefined> }).env;
+    const rawMeta = metaEnv?.[key];
+    if (typeof rawMeta === 'string' && rawMeta.trim().length > 0) {
       return rawMeta.trim();
     }
   } catch {
@@ -63,8 +64,8 @@ function readViteGaMeasurementId(): string {
   }
   try {
     if (typeof process !== 'undefined') {
-      const rawProc = process.env?.VITE_GA_MEASUREMENT_ID;
-      if (typeof rawProc === 'string' && isValidGa4Id(rawProc)) {
+      const rawProc = process.env?.[key];
+      if (typeof rawProc === 'string' && rawProc.trim().length > 0) {
         return rawProc.trim();
       }
     }
@@ -74,14 +75,55 @@ function readViteGaMeasurementId(): string {
   return '';
 }
 
+function isProductionRuntime(): boolean {
+  try {
+    const metaEnv = (import.meta as { env?: Record<string, string | boolean | undefined> }).env;
+    if (metaEnv && typeof metaEnv.PROD === 'boolean') {
+      return metaEnv.PROD;
+    }
+  } catch {
+    // ignore
+  }
+  if (typeof process !== 'undefined' && process.env?.NODE_ENV) {
+    return process.env.NODE_ENV !== 'development';
+  }
+  return true;
+}
+
+function readViteGaMeasurementId(): string {
+  const val = readEnvValue('VITE_GA_MEASUREMENT_ID');
+  return isValidGa4Id(val) ? val : '';
+}
+
+function readViteGtmContainerId(): string {
+  const val = readEnvValue('VITE_GTM_CONTAINER_ID');
+  return isValidGtmId(val) ? val : '';
+}
+
 export function resolveAnalyticsConfigWithEnv(config?: AnalyticsConfig): AnalyticsConfig {
   const base: AnalyticsConfig = config ? { ...config } : {};
+
+  // Strictly reject misconfigured GTM IDs supplied in ga4MeasurementId or vice versa
   if (!isValidGa4Id(base.ga4MeasurementId)) {
     const envGaId = readViteGaMeasurementId();
-    if (envGaId) {
-      base.ga4MeasurementId = envGaId;
-    }
+    base.ga4MeasurementId = envGaId;
+  } else {
+    base.ga4MeasurementId = base.ga4MeasurementId!.trim();
   }
+
+  if (!isValidGtmId(base.gtmContainerId)) {
+    const envGtmId = readViteGtmContainerId();
+    base.gtmContainerId = envGtmId;
+  } else {
+    base.gtmContainerId = base.gtmContainerId!.trim();
+  }
+
+  if (!isValidGoogleAdsId(base.googleAdsId)) {
+    base.googleAdsId = '';
+  } else {
+    base.googleAdsId = base.googleAdsId!.trim();
+  }
+
   return base;
 }
 
@@ -190,7 +232,7 @@ export function updateConsentState(choice: ConsentChoice): void {
 }
 
 function appendScriptOnce(id: string, src: string): void {
-  if (typeof document === 'undefined') return;
+  if (typeof document === 'undefined' || !document.head) return;
   if (document.getElementById(id)) return;
   const script = document.createElement('script');
   script.id = id;
@@ -199,66 +241,137 @@ function appendScriptOnce(id: string, src: string): void {
   document.head.appendChild(script);
 }
 
+function prependGtmNoscriptOnce(gtmId: string): void {
+  if (typeof document === 'undefined' || !document.body) return;
+  const id = 'sgs-gtm-noscript';
+  if (document.getElementById(id)) return;
+  if (typeof document.createElement !== 'function') return;
+  const noscript = document.createElement('noscript');
+  noscript.id = id;
+  const iframe = document.createElement('iframe');
+  iframe.src = `https://www.googletagmanager.com/ns.html?id=${encodeURIComponent(gtmId)}`;
+  iframe.height = '0';
+  iframe.width = '0';
+  iframe.style.display = 'none';
+  iframe.style.visibility = 'hidden';
+  noscript.appendChild(iframe);
+  if (typeof document.body.prepend === 'function') {
+    document.body.prepend(noscript);
+  } else if (typeof document.body.appendChild === 'function') {
+    document.body.appendChild(noscript);
+  }
+}
+
 /**
- * Lazily initializes Google Tag Manager / GA4 / Google Ads tags only when configured
- * and aligned with Google Consent Mode v2.
+ * Lazily initializes Google Tag Manager or GA4/Google Ads tags strictly in production
+ * when valid measurement IDs exist, preferring GTM if both GTM and GA4 are present
+ * to avoid duplicate page views.
  */
 export function initializeAnalyticsTags(config?: AnalyticsConfig): void {
   if (typeof window === 'undefined') return;
-  const resolved = resolveAnalyticsConfigWithEnv(config);
-  activeConfigSnapshot = resolved;
-  captureAttributionFromUrl();
+  try {
+    const resolved = resolveAnalyticsConfigWithEnv(config);
+    activeConfigSnapshot = resolved;
+    captureAttributionFromUrl();
 
-  if (!hasConfiguredTrackingTags(resolved)) return;
+    if (!hasConfiguredTrackingTags(resolved)) return;
+    if (!isProductionRuntime()) return;
 
-  const consentRequired = resolved.consentBannerEnabled !== false;
-  const storedConsent = getStoredConsent();
-  const effectiveConsent: ConsentChoice = consentRequired
-    ? storedConsent || 'denied'
-    : 'granted';
+    const consentRequired = resolved.consentBannerEnabled !== false;
+    const storedConsent = getStoredConsent();
+    const effectiveConsent: ConsentChoice = consentRequired
+      ? storedConsent || 'denied'
+      : 'granted';
 
-  ensureGtagStub();
-  window.gtag?.('consent', 'default', {
-    analytics_storage: effectiveConsent,
-    ad_storage: effectiveConsent,
-    ad_user_data: effectiveConsent,
-    ad_personalization: effectiveConsent,
-  });
+    ensureGtagStub();
+    window.gtag?.('consent', 'default', {
+      analytics_storage: effectiveConsent,
+      ad_storage: effectiveConsent,
+      ad_user_data: effectiveConsent,
+      ad_personalization: effectiveConsent,
+    });
 
-  const ga4Id = isValidGa4Id(resolved.ga4MeasurementId) ? resolved.ga4MeasurementId!.trim() : '';
-  const adsId = isValidGoogleAdsId(resolved.googleAdsId) ? resolved.googleAdsId!.trim() : '';
-  const gtmId = isValidGtmId(resolved.gtmContainerId) ? resolved.gtmContainerId!.trim() : '';
+    const ga4Id = isValidGa4Id(resolved.ga4MeasurementId) ? resolved.ga4MeasurementId!.trim() : '';
+    const adsId = isValidGoogleAdsId(resolved.googleAdsId) ? resolved.googleAdsId!.trim() : '';
+    const gtmId = isValidGtmId(resolved.gtmContainerId) ? resolved.gtmContainerId!.trim() : '';
 
-  const signature = `${ga4Id}|${adsId}|${gtmId}|${effectiveConsent}`;
-  if (signature === initializedTagSignature) return;
-  initializedTagSignature = signature;
+    const signature = `${ga4Id}|${adsId}|${gtmId}|${effectiveConsent}`;
+    if (signature === initializedTagSignature) return;
+    initializedTagSignature = signature;
 
-  // Respect explicit denial or unconsented mode when consent banner is enabled
-  if (consentRequired && effectiveConsent !== 'granted') {
-    return;
+    // Respect explicit denial or unconsented mode when consent banner is enabled
+    if (consentRequired && effectiveConsent !== 'granted') {
+      return;
+    }
+
+    if (gtmId) {
+      window.dataLayer?.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
+      appendScriptOnce(
+        'sgs-gtm-script',
+        `https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(gtmId)}`
+      );
+      prependGtmNoscriptOnce(gtmId);
+      // GTM manages downstream tags; do not also inject gtag.js for GA4 to prevent double page views.
+      if (adsId) {
+        window.gtag?.('config', adsId);
+      }
+      return;
+    }
+
+    const primaryGtagId = ga4Id || adsId;
+    if (primaryGtagId) {
+      window.gtag?.('js', new Date());
+      appendScriptOnce(
+        'sgs-gtag-script',
+        `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(primaryGtagId)}`
+      );
+      if (ga4Id) {
+        // Defer page_view to controlled deduplicated tracker so SPA route/hash changes stay accurate
+        window.gtag?.('config', ga4Id, { send_page_view: false });
+        trackPageView(window.location.pathname || '/', window.location.hash || '');
+      }
+      if (adsId) {
+        window.gtag?.('config', adsId);
+      }
+    }
+  } catch {
+    // Analytics failure must never block website rendering
+  }
+}
+
+export function trackPageView(pathname: string, hash = ''): boolean {
+  if (typeof window === 'undefined' || !isProductionRuntime()) return false;
+  if (!hasConfiguredTrackingTags(activeConfigSnapshot)) return false;
+
+  const consentRequired = activeConfigSnapshot.consentBannerEnabled !== false;
+  if (consentRequired && getStoredConsent() !== 'granted') {
+    return false;
   }
 
-  if (gtmId) {
-    window.dataLayer?.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
-    appendScriptOnce(
-      'sgs-gtm-script',
-      `https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(gtmId)}`
-    );
+  const normalizedPath = pathname || '/';
+  const normalizedHash = hash || '';
+  const fullLocation = `${normalizedPath}${normalizedHash}`;
+  if (fullLocation === lastTrackedPageLocation) {
+    return false;
   }
+  lastTrackedPageLocation = fullLocation;
 
-  const primaryGtagId = ga4Id || adsId;
-  if (primaryGtagId) {
-    window.gtag?.('js', new Date());
-    appendScriptOnce(
-      'sgs-gtag-script',
-      `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(primaryGtagId)}`
-    );
-    if (ga4Id) {
-      window.gtag?.('config', ga4Id, { send_page_view: true });
+  try {
+    ensureGtagStub();
+    const payload = {
+      page_path: normalizedPath,
+      page_location: `${window.location.origin || ''}${fullLocation}`,
+      page_title: typeof document !== 'undefined' ? document.title : '',
+    };
+
+    if (isValidGtmId(activeConfigSnapshot.gtmContainerId)) {
+      window.dataLayer?.push({ event: 'virtual_page_view', ...payload });
+    } else if (isValidGa4Id(activeConfigSnapshot.ga4MeasurementId)) {
+      window.gtag?.('event', 'page_view', payload);
     }
-    if (adsId) {
-      window.gtag?.('config', adsId);
-    }
+    return true;
+  } catch {
+    return false;
   }
 }
 
@@ -279,6 +392,7 @@ const BLOCKED_PII_KEYS = new Set<string>([
   'message',
   'brief',
   'notes',
+  'project_brief',
   'companywebsite',
   'website',
   'url',
@@ -299,6 +413,16 @@ const BLOCKED_PII_KEYS = new Set<string>([
 ]);
 
 export type ConversionEventName =
+  | 'hero_cta_click'
+  | 'nirae_cta_click'
+  | 'portfolio_tab_view'
+  | 'portfolio_case_open'
+  | 'portfolio_video_play'
+  | 'whatsapp_click'
+  | 'email_click'
+  | 'complimentary_audit_click'
+  | 'contact_form_submit_success'
+  | 'contact_form_submit_error'
   | 'generate_lead'
   | 'brand_audit_cta_click'
   | 'brand_audit_form_started'
@@ -335,7 +459,7 @@ export function trackConversionEvent(
   eventName: ConversionEventName,
   params: Record<string, string | number | boolean> = {}
 ): boolean {
-  if (typeof window === 'undefined') return false;
+  if (typeof window === 'undefined' || !isProductionRuntime()) return false;
 
   if (!hasConfiguredTrackingTags(activeConfigSnapshot)) {
     return false;
@@ -346,56 +470,73 @@ export function trackConversionEvent(
     return false;
   }
 
-  const cleanParams = sanitizeAnalyticsParams(params);
-  const leadKey =
-    eventName === 'generate_lead'
-      ? String(cleanParams.enquiry_id || cleanParams.submission_ref || 'lead')
-      : '';
+  try {
+    const cleanParams = sanitizeAnalyticsParams(params);
+    const leadKey =
+      eventName === 'generate_lead'
+        ? String(cleanParams.enquiry_id || cleanParams.submission_ref || 'lead')
+        : '';
 
-  if (eventName === 'generate_lead' && committedLeadKeys.has(leadKey)) {
+    if (eventName === 'generate_lead' && committedLeadKeys.has(leadKey)) {
+      return false;
+    }
+
+    const dedupeKey = `${eventName}:${
+      cleanParams.enquiry_id ||
+      cleanParams.cta_name ||
+      cleanParams.placement ||
+      cleanParams.project_slug ||
+      cleanParams.project_id ||
+      cleanParams.project_name ||
+      cleanParams.portfolio_category ||
+      cleanParams.category_name ||
+      cleanParams.media_title ||
+      cleanParams.service_category ||
+      'global'
+    }`;
+    const now = Date.now();
+    const prev = recentEvents.get(dedupeKey);
+    if (prev && now - prev < 1500) {
+      return false;
+    }
+    recentEvents.set(dedupeKey, now);
+    if (eventName === 'generate_lead') {
+      committedLeadKeys.add(leadKey);
+    }
+
+    const attribution = getStoredAttribution();
+    const safePayload: Record<string, string | number | boolean> = {
+      ...cleanParams,
+      ...Object.fromEntries(
+        Object.entries(attribution).filter(
+          ([k, v]) => !BLOCKED_PII_KEYS.has(k.toLowerCase()) && typeof v === 'string' && v.length > 0
+        )
+      ),
+    };
+
+    ensureGtagStub();
+    window.dataLayer?.push({ event: eventName, ...safePayload });
+    window.gtag?.('event', eventName, safePayload);
+
+    if (
+      eventName === 'generate_lead' &&
+      isValidGoogleAdsId(activeConfigSnapshot.googleAdsId) &&
+      activeConfigSnapshot.googleAdsConversionLabel?.trim()
+    ) {
+      window.gtag?.('event', 'conversion', {
+        send_to: `${activeConfigSnapshot.googleAdsId!.trim()}/${activeConfigSnapshot.googleAdsConversionLabel.trim()}`,
+      });
+    }
+
+    return true;
+  } catch {
     return false;
   }
-
-  const dedupeKey = `${eventName}:${cleanParams.enquiry_id || cleanParams.placement || cleanParams.project_id || cleanParams.project_name || cleanParams.category_name || cleanParams.media_title || cleanParams.service_category || 'global'}`;
-  const now = Date.now();
-  const prev = recentEvents.get(dedupeKey);
-  if (prev && now - prev < 1500) {
-    return false;
-  }
-  recentEvents.set(dedupeKey, now);
-  if (eventName === 'generate_lead') {
-    committedLeadKeys.add(leadKey);
-  }
-
-  const attribution = getStoredAttribution();
-  const safePayload: Record<string, string | number | boolean> = {
-    ...cleanParams,
-    ...Object.fromEntries(
-      Object.entries(attribution).filter(
-        ([k, v]) => !BLOCKED_PII_KEYS.has(k.toLowerCase()) && typeof v === 'string' && v.length > 0
-      )
-    ),
-  };
-
-  ensureGtagStub();
-  window.dataLayer?.push({ event: eventName, ...safePayload });
-  window.gtag?.('event', eventName, safePayload);
-
-  if (
-    eventName === 'generate_lead' &&
-    isValidGoogleAdsId(activeConfigSnapshot.googleAdsId) &&
-    activeConfigSnapshot.googleAdsConversionLabel?.trim()
-  ) {
-    window.gtag?.('event', 'conversion', {
-      send_to: `${activeConfigSnapshot.googleAdsId!.trim()}/${activeConfigSnapshot.googleAdsConversionLabel.trim()}`,
-    });
-  }
-
-  return true;
 }
 
 export function resetAnalyticsDedupeForTests(): void {
   recentEvents.clear();
   committedLeadKeys.clear();
+  initializedTagSignature = '';
+  lastTrackedPageLocation = '';
 }
-

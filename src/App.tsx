@@ -21,10 +21,25 @@ import { Footer } from './components/Footer.tsx';
 import { ProjectModal } from './components/ProjectModal.tsx';
 import { ShowreelModal } from './components/ShowreelModal.tsx';
 import { ConsentBanner } from './components/ConsentBanner.tsx';
+import { PrivacyNotice } from './components/PrivacyNotice.tsx';
 import { ContentProvider, useSiteContent } from './context/ContentContext.tsx';
 import { CaseStudy, SEO_SETTINGS } from './data/siteContent.ts';
-import { buildStructuredDataGraph, serializeJsonLd } from './utils/crawlerRenderer.ts';
-import { initializeAnalyticsTags, trackConversionEvent } from './utils/analytics.ts';
+import {
+  buildStructuredDataGraph,
+  CANONICAL_ORIGIN,
+  serializeJsonLd,
+} from './utils/crawlerRenderer.ts';
+import {
+  initializeAnalyticsTags,
+  trackConversionEvent,
+  trackPageView,
+} from './utils/analytics.ts';
+import {
+  normalizeAppRoute,
+  scrollToSection,
+  SupportedRoute,
+  updateUrlWithoutReload,
+} from './utils/navigation.ts';
 
 const EditorToolbar = lazy(() =>
   import('./components/editor/EditorToolbar.tsx').then((m) => ({ default: m.EditorToolbar }))
@@ -50,16 +65,46 @@ function WebsiteContent() {
   const [preselectedObjective, setPreselectedObjective] = useState<string>('Brand Strategy & Creative');
   const [preselectedBriefNote, setPreselectedBriefNote] = useState<string>('');
   const [preselectionVersion, setPreselectionVersion] = useState<number>(0);
+  const [currentRoute, setCurrentRoute] = useState<SupportedRoute>(() =>
+    typeof window !== 'undefined' ? normalizeAppRoute(window.location.pathname) : '/'
+  );
   const lastWorkTriggerRef = useRef<HTMLElement | null>(null);
+
+  const navigateToHomeSection = (href: string = '#top') => {
+    if (currentRoute !== '/') {
+      const search = typeof window !== 'undefined' ? window.location.search : '';
+      const normalizedHash =
+        !href || href === '#top' || href === '#home' || href === '/' ? '' : href;
+      setCurrentRoute('/');
+      updateUrlWithoutReload(`/${search}${normalizedHash}`, 'push');
+      if (typeof window !== 'undefined') {
+        window.requestAnimationFrame(() => {
+          window.requestAnimationFrame(() => {
+            scrollToSection(href, { historyMode: 'none' });
+          });
+        });
+      }
+      return;
+    }
+
+    scrollToSection(href, { historyMode: 'push' });
+  };
+
+  const handleNavigatePrivacy = () => {
+    setSelectedProject(null);
+    setShowShowreel(false);
+    setCurrentRoute('/privacy');
+    updateUrlWithoutReload('/privacy', 'push');
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+  };
 
   const handleNavigateToWork = (categoryId?: string) => {
     if (categoryId) {
       setActiveWorkCategory(categoryId);
     }
-    const target = document.getElementById('our-work');
-    if (target) {
-      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
+    navigateToHomeSection('#our-work');
   };
 
   const handleNavigateToContact = (objective?: string, briefNote?: string) => {
@@ -76,10 +121,7 @@ function WebsiteContent() {
     if (objective || briefNote !== undefined) {
       setPreselectionVersion((prev) => prev + 1);
     }
-    const target = document.getElementById('contact');
-    if (target) {
-      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
+    navigateToHomeSection('#contact-enquiry-form');
   };
 
   const handleDiscussSimilarProject = (project: CaseStudy) => {
@@ -103,23 +145,83 @@ function WebsiteContent() {
       service_category: objective,
       project_id: project.id,
     });
+    lastWorkTriggerRef.current = null;
     setSelectedProject(null);
     setPreselectedObjective(objective);
     setPreselectedBriefNote(`Enquiring about a project similar to: ${project.title}`);
     setPreselectionVersion((prev) => prev + 1);
-    const target = document.getElementById('contact');
-    if (target) {
-      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (typeof window !== 'undefined') {
+      window.requestAnimationFrame(() => {
+        navigateToHomeSection('#contact-enquiry-form');
+      });
     }
   };
 
   useEffect(() => {
-    initializeAnalyticsTags(siteData.analytics);
-  }, [siteData.analytics]);
+    if (typeof window === 'undefined') return;
+
+    const handlePopState = () => {
+      const nextRoute = normalizeAppRoute(window.location.pathname);
+      setCurrentRoute(nextRoute);
+      if (nextRoute === '/' && window.location.hash) {
+        window.requestAnimationFrame(() => {
+          scrollToSection(window.location.hash, { historyMode: 'none' });
+        });
+      }
+      trackPageView(window.location.pathname || '/', window.location.hash || '');
+    };
+
+    const handleHashChange = () => {
+      if (normalizeAppRoute(window.location.pathname) === '/' && window.location.hash) {
+        scrollToSection(window.location.hash, { historyMode: 'none' });
+        trackPageView('/', window.location.hash);
+      }
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    window.addEventListener('hashchange', handleHashChange);
+
+    if (currentRoute === '/' && window.location.hash) {
+      window.requestAnimationFrame(() => {
+        scrollToSection(window.location.hash, { historyMode: 'none' });
+      });
+    }
+
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+      window.removeEventListener('hashchange', handleHashChange);
+    };
+  }, [currentRoute]);
 
   useEffect(() => {
-    const title = siteData.seo?.title?.trim() || SEO_SETTINGS.title;
-    const description = siteData.seo?.description?.trim() || SEO_SETTINGS.description;
+    initializeAnalyticsTags(siteData.analytics);
+    if (typeof window !== 'undefined') {
+      trackPageView(window.location.pathname || '/', window.location.hash || '');
+    }
+  }, [siteData.analytics, currentRoute]);
+
+  useEffect(() => {
+    const searchParams =
+      typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+    const isAdminQuery = Boolean(
+      searchParams &&
+        (searchParams.get('edit') === 'true' ||
+          searchParams.get('editor') === 'true' ||
+          searchParams.get('cms') === 'true')
+    );
+    const isAdminRoute = currentRoute === '/admin' || isAdminQuery;
+    const isPrivacyRoute = currentRoute === '/privacy';
+
+    const homeTitle = siteData.seo?.title?.trim() || SEO_SETTINGS.title;
+    const homeDescription = siteData.seo?.description?.trim() || SEO_SETTINGS.description;
+    const title = isAdminRoute
+      ? 'Private CMS Admin | SGS AI Marketing'
+      : isPrivacyRoute
+      ? 'Privacy Notice | SGS AI Marketing'
+      : homeTitle;
+    const description = isPrivacyRoute
+      ? 'Privacy Notice for SGS AI Marketing (SA0658351-U) and SGS AI Group explaining how contact enquiry, WhatsApp, and email communications are handled.'
+      : homeDescription;
     document.title = title;
 
     const setMeta = (selector: string, content: string) => {
@@ -133,6 +235,28 @@ function WebsiteContent() {
     setMeta('meta[property="og:description"]', description);
     setMeta('meta[name="twitter:title"]', title);
     setMeta('meta[name="twitter:description"]', description);
+    setMeta('meta[name="robots"]', isAdminRoute ? 'noindex, nofollow' : 'index, follow');
+
+    const canonicalEl = document.querySelector('link[rel="canonical"]');
+    if (canonicalEl) {
+      if (isAdminRoute) {
+        canonicalEl.remove();
+      } else {
+        canonicalEl.setAttribute(
+          'href',
+          isPrivacyRoute ? `${CANONICAL_ORIGIN}/privacy` : `${CANONICAL_ORIGIN}/`
+        );
+      }
+    } else if (!isAdminRoute) {
+      const link = document.createElement('link');
+      link.setAttribute('rel', 'canonical');
+      link.setAttribute(
+        'href',
+        isPrivacyRoute ? `${CANONICAL_ORIGIN}/privacy` : `${CANONICAL_ORIGIN}/`
+      );
+      document.head.appendChild(link);
+    }
+
     if (siteData.seo?.ogImage) {
       setMeta('meta[property="og:image"]', siteData.seo.ogImage);
       setMeta('meta[name="twitter:image"]', siteData.seo.ogImage);
@@ -150,10 +274,10 @@ function WebsiteContent() {
     }
 
     const ldScript = document.querySelector('script[type="application/ld+json"]');
-    if (ldScript) {
+    if (ldScript && !isPrivacyRoute && !isAdminRoute) {
       ldScript.textContent = serializeJsonLd(buildStructuredDataGraph(siteData));
     }
-  }, [siteData]);
+  }, [siteData, currentRoute]);
 
   useEffect(() => {
     const revealElements = Array.from(document.querySelectorAll('.reveal')) as HTMLElement[];
@@ -197,7 +321,7 @@ function WebsiteContent() {
     });
 
     return () => observer.disconnect();
-  }, [isEditorOpen]);
+  }, [isEditorOpen, currentRoute]);
 
   const isSimulatedDevice =
     isAuthorized && isEditorOpen && (previewDevice === 'tablet' || previewDevice === 'mobile');
@@ -249,73 +373,95 @@ function WebsiteContent() {
           </div>
         )}
 
-        {/* Global Header */}
-        <Header />
+        {currentRoute === '/privacy' ? (
+          <PrivacyNotice onNavigateHome={navigateToHomeSection} />
+        ) : (
+          <>
+            {/* Global Header */}
+            <Header onNavigateSection={navigateToHomeSection} />
 
-        {/* Main Content Area matching Approved Mockup Layout */}
-        <main id="main-content">
-          {/* 01 — Hero: Cinematic NIRAE AI Widescreen Teaser & Headlines */}
-          <Hero
-            onOpenShowreel={() => {
-              trackConversionEvent('showreel_play', { placement: 'hero_cta' });
-              setShowShowreel(true);
-            }}
-            shouldPauseBackground={Boolean(showShowreel || selectedProject)}
-          />
+            {/* Main Content Area matching Approved Mockup Layout */}
+            <main id="main-content">
+              {/* 01 — Hero: Cinematic NIRAE AI Widescreen Teaser & Headlines */}
+              <Hero
+                onOpenShowreel={() => {
+                  trackConversionEvent('showreel_play', { placement: 'hero_cta' });
+                  setShowShowreel(true);
+                }}
+                onNavigateSection={navigateToHomeSection}
+                shouldPauseBackground={Boolean(showShowreel || selectedProject)}
+              />
 
-          {/* 02 — Who We Are: Master Company & Marketing Arm, 3 Disciplines + 3 Engagement Pathways */}
-          <WhoWeAre />
+              {/* 02 — Who We Are: Master Company & Marketing Arm, 3 Disciplines + 3 Engagement Pathways */}
+              <WhoWeAre />
 
-          {/* 03 — Industries: Five Essential Sector Tracks with Horizontal Slider */}
-          <Industries onSelectCategory={handleNavigateToWork} />
+              {/* 03 — Industries: Five Essential Sector Tracks with Horizontal Slider */}
+              <Industries onSelectCategory={handleNavigateToWork} />
 
-          {/* 04 — Our Expertise: All Six Core Categories in Clean Bento Grid */}
-          <Expertise onExploreCategory={handleNavigateToWork} />
+              {/* 04 — Our Expertise: All Six Core Categories in Clean Bento Grid */}
+              <Expertise onExploreCategory={handleNavigateToWork} />
 
-          {/* 05 — NIRAE AI: Practical Business Technology & Optical Clarity */}
-          <NiraeAi
-            onExploreSystems={() => handleNavigateToWork('ai-systems')}
-            onRequestEarlyAccess={() =>
-              handleNavigateToContact(
-                'NIRAE Compliance',
-                'Requesting early access updates for NIRAE Compliance.'
-              )
-            }
-          />
+              {/* 05 — NIRAE AI: Practical Business Technology & Optical Clarity */}
+              <NiraeAi
+                onExploreSystems={() => handleNavigateToWork('ai-systems')}
+                onRequestEarlyAccess={() =>
+                  handleNavigateToContact(
+                    'NIRAE Compliance',
+                    'Requesting early-access information for NIRAE Compliance.'
+                  )
+                }
+              />
 
-          {/* 06 — Selected Work: Curated Editorial Showcase & Case Studies */}
-          <SelectedWork
-            activeCategory={activeWorkCategory}
-            onCategoryChange={setActiveWorkCategory}
-            onSelectProject={(project) => {
-              if (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement) {
-                lastWorkTriggerRef.current = document.activeElement;
-              }
-              trackConversionEvent('open_case_study', {
-                project_id: project.id,
-                project_name: project.title,
-                project_category: project.categoryLabel,
-                project_status: project.statusLabel || (project.projectType === 'client' ? 'CLIENT PROJECT' : 'CUSTOM SYSTEM'),
-              });
-              trackConversionEvent('case_study_view', {
-                project_id: project.id,
-                category_id: project.categoryId,
-              });
-              setSelectedProject(project);
-            }}
-            shouldPauseVideos={Boolean(selectedProject || showShowreel)}
-          />
+              {/* 06 — Selected Work: Curated Editorial Showcase & Case Studies */}
+              <SelectedWork
+                activeCategory={activeWorkCategory}
+                onCategoryChange={setActiveWorkCategory}
+                onSelectProject={(project, triggerEl) => {
+                  if (triggerEl) {
+                    lastWorkTriggerRef.current = triggerEl;
+                  } else if (
+                    typeof document !== 'undefined' &&
+                    document.activeElement instanceof HTMLElement
+                  ) {
+                    lastWorkTriggerRef.current = document.activeElement;
+                  }
+                  trackConversionEvent('open_case_study', {
+                    project_id: project.id,
+                    project_name: project.title,
+                    project_category: project.categoryLabel,
+                    project_status:
+                      project.statusLabel ||
+                      (project.projectType === 'client' ? 'CLIENT PROJECT' : 'CUSTOM SYSTEM'),
+                  });
+                  trackConversionEvent('portfolio_case_open', {
+                    project_slug: project.id,
+                    project_category: project.categoryId,
+                  });
+                  trackConversionEvent('case_study_view', {
+                    project_id: project.id,
+                    category_id: project.categoryId,
+                  });
+                  setSelectedProject(project);
+                }}
+                shouldPauseVideos={Boolean(selectedProject || showShowreel)}
+              />
 
-          {/* 07 — Contact: Verified Business Details & Direct Action Enquiry Form */}
-          <Contact
-            preselectedObjective={preselectedObjective}
-            preselectedBriefNote={preselectedBriefNote}
-            preselectionVersion={preselectionVersion}
-          />
-        </main>
+              {/* 07 — Contact: Verified Business Details & Direct Action Enquiry Form */}
+              <Contact
+                preselectedObjective={preselectedObjective}
+                preselectedBriefNote={preselectedBriefNote}
+                preselectionVersion={preselectionVersion}
+                onNavigatePrivacy={handleNavigatePrivacy}
+              />
+            </main>
 
-        {/* Footer */}
-        <Footer />
+            {/* Footer */}
+            <Footer
+              onNavigatePrivacy={handleNavigatePrivacy}
+              onNavigateSection={navigateToHomeSection}
+            />
+          </>
+        )}
       </div>
 
       {/* Case Study Modal Popup matching Mockup Bottom Showcase Overlay */}
@@ -337,6 +483,10 @@ function WebsiteContent() {
             project_name: project.title,
             project_category: project.categoryLabel,
             project_status: project.statusLabel || (project.projectType === 'client' ? 'CLIENT PROJECT' : 'CUSTOM SYSTEM'),
+          });
+          trackConversionEvent('portfolio_case_open', {
+            project_slug: project.id,
+            project_category: project.categoryId,
           });
           setSelectedProject(project);
         }}

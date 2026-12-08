@@ -146,6 +146,7 @@ const LEGACY_FOOTER_TAGLINES = new Set([
 ]);
 const LEGACY_FOOTER_PRIVACY = new Set([
   'Information shared here is used strictly to respond to your enquiry.',
+  'Details you share by email or phone are used only to respond to your enquiry.',
 ]);
 const LEGACY_WHO_DESCRIPTIONS = new Set([
   'SGS AI Group is the public umbrella identity operated by SGS AI Marketing (SSM Registration No. SA0658351-U), a Malaysian creative and technology business. Alongside NIRAE AI, our technology and product-development brand, we pair strategic brand building with practical systems built around real operational work.',
@@ -395,6 +396,37 @@ function upgradeLegacyCaseStudies(
       const hasLegacyStockImage = LEGACY_STOCK_WELLNESS_IMAGES.has(project.coverImage);
       const isLegacyTitle =
         LEGACY_MALLORA_TITLES.has(project.title) || project.title === 'Mallora Wellness';
+      const isLegacyMalloraSubtitle =
+        isLegacyTitle ||
+        hasLegacyStockImage ||
+        project.subtitle ===
+          'Packaging direction, e-commerce storefront setup and launch visuals for an emerging wellness brand.';
+      const isLegacyMalloraExecution =
+        isLegacyTitle ||
+        hasLegacyStockImage ||
+        project.execution ===
+          'Initial packaging design, e-commerce setup, product presentation, and coordinated launch-ready visual assets.';
+      const rawGallery = hasLegacyStockImage ? matchedDefault.gallery : project.gallery;
+      const cleanedMalloraGallery = Array.isArray(rawGallery)
+        ? rawGallery.map((g) => {
+            const hasUnfinishedText =
+              typeof g.caption === 'string' &&
+              /actual client assets to follow|representative packaging and e-commerce mockup/i.test(
+                g.caption
+              );
+            const hasUnfinishedAlt =
+              typeof g.alt === 'string' &&
+              /actual client assets to follow|representative packaging and e-commerce mockup/i.test(
+                g.alt
+              );
+            if (!hasUnfinishedText && !hasUnfinishedAlt) return g;
+            return {
+              ...g,
+              ...(hasUnfinishedText ? { caption: 'Packaging and e-commerce launch direction' } : {}),
+              ...(hasUnfinishedAlt ? { alt: 'Mallora Wellness packaging and e-commerce launch direction' } : {}),
+            };
+          })
+        : rawGallery;
       const upgradedMallora = mergePortfolioMetadata(
         {
           ...project,
@@ -406,15 +438,14 @@ function upgradeLegacyCaseStudies(
             isLegacyTitle || project.title === matchedDefault.title
               ? matchedDefault.title
               : project.title,
-          subtitle:
-            isLegacyTitle || hasLegacyStockImage ? matchedDefault.subtitle : project.subtitle,
+          subtitle: isLegacyMalloraSubtitle ? matchedDefault.subtitle : project.subtitle,
           coverImage: hasLegacyStockImage ? matchedDefault.coverImage : project.coverImage,
           posterUrl: hasLegacyStockImage ? matchedDefault.posterUrl : project.posterUrl,
           thumbnails: hasLegacyStockImage ? matchedDefault.thumbnails : project.thumbnails,
-          gallery: hasLegacyStockImage ? matchedDefault.gallery : project.gallery,
+          gallery: cleanedMalloraGallery,
           challenge: isLegacyTitle || hasLegacyStockImage ? matchedDefault.challenge : project.challenge,
           approach: isLegacyTitle || hasLegacyStockImage ? matchedDefault.approach : project.approach,
-          execution: isLegacyTitle || hasLegacyStockImage ? matchedDefault.execution : project.execution,
+          execution: isLegacyMalloraExecution ? matchedDefault.execution : project.execution,
           outcome: isLegacyTitle || hasLegacyStockImage ? matchedDefault.outcome : project.outcome,
         },
         matchedDefault
@@ -431,6 +462,9 @@ function upgradeLegacyCaseStudies(
       const isShortRasaTitle =
         project.title?.trim() === 'Rasa Dunia' ||
         project.title?.trim() === 'Rasa Dunia — Premium Food Packaging Collection';
+      const isLegacyRasaSubtitle =
+        project.subtitle ===
+        'A coordinated premium packaging direction for nuts, dates and Grade A ikan bilis.';
       const upgradedRasa = mergePortfolioMetadata(
         isLegacyRasa
           ? matchedDefault
@@ -439,6 +473,7 @@ function upgradeLegacyCaseStudies(
               projectType: 'client',
               statusLabel: 'CLIENT PROJECT',
               title: isShortRasaTitle ? matchedDefault.title : project.title,
+              subtitle: isLegacyRasaSubtitle ? matchedDefault.subtitle : project.subtitle,
             },
         matchedDefault
       );
@@ -450,12 +485,21 @@ function upgradeLegacyCaseStudies(
       const isUntouchedBerjayaTitle =
         project.title === 'Berjaya Sewerage — Corporate Profile & Market Credibility' ||
         project.title === 'Berjaya Sewerage Services — Company Profile & Digital Presence';
+      const isLegacyBerjayaSubtitle =
+        project.subtitle ===
+        'A market-facing company profile translating operational experience, leadership and technical capability into a credible business asset.';
+      const isLegacyBerjayaExecution =
+        typeof project.execution === 'string' &&
+        (project.execution.includes(';') ||
+          /editorial design\.|milestone timeline\./i.test(project.execution));
       const upgradedBerjaya = mergePortfolioMetadata(
         {
           ...project,
           projectType: 'client',
           statusLabel: 'CLIENT PROJECT',
           title: isUntouchedBerjayaTitle ? matchedDefault.title : project.title,
+          subtitle: isLegacyBerjayaSubtitle ? matchedDefault.subtitle : project.subtitle,
+          execution: isLegacyBerjayaExecution ? matchedDefault.execution : project.execution,
         },
         matchedDefault
       );
@@ -480,12 +524,46 @@ function upgradeLegacyCaseStudies(
             return g;
           })
         : matchedDefault.gallery;
+      const isLegacyBihoSubtitle =
+        project.subtitle ===
+        'Ongoing social and festive campaigns rooted in BIHO’s Malaysian food heritage and halal-certified range.';
       mapped.push(
         mergePortfolioMetadata(
           {
             ...project,
+            subtitle: isLegacyBihoSubtitle ? matchedDefault.subtitle : project.subtitle,
             gallery: cleanedGallery,
           },
+          matchedDefault
+        )
+      );
+      continue;
+    }
+
+    if (project.id === 'mykaapie-filter-coffee' && matchedDefault) {
+      const isLegacyMykaapieSubtitle =
+        project.subtitle ===
+        'Launch content bringing South Indian filter-coffee culture to a modern Malaysian audience.';
+      mapped.push(
+        mergePortfolioMetadata(
+          isLegacyMykaapieSubtitle
+            ? { ...project, subtitle: matchedDefault.subtitle }
+            : project,
+          matchedDefault
+        )
+      );
+      continue;
+    }
+
+    if (project.id === TCW_MALL_PROJECT_ID && matchedDefault) {
+      const isLegacyTcwSubtitle =
+        project.subtitle ===
+        'Multi-brand campaign videos and promotional posters supporting Dimes, Vico, Beanies and Oatside across retail channels.';
+      mapped.push(
+        mergePortfolioMetadata(
+          isLegacyTcwSubtitle
+            ? { ...project, subtitle: matchedDefault.subtitle }
+            : project,
           matchedDefault
         )
       );
@@ -495,13 +573,18 @@ function upgradeLegacyCaseStudies(
     if (project.id === 'kantha-inflow-corporate-presence' && matchedDefault) {
       const isLegacyKanthaTitle =
         project.title === 'Kantha Inflow Services — Corporate Profile & Digital Presence';
+      const isLegacyKanthaExecution =
+        typeof project.execution === 'string' &&
+        (project.execution.includes(';') ||
+          project.execution.startsWith('Company-profile structure and content direction'));
       mapped.push(
         mergePortfolioMetadata(
-          isLegacyKanthaTitle
+          isLegacyKanthaTitle || isLegacyKanthaExecution
             ? {
                 ...project,
-                title: matchedDefault.title,
-                subtitle: matchedDefault.subtitle,
+                title: isLegacyKanthaTitle ? matchedDefault.title : project.title,
+                subtitle: isLegacyKanthaTitle ? matchedDefault.subtitle : project.subtitle,
+                execution: isLegacyKanthaExecution ? matchedDefault.execution : project.execution,
               }
             : project,
           matchedDefault
@@ -515,13 +598,17 @@ function upgradeLegacyCaseStudies(
         project.title === 'KLD Construction & Sewerage — Corporate Profile & Identity System' ||
         project.title === 'KLD Construction & Sewerage — Corporate Identity' ||
         project.title === 'KLD Construction & Sewerage Company — Corporate Identity System';
+      const isLegacyKldExecution =
+        project.execution ===
+        'Company profile, business-card design and coordinated corporate assets for client-facing communication.';
       mapped.push(
         mergePortfolioMetadata(
-          isLegacyKldTitle
+          isLegacyKldTitle || isLegacyKldExecution
             ? {
                 ...project,
-                title: matchedDefault.title,
-                subtitle: matchedDefault.subtitle,
+                title: isLegacyKldTitle ? matchedDefault.title : project.title,
+                subtitle: isLegacyKldTitle ? matchedDefault.subtitle : project.subtitle,
+                execution: isLegacyKldExecution ? matchedDefault.execution : project.execution,
               }
             : project,
           matchedDefault
@@ -551,18 +638,50 @@ function upgradeLegacyCaseStudies(
       continue;
     }
 
+    if (project.id === 'project-1795967787917' && matchedDefault) {
+      if (project.title === 'Business Document & Voucher Portal') {
+        const updatedGallery = Array.isArray(project.gallery)
+          ? project.gallery.map((g, idx) =>
+              idx === 0 && typeof g.alt === 'string' && g.alt.includes('Business Document')
+                ? { ...g, alt: matchedDefault.gallery?.[0]?.alt || g.alt }
+                : g
+            )
+          : matchedDefault.gallery;
+        mapped.push(
+          mergePortfolioMetadata(
+            {
+              ...project,
+              title: matchedDefault.title,
+              gallery: updatedGallery,
+            },
+            matchedDefault
+          )
+        );
+        continue;
+      }
+    }
+
     if (project.id === 'business-document-operations-system' && matchedDefault) {
       if (
         project.title === 'Business Document & Operations System' ||
+        project.title === 'Business Documents & Operations System' ||
         project.subtitle ===
           'Integrated quotations, job records, purchase orders, vendor tracking and approval workflows built to keep daily operations structured and traceable.'
       ) {
+        const updatedGallery = Array.isArray(project.gallery)
+          ? project.gallery.map((g, idx) =>
+              idx === 0 && typeof g.alt === 'string' && /Business Document/i.test(g.alt)
+                ? { ...g, alt: matchedDefault.gallery?.[0]?.alt || g.alt }
+                : g
+            )
+          : matchedDefault.gallery;
         mapped.push(
           mergePortfolioMetadata(
             {
               ...project,
               title: matchedDefault.title,
               subtitle: matchedDefault.subtitle,
+              gallery: updatedGallery,
             },
             matchedDefault
           )
@@ -1337,6 +1456,8 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [isEditorOpen, setIsEditorOpen] = useState<boolean>(false);
   const [isPasscodeModalOpen, setIsPasscodeModalOpen] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
+    const cleanPath = window.location.pathname.replace(/\/+$/, '') || '/';
+    if (cleanPath === '/admin') return true;
     const params = new URLSearchParams(window.location.search);
     return (
       params.get('edit') === 'true' ||
@@ -2118,16 +2239,15 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setIsPasscodeModalOpen(false);
   }, []);
 
-  // Keyboard shortcut: Ctrl + Shift + E or Cmd + Shift + E
+  // Keyboard shortcut: Ctrl + Shift + E or Cmd + Shift + E (verified administrators only)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'e' || e.key === 'E')) {
-        e.preventDefault();
         if (!isAuthorized) {
-          setIsPasscodeModalOpen(true);
-        } else {
-          setIsEditorOpen((prev) => !prev);
+          return;
         }
+        e.preventDefault();
+        setIsEditorOpen((prev) => !prev);
       }
     };
     window.addEventListener('keydown', handleKeyDown);

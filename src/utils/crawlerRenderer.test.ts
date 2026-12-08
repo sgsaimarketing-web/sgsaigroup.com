@@ -9,6 +9,8 @@ import {
   buildStructuredDataGraph,
   serializeJsonLd,
   injectPrerenderedRootHtml,
+  injectPrerenderedPrivacyHtml,
+  applyAdminNoIndexMeta,
   renderLlmsMarkdown,
   renderSitemapXml,
 } from './crawlerRenderer.ts';
@@ -108,6 +110,10 @@ test('renderCrawlerSemanticHtml includes all core sections, 5 industries, 6 capa
       'SGS AI Group is the public umbrella brand of SGS AI Marketing. NIRAE AI is the technology and product-development brand.'
     )
   );
+  assert.ok(footerMatch[0].includes('href="/privacy"'));
+  assert.ok(footerMatch[0].includes('Privacy Notice'));
+  assert.equal(html.includes('TECHNOLOGY BY  SGS AI GROUP'), false);
+  assert.ok(html.includes('TECHNOLOGY BY SGS AI GROUP'));
 });
 
 test('crawler output never exposes CMS admin internals or private recipientEmail', () => {
@@ -407,9 +413,10 @@ test('renderLlmsMarkdown produces valid Markdown summary with all major sections
   assert.ok(md.includes('Complimentary 2-Page Brand & Digital Presence Audit'));
 });
 
-test('renderSitemapXml formats valid ISO timestamps, falls back safely on invalid dates, and keeps unpublished Phase 2 routes excluded', () => {
+test('renderSitemapXml formats valid ISO timestamps, includes /privacy, falls back safely on invalid dates, and keeps unpublished Phase 2 routes excluded', () => {
   const xmlLive = renderSitemapXml('2026-11-28T14:20:00.000Z');
   assert.ok(xmlLive.includes('<loc>https://sgsaigroup.com/</loc>'));
+  assert.ok(xmlLive.includes('<loc>https://sgsaigroup.com/privacy</loc>'));
   assert.ok(xmlLive.includes('<lastmod>2026-11-28</lastmod>'));
 
   const xmlInvalid = renderSitemapXml('not-a-valid-date');
@@ -418,13 +425,35 @@ test('renderSitemapXml formats valid ISO timestamps, falls back safely on invali
   const publishedEntries = getPublishedSitemapEntries();
   assert.deepEqual(
     publishedEntries.map((entry) => entry.path),
-    ['/']
+    ['/', '/privacy']
   );
   assert.ok(PLANNED_SEO_ROUTES.length >= 6);
   assert.equal(
     PLANNED_SEO_ROUTES.some((route) => route.published),
     false
   );
+});
+
+test('injectPrerenderedPrivacyHtml and applyAdminNoIndexMeta emit accurate canonical, index/noindex directives, and semantic markup', () => {
+  const privacyRendered = injectPrerenderedPrivacyHtml(SAMPLE_INDEX_TEMPLATE, DEFAULT_CRAWLER_SITE_DATA);
+  assert.ok(privacyRendered.includes('<html lang="en-MY">'));
+  assert.ok(privacyRendered.includes('<title>Privacy Notice | SGS AI Marketing</title>'));
+  assert.ok(privacyRendered.includes('<div id="root">\n<div data-sgs-prerender="privacy"'));
+  assert.ok(privacyRendered.includes('Privacy Notice — SGS AI Marketing'));
+  assert.ok(privacyRendered.includes('SA0658351-U'));
+
+  const withCanonical = SAMPLE_INDEX_TEMPLATE.replace(
+    '</head>',
+    '  <link rel="canonical" href="https://sgsaigroup.com/" />\n  <meta name="robots" content="index, follow" />\n  </head>'
+  );
+  const privacyCanonical = injectPrerenderedPrivacyHtml(withCanonical, DEFAULT_CRAWLER_SITE_DATA);
+  assert.ok(privacyCanonical.includes('<link rel="canonical" href="https://sgsaigroup.com/privacy" />'));
+  assert.ok(privacyCanonical.includes('<meta name="robots" content="index, follow" />'));
+
+  const adminHtml = applyAdminNoIndexMeta(withCanonical);
+  assert.ok(adminHtml.includes('<meta name="robots" content="noindex, nofollow" />'));
+  assert.equal(adminHtml.includes('rel="canonical"'), false);
+  assert.ok(adminHtml.includes('<title>Private CMS Admin | SGS AI Marketing</title>'));
 });
 
 test('hydrateCrawlerSiteData upgrades untouched legacy defaults and strips removed placeholder studies while keeping custom admin edits', () => {
@@ -578,4 +607,30 @@ test('hydrateCrawlerSiteData upgrades untouched legacy defaults and strips remov
     legacyAiMigration.contact.brandAudit?.ctaLabel,
     'Request Complimentary Audit'
   );
+
+  const migratedPortalTitles = hydrateCrawlerSiteData({
+    caseStudies: [
+      { id: 'project-1795967787917', title: 'Business Document & Voucher Portal' },
+      { id: 'business-document-operations-system', title: 'Business Documents & Operations System' },
+      {
+        id: 'mallora-wellness-packaging',
+        gallery: [
+          {
+            id: 'm1',
+            url: '/assets/work/mallora-box.webp',
+            type: 'image',
+            caption: 'Representative packaging and e-commerce mockup — actual client assets to follow',
+          },
+        ],
+      },
+    ],
+  });
+  const financePortal = migratedPortalTitles.caseStudies.find((c) => c.id === 'project-1795967787917');
+  const opsPortal = migratedPortalTitles.caseStudies.find(
+    (c) => c.id === 'business-document-operations-system'
+  );
+  const mallora = migratedPortalTitles.caseStudies.find((c) => c.id === 'mallora-wellness-packaging');
+  assert.equal(financePortal?.title, 'Finance Document Portal');
+  assert.equal(opsPortal?.title, 'Operations & Procurement Portal');
+  assert.equal(mallora?.gallery?.[0]?.caption, 'Packaging and e-commerce launch direction');
 });

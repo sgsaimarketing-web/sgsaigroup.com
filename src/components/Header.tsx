@@ -3,8 +3,13 @@ import { ArrowRight, Menu, X } from 'lucide-react';
 import { useSiteContent } from '../context/ContentContext.tsx';
 import { useEffectiveDevice } from '../hooks/useEffectiveDevice.ts';
 import { trackConversionEvent } from '../utils/analytics.ts';
+import { scrollToSection } from '../utils/navigation.ts';
 
-export const Header: React.FC = () => {
+interface HeaderProps {
+  onNavigateSection?: (href: string) => void;
+}
+
+export const Header: React.FC<HeaderProps> = ({ onNavigateSection }) => {
   const { siteData, isAuthorized, isEditorOpen, previewDevice } = useSiteContent();
   const device = useEffectiveDevice();
   const config = siteData.config;
@@ -72,8 +77,14 @@ export const Header: React.FC = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [mobileMenuOpen]);
 
-  const handleNavClick = () => {
+  const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
+    e.preventDefault();
     setMobileMenuOpen(false);
+    if (onNavigateSection) {
+      onNavigateSection(href);
+    } else {
+      scrollToSection(href, { historyMode: 'push' });
+    }
   };
 
   const topOffsetStyle = isSimulatedDevice
@@ -102,7 +113,7 @@ export const Header: React.FC = () => {
           href="#home"
           className="inline-flex items-center gap-3 transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] rounded-sm group shrink-0"
           aria-label="SGS AI Group home"
-          onClick={handleNavClick}
+          onClick={(e) => handleNavClick(e, '#top')}
         >
           <img
             src={config.logoWhite}
@@ -126,6 +137,7 @@ export const Header: React.FC = () => {
                 <a
                   key={item.href}
                   href={item.href}
+                  onClick={(e) => handleNavClick(e, item.href)}
                   className={`relative py-1 type-btn transition-colors whitespace-nowrap shrink-0 ${
                     isActive
                       ? 'text-white'
@@ -150,7 +162,10 @@ export const Header: React.FC = () => {
           <div className="flex items-center gap-4 shrink-0">
             <a
               href="#contact"
-              onClick={() => trackConversionEvent('consultation_cta_click', { placement: 'header' })}
+              onClick={(e) => {
+                trackConversionEvent('consultation_cta_click', { placement: 'header' });
+                handleNavClick(e, '#contact-enquiry-form');
+              }}
               className={`group relative inline-flex items-center justify-center gap-2 rounded-md bg-[#2563EB] ${
                 device === 'tablet' ? 'px-4 py-2' : 'px-5 py-2.5'
               } type-btn text-white transition-colors duration-200 hover:bg-[#1D4ED8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] whitespace-nowrap`}
@@ -196,7 +211,7 @@ export const Header: React.FC = () => {
                 <a
                   key={item.href}
                   href={item.href}
-                  onClick={handleNavClick}
+                  onClick={(e) => handleNavClick(e, item.href)}
                   className={`type-btn py-3 px-3 rounded-lg transition-colors flex items-center justify-between min-h-[48px] ${
                     isActive ? 'text-white bg-white/[0.06]' : 'text-[#94A3B8] hover:text-white hover:bg-white/[0.02]'
                   }`}
@@ -209,9 +224,9 @@ export const Header: React.FC = () => {
             <div className="pt-6 border-t border-white/10 mt-3">
               <a
                 href="#contact"
-                onClick={() => {
+                onClick={(e) => {
                   trackConversionEvent('consultation_cta_click', { placement: 'mobile_header' });
-                  handleNavClick();
+                  handleNavClick(e, '#contact-enquiry-form');
                 }}
                 className="flex w-full items-center justify-center gap-2 rounded-md bg-[#2563EB] px-5 py-3.5 min-h-[46px] type-btn text-white hover:bg-[#1D4ED8] transition-colors"
               >

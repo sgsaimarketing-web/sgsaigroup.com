@@ -38,7 +38,7 @@ export const WhoWeAre: React.FC = () => {
 
   return (
     <EditableBlock section="whoweare" label="Who We Are Section">
-      <section id="about" className="bg-white text-[#101318] scroll-mt-20 border-b border-black/[0.06] overflow-hidden">
+      <section id="about" className="bg-white text-[#101318] scroll-mt-24 border-b border-black/[0.06] overflow-hidden">
         <div className={`mx-auto max-w-7xl ${horizontalPad} ${paddingClass}`}>
           <div
             className={`grid ${

@@ -3,6 +3,7 @@ import { ArrowRight } from 'lucide-react';
 import { useSiteContent } from '../context/ContentContext.tsx';
 import { useEffectiveDevice } from '../hooks/useEffectiveDevice.ts';
 import { getSectionPaddingClass } from '../utils/responsiveMedia.ts';
+import { trackConversionEvent } from '../utils/analytics.ts';
 
 interface NiraeAiProps {
   onExploreSystems: () => void;
@@ -97,7 +98,7 @@ export const NiraeAi: React.FC<NiraeAiProps> = ({
       ref={sectionRef}
       id="nirae-ai"
       aria-labelledby="nirae-ai-heading"
-      className={`relative bg-[#070A11] text-white scroll-mt-20 ${paddingClass} border-b border-white/[0.08] overflow-hidden`}
+      className={`relative bg-[#070A11] text-white scroll-mt-24 ${paddingClass} border-b border-white/[0.08] overflow-hidden`}
     >
       {/* Full-bleed atmospheric right-aligned optical camera-aperture layer */}
       <div
@@ -145,7 +146,7 @@ export const NiraeAi: React.FC<NiraeAiProps> = ({
       <div className={`relative z-10 mx-auto max-w-7xl ${horizontalPad} reveal`}>
         <div className="max-w-2xl">
           <p className="type-eyebrow text-[#38BDF8]">
-            NIRAE AI · TECHNOLOGY BY {siteData.config.brandName.toUpperCase()}
+            {`NIRAE AI · TECHNOLOGY BY ${siteData.config.brandName.trim().toUpperCase()}`}
           </p>
 
           <h2
@@ -172,6 +173,10 @@ export const NiraeAi: React.FC<NiraeAiProps> = ({
               href="#our-work"
               onClick={(e) => {
                 e.preventDefault();
+                trackConversionEvent('nirae_cta_click', {
+                  cta_name: 'explore_nirae_systems',
+                  placement: 'nirae_section',
+                });
                 onExploreSystems();
               }}
               className="group inline-flex items-center justify-center gap-2 rounded-md bg-[#2563EB] hover:bg-[#1D4ED8] px-5 py-3 min-h-[44px] type-btn text-white transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8] focus-visible:ring-offset-2 focus-visible:ring-offset-[#070A11] whitespace-nowrap"
@@ -187,6 +192,10 @@ export const NiraeAi: React.FC<NiraeAiProps> = ({
               href="#contact"
               onClick={(e) => {
                 e.preventDefault();
+                trackConversionEvent('nirae_cta_click', {
+                  cta_name: 'request_compliance_early_access',
+                  placement: 'nirae_section',
+                });
                 onRequestEarlyAccess();
               }}
               className="group inline-flex items-center justify-center gap-2 rounded-md border border-white/25 bg-[#070A11]/70 hover:border-[#38BDF8]/65 hover:bg-white/[0.08] px-5 py-3 min-h-[44px] type-btn text-white/95 hover:text-white transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8] focus-visible:ring-offset-2 focus-visible:ring-offset-[#070A11] whitespace-nowrap"

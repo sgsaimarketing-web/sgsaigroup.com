@@ -183,6 +183,7 @@ test('Typography system eliminates font-black, font-mono counters, sub-12px copy
     'Contact.tsx',
     'Footer.tsx',
     'ConsentBanner.tsx',
+    'PrivacyNotice.tsx',
   ];
 
   for (const file of publicComponentFiles) {
@@ -316,7 +317,7 @@ test('ShowreelModal supports manual hero.showreelVideos playlist and gates autho
   assert.equal(publicHtml.includes('Add Videos to Showreel'), false);
   assert.equal(publicHtml.includes('>Add Video<'), false);
 
-  // Footer renders brand hierarchy and SA0658351-U strictly once
+  // Footer renders brand hierarchy, SA0658351-U strictly once, Privacy Notice link, and hides editor launcher for anonymous visitors
   const { Footer } = await import('../components/Footer.tsx');
   const footerHtml = renderToStaticMarkup(
     React.createElement(ContentProvider, null, React.createElement(Footer, {}))
@@ -325,6 +326,10 @@ test('ShowreelModal supports manual hero.showreelVideos playlist and gates autho
   assert.ok(footerHtml.includes('is the technology and product-development brand.'));
   assert.equal(footerHtml.includes('Details you share by email or phone'), false);
   assert.equal((footerHtml.match(/SA0658351-U/g) || []).length, 1);
+  assert.ok(footerHtml.includes('href="/privacy"'));
+  assert.ok(footerHtml.includes('Privacy Notice'));
+  assert.equal(footerHtml.includes('Private Website Content &amp; Design Editor'), false);
+  assert.equal(footerHtml.includes('Private Website Content & Design Editor'), false);
 
   // hydrateSiteData keeps valid manual videos and strips dead blobs or invalid URLs
   const hydrated = hydrateSiteData({
@@ -539,7 +544,34 @@ test('Contact renders restrained Complimentary Brand & Digital Audit card cleanl
   assert.ok(contactSrc.includes('>Chat on WhatsApp<'));
   assert.ok(contactSrc.includes('>Return to Website<'));
   assert.equal(contactSrc.includes('recipientEmail'), false, 'Contact.tsx must never read or render private internal recipientEmail');
+  assert.ok(defaultHtml.includes('href="/privacy"'));
+  assert.ok(defaultHtml.includes('>Privacy Notice</a>'));
 });
+
+test('SelectedWork eliminates nested interactive elements and differentiates AI portal titles cleanly', async () => {
+  const { SelectedWork } = await import('../components/SelectedWork.tsx');
+  const { DEFAULT_SITE_DATA } = await import('../context/ContentContext.tsx');
+  const html = renderToStaticMarkup(
+    React.createElement(
+      ContentProvider,
+      null,
+      React.createElement(SelectedWork, { onSelectProject: () => {} })
+    )
+  );
+
+  assert.equal(html.includes('<article role="button"'), false);
+  assert.ok(html.includes('View Case Study'));
+  assert.equal(html.includes('actual client assets to follow'), false);
+
+  const titles = DEFAULT_SITE_DATA.caseStudies.map((cs) => cs.title);
+  assert.ok(titles.includes('Finance Document Portal'));
+  assert.ok(titles.includes('Operations & Procurement Portal'));
+  assert.equal(
+    JSON.stringify(DEFAULT_SITE_DATA).includes('actual client assets to follow'),
+    false
+  );
+});
+
 
 
 

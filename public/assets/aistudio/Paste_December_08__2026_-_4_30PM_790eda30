@@ -1,0 +1,907 @@
+You are working on the existing SGS AI Marketing website:
+
+https://sgsaigroup.com/
+
+GOAL
+
+Apply one controlled functional and credibility refinement to the current website.
+
+The website’s approved visual design, structure, brand identity and content direction must remain intact. Do not redesign the website or introduce unnecessary sections.
+
+This task must:
+
+1. Repair all internal navigation and scrolling.
+2. protect the private website editor from anonymous visitors.
+3. correctly implement Google Analytics.
+4. add a professional Privacy Notice.
+5. improve contact and audit CTA behaviour.
+6. shorten portfolio descriptions that are currently truncated.
+7. clarify two similar application-project names.
+8. remove unfinished wording from the Mallora case study.
+9. correct nested interactive controls in portfolio cards.
+10. standardise awkward case-study execution formatting.
+11. retain Instagram and all other approved social links.
+12. preserve the current five portfolio categories.
+
+==================================================
+NON-NEGOTIABLE DESIGN LOCKS
+==================================================
+
+Do not change:
+
+- Hero image
+- Hero headline
+- Hero layout
+- Header design
+- SGS logo
+- Colour palette
+- Typography system
+- Who We Are section
+- Create–Connect–Engineer structure
+- Engagement pathways
+- Industries section design
+- Expertise section design
+- NIRAE section visual treatment
+- NIRAE background animation
+- Selected Work visual design
+- Contact section design
+- Complimentary audit offer
+- Footer design
+- Current responsive design direction
+- Existing CMS architecture
+- Existing approved media
+- Existing case-study media
+- Existing SEO title, meta description, canonical URL or schema unless specifically instructed below
+
+Do not:
+
+- Add a Featured Work tab.
+- Add an All Work tab.
+- Add a new homepage section.
+- Replace any current artwork.
+- Generate placeholder images.
+- Generate AI artwork.
+- remove Instagram.
+- remove LinkedIn, Facebook or TikTok.
+- invent project results, statistics, testimonials or awards.
+- remove any of the existing 14 portfolio projects.
+- publish automatically before testing.
+
+The final portfolio tabs must remain:
+
+1. Brand & Campaigns
+2. Packaging
+3. Company Assets
+4. Websites & Commerce
+5. AI Systems
+
+Brand & Campaigns may remain the default portfolio tab.
+
+==================================================
+1. REPAIR INTERNAL NAVIGATION
+==================================================
+
+The live website’s internal links currently change the URL or activate a section without reliably positioning the visitor at the intended content.
+
+Create one central reusable internal-navigation function.
+
+It must correctly support:
+
+- #home
+- #about
+- #industries
+- #expertise
+- #nirae-ai
+- #our-work
+- #contact
+- #contact-enquiry-form
+
+Required behaviour:
+
+HEADER LOGO
+- Clicking the SGS logo must return to the top of the homepage.
+
+HEADER NAVIGATION
+- About must position the About heading below the sticky header.
+- Industries must position the Industries heading correctly.
+- Expertise must position the Expertise heading correctly.
+- Our Work must position the Selected Work heading correctly.
+- Contact must position the Contact heading correctly.
+- Let’s Talk must position the visitor at the contact section or enquiry form.
+
+HERO CTAS
+- Discuss Your Project must move to the enquiry form.
+- Discover NIRAE AI must move directly to the NIRAE section.
+
+NIRAE CTAS
+- Explore NIRAE Systems must:
+  1. select the AI Systems portfolio tab;
+  2. scroll to the Selected Work heading;
+  3. position it below the sticky header.
+
+- Request Compliance Early Access must:
+  1. select “NIRAE Compliance” in the contact form;
+  2. set the appropriate enquiry mode;
+  3. insert the approved auto-generated brief only when appropriate;
+  4. scroll directly to the enquiry form.
+
+COMPLIMENTARY AUDIT CTA
+- Request Complimentary Audit must:
+  1. select “Complimentary Brand & Digital Audit”;
+  2. select “Advisory / Not Sure Yet” as engagement scope;
+  3. change the form heading and submit-button label as currently designed;
+  4. insert the audit-specific helper message;
+  5. scroll directly to the contact form.
+
+INDUSTRY CARDS
+- Clicking an industry must select its relevant portfolio category.
+- After selecting the category, scroll to the Selected Work heading—not the middle or bottom of the portfolio.
+
+Technical requirements:
+
+- Use one shared `scrollToSection()` or equivalent function.
+- Account for the actual sticky-header height.
+- Apply `scroll-margin-top` to every target section.
+- Start with approximately:
+
+  scroll-margin-top: 96px;
+
+- Update the browser URL hash where appropriate.
+- Do not reload the entire page.
+- Handle direct URLs containing a hash after the React application mounts.
+- Support browser Back and Forward.
+- Support `hashchange` and `popstate`.
+- Respect `prefers-reduced-motion`.
+- Use smooth scrolling normally.
+- Use instant scrolling for reduced-motion users.
+- Do not attach duplicate event listeners.
+- Do not allow competing browser scrolling and JavaScript scrolling.
+
+==================================================
+2. PRESERVE AND CORRECT CTA FORM STATE
+==================================================
+
+The existing CTA system intelligently preselects services, but the auto-generated message can become inconsistent when visitors switch between NIRAE Compliance and the Complimentary Audit.
+
+Implement controlled auto-generated form state.
+
+Use an internal state value such as:
+
+`autoGeneratedBriefType`
+
+Possible values:
+
+- null
+- nirae-compliance
+- complimentary-audit
+
+Rules:
+
+1. A CTA may populate the project brief only when:
+   - the brief is empty; or
+   - the current brief is an automatically generated template.
+
+2. Never overwrite text manually written by the visitor.
+
+3. If the visitor switches from NIRAE Compliance to Complimentary Audit:
+   - replace the NIRAE auto-generated brief with the audit template.
+
+4. If the visitor switches from the audit to NIRAE Compliance:
+   - replace the audit template with the compliance template.
+
+5. If the visitor manually edits the brief:
+   - stop automatically replacing it.
+
+Use these templates:
+
+NIRAE COMPLIANCE
+
+“Requesting early-access information for NIRAE Compliance.”
+
+COMPLIMENTARY AUDIT
+
+“I would like to request the Complimentary 2-Page Brand & Digital Presence Audit. Business name: [add name]. Website or social page: [add link].”
+
+The audit form label may remain:
+
+“Business, Website & Social Links *”
+
+The audit submit button may remain:
+
+“Submit Audit Request”
+
+The regular form submit button must remain:
+
+“Submit Project Enquiry”
+
+Ensure WhatsApp and email links continue updating according to the selected enquiry type.
+
+==================================================
+3. PROTECT THE PRIVATE WEBSITE EDITOR
+==================================================
+
+The public website currently exposes a control labelled:
+
+“Private Website Content & Design Editor”
+
+It is also detectable through the public accessibility tree and keyboard shortcut.
+
+This must not be rendered for anonymous visitors.
+
+Requirements:
+
+- Inspect the existing editor authentication system.
+- Render the editor launcher only after a verified administrator session.
+- Check an authenticated admin role, not only a public environment variable.
+- Remove the editor button from the anonymous public DOM.
+- Disable Ctrl+Shift+E for anonymous visitors.
+- Do not expose editor routes, controls or admin labels in public navigation.
+- Do not remove the owner’s authenticated editing capability.
+- Do not weaken the existing authentication system.
+- Never rely only on CSS `display: none` for security.
+- The component must not be mounted at all until administrator access is verified.
+- Server-side and database permissions must remain the real security boundary.
+
+If the existing editor does not have proper authenticated role checking, disable the public editor launcher until secure administrator gating is available.
+
+==================================================
+4. IMPLEMENT GOOGLE ANALYTICS CORRECTLY
+==================================================
+
+The current live website does not load GA4 or Google Tag Manager.
+
+Support both possible implementations without loading both unnecessarily.
+
+ENVIRONMENT VARIABLES
+
+Direct GA4:
+
+`VITE_GA_MEASUREMENT_ID=G-XXXXXXXXXX`
+
+Google Tag Manager:
+
+`VITE_GTM_CONTAINER_ID=GTM-XXXXXXX`
+
+Google Search Console verification:
+
+`VITE_GOOGLE_SITE_VERIFICATION=verification-token-only`
+
+Rules:
+
+- A GA4 Measurement ID must begin with `G-`.
+- A Google Tag Manager ID must begin with `GTM-`.
+- Do not treat a `GTM-` ID as a GA4 Measurement ID.
+- Do not expose an empty or invalid tag.
+- Load tracking only in production.
+- Do not allow analytics failure to block website rendering.
+- Do not send names, email addresses, phone numbers or project briefs to Analytics.
+
+Implementation:
+
+IF `VITE_GTM_CONTAINER_ID` begins with `GTM-`:
+- install the standard Google Tag Manager head script;
+- add the standard noscript iframe immediately after the opening body tag.
+
+ELSE IF `VITE_GA_MEASUREMENT_ID` begins with `G-`:
+- install the standard GA4 `gtag.js` script;
+- initialise `dataLayer`;
+- initialise `gtag`;
+- configure the supplied measurement ID.
+
+If both are present, prefer Google Tag Manager and avoid duplicate GA page views unless the project intentionally requires both.
+
+Add the Search Console verification meta tag only when a valid verification token exists:
+
+`<meta name="google-site-verification" content="..." />`
+
+Do not include the full HTML tag inside the environment-variable value. The value must contain only the verification token.
+
+Track these events without personal data:
+
+- `hero_cta_click`
+- `nirae_cta_click`
+- `portfolio_tab_view`
+- `portfolio_case_open`
+- `portfolio_video_play`
+- `whatsapp_click`
+- `email_click`
+- `complimentary_audit_click`
+- `contact_form_submit_success`
+- `contact_form_submit_error`
+
+Event parameters may include:
+
+- CTA name
+- service category
+- project slug
+- portfolio category
+
+Never send:
+
+- visitor name
+- email address
+- phone number
+- project brief
+- business confidential information
+
+After implementation, verify:
+
+- GA4 Realtime receives a page view.
+- Tag Assistant detects the correct tag.
+- No duplicate page views are produced.
+- Route/hash changes are measured correctly where appropriate.
+- Consent and privacy messaging remain accurate.
+
+==================================================
+5. ADD A PRIVACY NOTICE
+==================================================
+
+Create a lightweight public Privacy Notice at:
+
+`/privacy`
+
+Use the same visual identity, header, typography and footer as the main website.
+
+Do not add the Privacy Notice as another homepage section.
+
+The Privacy Notice should be concise, readable and suitable for a Malaysian business website.
+
+Include:
+
+PAGE TITLE
+
+Privacy Notice
+
+INTRODUCTION
+
+“SGS AI Marketing respects your privacy. This notice explains how information submitted through our website, email, telephone and WhatsApp enquiry channels may be collected and used.”
+
+INFORMATION WE MAY RECEIVE
+
+- Name
+- Business or organisation name
+- Work email address
+- Telephone or WhatsApp number
+- Website and social media links
+- Project or business requirements
+- Information voluntarily included in an enquiry
+
+PURPOSES
+
+- Responding to enquiries
+- Preparing requested consultations or audits
+- Assessing project requirements
+- Communicating about relevant SGS AI Marketing or NIRAE services
+- Maintaining appropriate business and enquiry records
+- Protecting the website against misuse
+
+SHARING
+
+“Information is not sold. It may be processed through service providers used for website hosting, email, enquiry management, analytics or secure business operations, subject to appropriate controls.”
+
+RETENTION
+
+“Information is retained only for as long as reasonably required for the enquiry, business relationship, record-keeping or applicable legal requirements.”
+
+CONTACT
+
+For privacy-related questions:
+
+marketing@sgsaigroup.com
+
+BUSINESS IDENTITY
+
+SGS AI Marketing  
+SSM Registration No. SA0658351-U  
+Malaysia
+
+Add this professional disclaimer:
+
+“This Privacy Notice is provided for general website transparency and may be updated as our services and systems develop.”
+
+FOOTER
+
+Add a visible “Privacy Notice” link beside or near the copyright information.
+
+CONTACT FORM
+
+Replace the current small privacy sentence with:
+
+“Information submitted is used to respond to your enquiry. By submitting this form, you acknowledge our Privacy Notice.”
+
+Make “Privacy Notice” a link to `/privacy`.
+
+Do not add a pre-ticked marketing consent box.
+
+If marketing consent is introduced later, it must be separate and optional.
+
+Ensure `/privacy` works on Cloudflare Pages when loaded directly, not only through client-side navigation.
+
+==================================================
+6. SHORTEN PORTFOLIO CARD DESCRIPTIONS
+==================================================
+
+Several descriptions are currently line-clamped and visibly incomplete.
+
+Replace only the following card descriptions.
+
+BIHO FOOD BRAND & FESTIVE CAMPAIGNS
+
+Current description:
+“Ongoing social and festive campaigns rooted in BIHO’s Malaysian food heritage and halal-certified range.”
+
+Replace with:
+“Brand and festive campaigns grounded in Malaysian food heritage and halal-certified products.”
+
+MYKAAPIE BY ENRICOS
+
+Current description:
+“Launch content bringing South Indian filter-coffee culture to a modern Malaysian audience.”
+
+Replace with:
+“Launch storytelling introducing South Indian filter-coffee culture to Malaysian consumers.”
+
+TCW MALL — MULTI-BRAND CAMPAIGN SUPPORT
+
+Current description:
+“Multi-brand campaign videos and promotional posters supporting Dimes, Vico, Beanies and Oatside across retail channels.”
+
+Replace with:
+“Videos and promotional posters supporting Dimes, Vico, Beanies and Oatside.”
+
+RASA DUNIA PACKAGING COLLECTION
+
+Current description:
+“A coordinated premium packaging direction for nuts, dates and Grade A ikan bilis.”
+
+Replace with:
+“Premium packaging direction for nuts, dates and Grade A ikan bilis.”
+
+BERJAYA SEWERAGE CORPORATE PROFILE
+
+Current description:
+“A market-facing company profile translating operational experience, leadership and technical capability into a credible business asset.”
+
+Replace with:
+“A credible company profile presenting operational experience, leadership and technical capability.”
+
+MALLORA WELLNESS E-COMMERCE LAUNCH
+
+Current description:
+“Packaging direction, e-commerce storefront setup and launch visuals for an emerging wellness brand.”
+
+Replace with:
+“Packaging, e-commerce setup and launch visuals for an emerging wellness brand.”
+
+Do not modify other card descriptions unless they overflow at the tested responsive widths.
+
+Descriptions should display as complete sentences on desktop and tablet.
+
+A two-line clamp may remain as a safety measure, but approved copy should fit normally.
+
+==================================================
+7. RENAME TWO SIMILAR AI SYSTEM PROJECTS
+==================================================
+
+The two current names are too similar.
+
+PUBLIC TITLE CHANGE 1
+
+Current:
+Business Document & Voucher Portal
+
+New:
+Finance Document Portal
+
+Purpose:
+
+- Invoices
+- Quotations
+- Payment vouchers
+- Cash vouchers
+- Financial document generation
+
+PUBLIC TITLE CHANGE 2
+
+Current:
+Business Documents & Operations System
+
+New:
+Operations & Procurement Portal
+
+Purpose:
+
+- Job records
+- Purchase orders
+- Vendor management
+- Operational documents
+- Review and approval workflows
+
+Update these names consistently in:
+
+- Portfolio cards
+- Case-study modal headings
+- Previous and Next project navigation
+- Accessibility labels
+- Image alt text
+- Structured data
+- Search metadata where applicable
+- WhatsApp or enquiry templates
+- CMS public previews
+
+Do not change the internal database ID or project slug if doing so could break existing CMS records.
+
+==================================================
+8. REMOVE UNFINISHED MALLORA LANGUAGE
+==================================================
+
+The Mallora case study currently displays:
+
+“Representative packaging and e-commerce mockup — actual client assets to follow”
+
+Remove this sentence.
+
+Replace it with:
+
+“Packaging and e-commerce launch direction”
+
+Do not tell public visitors that assets are missing or will be uploaded later.
+
+Keep the existing image until actual client assets are supplied.
+
+Do not add:
+
+- Coming Soon
+- Media Pending
+- Assets to Follow
+- Temporary Mockup
+- Placeholder Image
+
+==================================================
+9. CORRECT PORTFOLIO CARD ACCESSIBILITY
+==================================================
+
+Some portfolio cards currently behave as one large button while containing a separate Video Reel button.
+
+Do not place an interactive button inside another interactive element.
+
+Use this semantic structure:
+
+`<article>`
+- media container
+- status
+- sector
+- project title
+- description
+- tags
+- explicit “View Case Study” button or link
+- separate “Play Video Reel” button where available
+
+Requirements:
+
+- The article itself must not have `role="button"` if it contains other interactive elements.
+- “View Case Study” must open the relevant modal.
+- “Play Video Reel” must play the video without opening the case study.
+- Keyboard focus order must be logical.
+- Enter and Space must work correctly on buttons.
+- Focus must be visible.
+- Do not remove the visual card-hover effect.
+- Do not change the card appearance.
+- Keep the entire card visually cohesive.
+- If a full-card click is retained, implement it without nesting interactive elements and ensure child controls stop event propagation correctly.
+
+Case-study modal requirements:
+
+- Escape closes the modal.
+- Focus remains trapped inside the modal.
+- Focus returns to the originating “View Case Study” control.
+- Background scrolling is locked.
+- Close button has an accessible name.
+- Previous and Next controls remain accessible.
+
+==================================================
+10. STANDARDISE CASE-STUDY EXECUTION FORMATTING
+==================================================
+
+Keep the existing case-study content and depth.
+
+Do not shorten the business evidence aggressively.
+
+Improve only awkward fragments under headings such as:
+
+- Scope Execution
+- What We Delivered
+- Services & Scope
+
+Convert sentence fragments into clean bullet lists.
+
+For example, Berjaya currently contains fragmented lines such as:
+
+“Corporate narrative and content hierarchy.”
+
+“editorial design.”
+
+“milestone timeline.”
+
+Replace this presentation with:
+
+- Corporate narrative and content hierarchy
+- Teal, white and yellow editorial design system
+- Company milestone timeline
+- Vision and mission presentation
+- Leadership and organisational pages
+- Industry-specific visual direction
+- Print-ready and digital presentation assets
+
+Formatting rules:
+
+- Start each bullet with a capital letter.
+- Do not end short bullets with full stops.
+- Avoid repeating the same deliverable under multiple headings.
+- Keep “What We Delivered” as the primary deliverables list.
+- Use “Execution” for how the work was performed.
+- Use “Business Value” or “Outcome” for the commercial benefit.
+- Do not invent performance metrics.
+- Do not claim a quantified result unless verified.
+
+Apply equivalent formatting cleanup to:
+
+- Berjaya Sewerage Corporate Profile
+- Kantha Inflow Services
+- KLD Corporate Identity
+- Mallora Wellness E-commerce Launch
+
+Do not rewrite case studies that are already clear.
+
+==================================================
+11. RETAIN INSTAGRAM AND SOCIAL CHANNELS
+==================================================
+
+Instagram must remain.
+
+Retain these four official social channels:
+
+- LinkedIn
+- Facebook
+- TikTok
+- Instagram
+
+Do not remove or reorder them unless required for responsive alignment.
+
+Ensure each icon has:
+
+- Correct destination URL
+- Accessible label
+- Visible keyboard focus
+- `rel="noopener noreferrer"` for new-tab external links
+
+Use the existing official URLs.
+
+Do not add any additional social network.
+
+==================================================
+12. MINOR COPY CLEANUP
+==================================================
+
+Correct:
+
+“NIRAE AI · TECHNOLOGY BY  SGS AI GROUP”
+
+To:
+
+“NIRAE AI · TECHNOLOGY BY SGS AI GROUP”
+
+Remove only the unintended duplicate space.
+
+Do not alter the NIRAE headline:
+
+“Intelligence that brings business into focus.”
+
+Do not alter:
+
+“Observe. Organise. Act.”
+
+==================================================
+13. PERFORMANCE REQUIREMENTS
+==================================================
+
+Preserve the current performance strategy.
+
+- Keep hero media optimised.
+- Continue lazy-loading below-the-fold images.
+- Do not preload every portfolio image.
+- Do not preload portfolio videos.
+- Do not autoplay portfolio-card videos.
+- Pause modal videos when the modal closes.
+- Continue using poster images.
+- Preserve image aspect ratios.
+- Avoid cumulative layout shift.
+- Do not add a new animation library.
+- Do not add a new UI framework.
+- Do not add unnecessary dependencies.
+- Keep the NIRAE video compressed and muted.
+- Respect `prefers-reduced-motion`.
+
+==================================================
+14. SEO REQUIREMENTS
+==================================================
+
+Preserve the current:
+
+- Page title
+- Meta description
+- Canonical URL
+- Open Graph data
+- Twitter card data
+- Organization schema
+- Service schema
+- NIRAE Brand schema
+- SoftwareApplication schema
+- robots.txt
+- sitemap.xml
+
+Add the Privacy Notice to the sitemap:
+
+`https://sgsaigroup.com/privacy`
+
+Add an appropriate canonical URL on the Privacy Notice page.
+
+Do not index editor or administrative routes.
+
+Add:
+
+`noindex, nofollow`
+
+to any administrative or authenticated editor page that can be accessed through a URL.
+
+Do not include confidential project data in structured data.
+
+==================================================
+15. RESPONSIVE QA
+==================================================
+
+Test at:
+
+- 1440px
+- 1280px
+- 1024px
+- 768px
+- 430px
+- 390px
+- 360px
+
+Verify:
+
+- Header navigation works.
+- Mobile navigation works.
+- Every internal link reaches the correct section.
+- Sticky header does not cover headings.
+- Portfolio tabs remain horizontally usable.
+- No card description is unintentionally cut.
+- No horizontal page overflow exists.
+- Portfolio controls are touch-friendly.
+- Contact form becomes one column on mobile.
+- WhatsApp and Email buttons fit correctly.
+- Privacy Notice is readable on mobile.
+- Case-study modal does not overflow.
+- Footer social icons remain aligned.
+- Instagram remains present.
+
+==================================================
+16. FUNCTIONAL TESTING
+==================================================
+
+Test all of the following:
+
+NAVIGATION
+
+- Logo → Home
+- About → About
+- Industries → Industries
+- Expertise → Expertise
+- Our Work → Selected Work
+- Contact → Contact
+- Let’s Talk → Contact form
+- Discover NIRAE AI → NIRAE
+- Explore NIRAE Systems → AI Systems portfolio
+- Request Compliance Early Access → NIRAE enquiry
+- Request Complimentary Audit → Audit enquiry
+
+PORTFOLIO
+
+- All five tabs work.
+- All 14 projects remain.
+- No Featured Work tab exists.
+- All case studies open.
+- All case studies close.
+- Previous and Next work.
+- Video Reel buttons work independently.
+- Keyboard navigation works.
+
+CONTACT
+
+- Required validation works.
+- Regular enquiry mode works.
+- NIRAE Compliance mode works.
+- Complimentary Audit mode works.
+- Switching modes does not retain an incorrect auto-generated message.
+- WhatsApp link updates correctly.
+- Email link updates correctly.
+- Successful submission displays a clear confirmation.
+- Submission errors display a clear recovery message.
+- No duplicate submission occurs.
+
+ADMIN SECURITY
+
+- Anonymous visitors cannot see the editor launcher.
+- Ctrl+Shift+E does nothing for anonymous visitors.
+- Authenticated administrators retain editing capability.
+- Editor routes are not indexed.
+
+ANALYTICS
+
+- Correct GA4 or GTM tag loads.
+- No duplicate page views.
+- No personal data appears in analytics events.
+- Form success and error events work.
+- CTA events work.
+- Portfolio events work.
+
+==================================================
+17. FINAL BUILD AND REPORT
+==================================================
+
+Run the complete production build.
+
+Resolve:
+
+- TypeScript errors
+- React errors
+- Build errors
+- Broken imports
+- Accessibility warnings caused by this work
+- Invalid nested controls
+- Broken routes
+- Broken sitemap entries
+- Console errors originating from website code
+
+Do not auto-publish until the preview has been reviewed.
+
+Provide a concise completion report containing:
+
+1. Files changed
+2. Navigation fixes
+3. CTA and form-state fixes
+4. Editor security changes
+5. Google Analytics implementation
+6. Privacy Notice implementation
+7. Portfolio copy changes
+8. Project title changes
+9. Accessibility corrections
+10. Responsive tests
+11. Production-build result
+12. Environment variables still required
+13. Any work deliberately deferred until real media is uploaded
+
+FINAL ACCEPTANCE CRITERIA
+
+The task is complete only when:
+
+- The current visual design is retained.
+- No Featured Work tab is added.
+- Instagram remains.
+- Internal navigation works reliably.
+- The logo returns to the top.
+- NIRAE navigation works.
+- Industry-card routing works.
+- Contact CTAs scroll correctly.
+- Audit and compliance form modes do not conflict.
+- Anonymous visitors cannot access or detect the editor launcher.
+- GA4 or GTM is installed correctly when a valid environment ID is supplied.
+- A Privacy Notice is available.
+- Truncated card copy is corrected.
+- The two application names are clearly differentiated.
+- Mallora no longer announces missing assets.
+- Portfolio cards contain no nested interactive controls.
+- All 14 projects remain available.
+- The production build succeeds.

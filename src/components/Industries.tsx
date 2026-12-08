@@ -97,7 +97,7 @@ export const Industries: React.FC<IndustriesProps> = ({ onSelectCategory }) => {
     <EditableBlock section="industries" label="Industries Section">
       <section
         id="industries"
-        className={`bg-[#F8FAFC] text-[#101318] scroll-mt-20 ${paddingClass} overflow-hidden border-b border-black/[0.06]`}
+        className={`bg-[#F8FAFC] text-[#101318] scroll-mt-24 ${paddingClass} overflow-hidden border-b border-black/[0.06]`}
       >
         <div className={`mx-auto max-w-7xl ${horizontalPad} reveal`}>
           {/* Header Block */}

@@ -208,6 +208,12 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
         .then(() => {
           setIsPlayingVideo(true);
           setVideoError(false);
+          trackConversionEvent('portfolio_video_play', {
+            project_slug: project.id,
+            project_name: project.title,
+            category_id: project.categoryId,
+            media_title: currentMedia?.caption || currentMedia?.title || project.title,
+          });
           trackConversionEvent('play_portfolio_video', {
             project_id: project.id,
             project_name: project.title,
@@ -224,6 +230,12 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
               .then(() => {
                 setIsPlayingVideo(true);
                 setVideoError(false);
+                trackConversionEvent('portfolio_video_play', {
+                  project_slug: project.id,
+                  project_name: project.title,
+                  category_id: project.categoryId,
+                  media_title: currentMedia?.caption || currentMedia?.title || project.title,
+                });
                 trackConversionEvent('play_portfolio_video', {
                   project_id: project.id,
                   project_name: project.title,
@@ -409,25 +421,41 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
     const raw = String(text || '').trim();
     if (!raw) return null;
     const explicitLines = raw
-      .split(/\n+/)
+      .split(/\r?\n+/)
       .map((line) => line.trim())
       .filter(Boolean);
-    const paragraphs =
-      explicitLines.length > 1
-        ? explicitLines
-        : raw.includes('; ') && raw.length > 110
+    const semicolonParts =
+      explicitLines.length === 1 && raw.includes('; ')
         ? raw
             .split(/;\s+/)
             .map((part) => part.trim())
             .filter(Boolean)
-            .map((part) => (/[\.\!\?]$/.test(part) ? part : `${part}.`))
-        : explicitLines;
+        : [];
+    const bulletCandidates =
+      explicitLines.length > 1 ? explicitLines : semicolonParts.length > 1 ? semicolonParts : [];
+
+    if (bulletCandidates.length > 1) {
+      const cleanBullets = bulletCandidates.map((item) => {
+        const stripped = item.replace(/^[-•]\s*/, '').replace(/\.\s*$/, '').trim();
+        return stripped.charAt(0).toUpperCase() + stripped.slice(1);
+      });
+      return (
+        <div>
+          <h4 className="type-eyebrow text-white mb-2.5">{heading}</h4>
+          <ul className="list-disc pl-5 space-y-1.5 type-body text-[#94A3B8] leading-relaxed">
+            {cleanBullets.map((bullet, bIdx) => (
+              <li key={bIdx}>{bullet}</li>
+            ))}
+          </ul>
+        </div>
+      );
+    }
 
     return (
       <div>
         <h4 className="type-eyebrow text-white mb-2">{heading}</h4>
         <div className="space-y-2">
-          {paragraphs.map((paragraph, pIdx) => (
+          {explicitLines.map((paragraph, pIdx) => (
             <p key={pIdx} className="type-body text-[#94A3B8] leading-relaxed">
               {paragraph}
             </p>

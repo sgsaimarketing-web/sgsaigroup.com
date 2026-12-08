@@ -65,7 +65,7 @@ Brand launch direction, campaign visuals, and regional rollout built to earn dis
 - **Visual Asset**: https://sgsaigroup.com/assets/work/nelson-diamond.webp
 
 ### Biho Food Festive Campaign (Brand & Campaigns · FMCG · Food & Confectionery · Client Project)
-Multicultural festive campaign uniting gifting rituals, packaging display, and warm community storytelling.
+Brand and festive campaigns grounded in Malaysian food heritage and halal-certified products.
 - **Challenge**: Distinguish Biho festive confectionery during peak seasonal retail competition across Malaysia.
 - **Approach**: Grounded the campaign in authentic Malaysian open-house hospitality, shared traditions, and thoughtful gifting.
 - **Execution**: Visual campaign direction, festive hamper artwork, retail display pieces, and social adaptations.
@@ -84,7 +84,7 @@ Culinary commercial film and retail launch built around authentic aroma, live cr
 - **Showreel Video**: https://sgsaigroup.com/assets/work/alzara-curry-reel.mp4
 
 ### My Kaapie Filter Coffee (Brand & Campaigns · FMCG · Specialty Beverages · Client Project)
-Sensory beverage launch celebrating South Indian filter coffee craft, brass dabara ritual, and modern presentation.
+Launch storytelling introducing South Indian filter-coffee culture to Malaysian consumers.
 - **Challenge**: Introduce traditional filter coffee craft to modern specialty drinkers without losing heritage authenticity.
 - **Approach**: Paired tactile macro cinematography and slow-motion pour sequences with warm acoustic sound design.
 - **Execution**: Vertical sensory film, title motion direction, custom audio mix, and retail launch assets.
@@ -115,7 +115,7 @@ Premium packaging direction for nuts, dates and Grade A ikan bilis.
 A company profile and Google Business presence built for clarity and credibility.
 - **Overview / Challenge**: Kantha Inflow Services required a clearer and more professional way to present its sewerage, grease-trap and STP maintenance capabilities to commercial and industrial decision-makers.
 - **Our Direction**: SGS AI Marketing developed a coordinated company-profile and digital-presence system that communicates the company’s expertise, service philosophy and operational value across client presentations and online discovery.
-- **Delivered**: Company-profile structure and content direction; corporate editorial layout; service, capability and trust messaging; Google Business Profile presentation; and consistent physical and digital assets.
+- **Delivered**: Company-profile structure and content direction, corporate editorial layout, trust messaging and Google Business Profile presentation.
 - **Business Value**: The completed assets give Kantha a more unified and credible presence for procurement discussions, customer presentations and local online discovery, making its specialist capabilities easier to understand.
 - **Tags**: Corporate Profile, Content Structuring, Corporate Design, Google Business Presence, Digital Brand Assets
 - **Visual Asset**: https://sgsaigroup.com/assets/work/kantha-corporate-profile-cover.webp
@@ -124,7 +124,7 @@ A company profile and Google Business presence built for clarity and credibility
 Company profile, business cards and essential presentation assets.
 - **Overview / Challenge**: Bring KLD’s construction and sewerage capabilities into a clearer, more consistent format for business introductions and client discussions.
 - **Our Direction**: Structured the company story and key service information into a professional identity system suited to day-to-day commercial use.
-- **Delivered**: Company profile, business-card design and coordinated corporate assets for client-facing communication.
+- **Delivered**: Company profile design, business-card design and coordinated corporate assets for client-facing communication.
 - **Business Value**: A consistent set of practical materials that helps KLD present its services with greater clarity and professionalism.
 - **Tags**: Company Profile, Business Cards, Corporate Identity, Client Presentation Assets
 - **Visual Asset**: https://sgsaigroup.com/assets/work/kld-corporate-identity.webp
@@ -138,7 +138,7 @@ Photo-verified reporting, supervisor approval and digital inspection records for
 - **Tags**: Deployed Custom System, Field Reporting, Photo Verification, NIRAE AI, Sewerage Operations
 - **Visual Asset**: https://sgsaigroup.com/assets/industry-industrial.webp
 
-### Business Documents & Operations System (AI Systems & Business Automation · Custom Business System · Custom-Built)
+### Operations & Procurement Portal (AI Systems & Business Automation · Custom Business System · Custom-Built)
 Quotations, job records, purchase orders, vendor tracking and approvals in one structured system.
 - **Challenge**: Growing service and trading businesses often juggle scattered spreadsheets, manual quotation templates and unlinked purchase approvals across teams.
 - **Approach**: Built a modular document and operations architecture connecting commercial quotations, job references, purchasing requests and team sign-offs under one consistent interface.

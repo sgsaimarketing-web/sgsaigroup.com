@@ -10,14 +10,17 @@ import {
   resolveSectionLayoutForDevice,
 } from '../utils/responsiveMedia.ts';
 import { trackConversionEvent } from '../utils/analytics.ts';
+import { scrollToSection } from '../utils/navigation.ts';
 
 interface HeroProps {
   onOpenShowreel: () => void;
+  onNavigateSection?: (href: string) => void;
   shouldPauseBackground?: boolean;
 }
 
 export const Hero: React.FC<HeroProps> = ({
   onOpenShowreel,
+  onNavigateSection,
   shouldPauseBackground = false,
 }) => {
   const { siteData, isAuthorized, isInitialContentReady, isEditorOpen, previewDevice } = useSiteContent();
@@ -449,7 +452,22 @@ export const Hero: React.FC<HeroProps> = ({
               >
                 <a
                   href={hero.primaryCta.href || '#contact'}
-                  onClick={() => trackConversionEvent('consultation_cta_click', { placement: 'hero_primary' })}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    const rawHref = hero.primaryCta.href || '#contact';
+                    const scrollTarget =
+                      rawHref === '#contact' ? '#contact-enquiry-form' : rawHref;
+                    trackConversionEvent('hero_cta_click', {
+                      cta_name: hero.primaryCta.label || 'Discuss Your Project',
+                      placement: 'hero_primary',
+                    });
+                    trackConversionEvent('consultation_cta_click', { placement: 'hero_primary' });
+                    if (onNavigateSection) {
+                      onNavigateSection(scrollTarget);
+                    } else {
+                      scrollToSection(scrollTarget, { historyMode: 'push' });
+                    }
+                  }}
                   className="group relative inline-flex items-center justify-center gap-3 rounded-md bg-[#2563EB] px-6 sm:px-7 py-3.5 min-h-[48px] type-btn text-white transition-colors duration-200 hover:bg-[#1D4ED8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8] whitespace-nowrap"
                 >
                   <span>{hero.primaryCta.label}</span>
@@ -460,6 +478,10 @@ export const Hero: React.FC<HeroProps> = ({
                   <button
                     type="button"
                     onClick={() => {
+                      trackConversionEvent('hero_cta_click', {
+                        cta_name: hero.secondaryCta.label || 'Watch Showreel',
+                        placement: 'hero_secondary',
+                      });
                       trackConversionEvent('showreel_play', { placement: 'hero_cta' });
                       onOpenShowreel();
                     }}
@@ -473,7 +495,21 @@ export const Hero: React.FC<HeroProps> = ({
                 ) : (
                   <a
                     href={secondaryHref}
-                    onClick={() => trackConversionEvent('consultation_cta_click', { placement: 'hero_secondary' })}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      const scrollTarget =
+                        secondaryHref === '#contact' ? '#contact-enquiry-form' : secondaryHref;
+                      trackConversionEvent('hero_cta_click', {
+                        cta_name: hero.secondaryCta.label || 'Discover NIRAE AI',
+                        placement: 'hero_secondary',
+                      });
+                      trackConversionEvent('consultation_cta_click', { placement: 'hero_secondary' });
+                      if (onNavigateSection) {
+                        onNavigateSection(scrollTarget);
+                      } else {
+                        scrollToSection(scrollTarget, { historyMode: 'push' });
+                      }
+                    }}
                     className="group inline-flex items-center justify-center gap-2.5 rounded-md border border-white/25 bg-[#101318]/60 px-5 py-3 min-h-[48px] type-btn text-white/90 backdrop-blur-md transition-colors duration-200 hover:border-white/55 hover:bg-white/[0.1] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] whitespace-nowrap"
                   >
                     <span>{hero.secondaryCta.label}</span>

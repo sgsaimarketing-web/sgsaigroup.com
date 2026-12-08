@@ -19,7 +19,7 @@ import {
 import { trackConversionEvent } from '../utils/analytics.ts';
 
 interface SelectedWorkProps {
-  onSelectProject: (project: CaseStudy) => void;
+  onSelectProject: (project: CaseStudy, triggerEl?: HTMLElement | null) => void;
   activeCategory?: string;
   onCategoryChange?: (categoryId: string) => void;
   shouldPauseVideos?: boolean;
@@ -48,6 +48,10 @@ export const SelectedWork: React.FC<SelectedWorkProps> = ({
     setInternalCategory(categoryId);
     onCategoryChange?.(categoryId);
     const cat = workCategories.find((c) => c.id === categoryId);
+    trackConversionEvent('portfolio_tab_view', {
+      portfolio_category: cat?.label || categoryId,
+      category_id: categoryId,
+    });
     trackConversionEvent('select_work_category', {
       category_id: categoryId,
       category_name: cat?.label || categoryId,
@@ -155,6 +159,11 @@ export const SelectedWork: React.FC<SelectedWorkProps> = ({
     const isStarting = playingCardId !== project.id;
     setPlayingCardId(isStarting ? project.id : null);
     if (isStarting) {
+      trackConversionEvent('portfolio_video_play', {
+        project_slug: project.id,
+        project_name: project.title,
+        category_id: project.categoryId,
+      });
       trackConversionEvent('play_portfolio_video', {
         project_id: project.id,
         project_name: project.title,
@@ -262,18 +271,7 @@ export const SelectedWork: React.FC<SelectedWorkProps> = ({
     return (
       <article
         key={project.id}
-        role="button"
-        tabIndex={0}
-        aria-label={`Open case study: ${project.title}`}
-        onClick={() => onSelectProject(project)}
-        onKeyDown={(e) => {
-          if (e.target !== e.currentTarget) return;
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            onSelectProject(project);
-          }
-        }}
-        className={`group relative ${cardWidthClass} rounded-xl bg-[#0F1218] border border-black/[0.08] shadow-sm hover:shadow-xl transition-all duration-300 overflow-hidden cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
+        className={`group relative ${cardWidthClass} rounded-xl bg-[#0F1218] border border-black/[0.08] shadow-sm hover:shadow-xl transition-all duration-300 overflow-hidden ${
           isSpotlightHorizontal
             ? 'grid grid-cols-12 items-stretch'
             : variant === 'stacked'
@@ -406,7 +404,7 @@ export const SelectedWork: React.FC<SelectedWorkProps> = ({
               {project.title}
             </h3>
 
-            <p className="mt-2 type-body text-[#CBD5E1] line-clamp-2">
+            <p className="mt-2 type-body text-[#CBD5E1]">
               {project.subtitle}
             </p>
 
@@ -424,9 +422,16 @@ export const SelectedWork: React.FC<SelectedWorkProps> = ({
             )}
           </div>
 
-          <div className="mt-4 pt-3.5 border-t border-white/[0.07] flex items-center justify-between type-btn text-white/90 group-hover:text-[#38BDF8] transition-colors">
-            <span>View Case Study</span>
-            <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
+          <div className="mt-4 pt-3.5 border-t border-white/[0.07]">
+            <button
+              type="button"
+              onClick={(e) => onSelectProject(project, e.currentTarget)}
+              aria-label={`View case study: ${project.title}`}
+              className="w-full min-h-[44px] sm:min-h-[36px] inline-flex items-center justify-between type-btn text-white/90 hover:text-[#38BDF8] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8] rounded-sm"
+            >
+              <span>View Case Study</span>
+              <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
+            </button>
           </div>
         </div>
       </article>
@@ -437,7 +442,7 @@ export const SelectedWork: React.FC<SelectedWorkProps> = ({
     <EditableBlock section="work" label="Selected Work Section">
       <section
         id="our-work"
-        className={`bg-white text-[#101318] scroll-mt-20 ${paddingClass} border-b border-black/[0.06] overflow-hidden`}
+        className={`bg-white text-[#101318] scroll-mt-24 ${paddingClass} border-b border-black/[0.06] overflow-hidden`}
       >
         <div className={`mx-auto max-w-7xl ${horizontalPad} reveal`}>
           {/* Header Block */}

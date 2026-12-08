@@ -108,7 +108,7 @@ export interface PublishedSitemapEntry {
 
 /**
  * Returns only live, published canonical URL paths for sitemap.xml generation.
- * Version 1 publishes only `/` while Phase 2 routes stay disabled until built.
+ * Publishes `/` and `/privacy` while Phase 2 service/product routes stay disabled until built.
  */
 export function getPublishedSitemapEntries(): PublishedSitemapEntry[] {
   const entries: PublishedSitemapEntry[] = [
@@ -116,6 +116,11 @@ export function getPublishedSitemapEntries(): PublishedSitemapEntry[] {
       path: '/',
       changefreq: 'weekly',
       priority: '1.0',
+    },
+    {
+      path: '/privacy',
+      changefreq: 'monthly',
+      priority: '0.4',
     },
   ];
 

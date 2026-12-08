@@ -5,6 +5,14 @@ import fs from 'fs';
 import path from 'path';
 import { generateSiteContentTs } from './src/data/contentSerializer.ts';
 import {
+  applyAdminNoIndexMeta,
+  hydrateCrawlerSiteData,
+  injectPrerenderedPrivacyHtml,
+  injectPrerenderedRootHtml,
+  renderLlmsMarkdown,
+  renderSitemapXml,
+} from './src/utils/crawlerRenderer.ts';
+import {
   computeSubmissionHash,
   computeSubmissionWindow,
   escapeEmailHtml,
@@ -1261,6 +1269,55 @@ app.use('/assets/uploads', (req: Request, res: Response, next: NextFunction) => 
 // Serve other static files from public/assets
 app.use('/assets', express.static(path.resolve(process.cwd(), 'public/assets')));
 
+function isCmsAdminRequestUrl(req: Request): boolean {
+  const pathName = req.path;
+  return (
+    pathName === '/admin' ||
+    pathName === '/admin/' ||
+    'edit' in req.query ||
+    'editor' in req.query ||
+    'cms' in req.query
+  );
+}
+
+function sendRenderedHtmlDocument(req: Request, res: Response, templateHtml: string): void {
+  const pathName = req.path;
+  const isCmsAdmin = isCmsAdminRequestUrl(req);
+  const siteData = hydrateCrawlerSiteData(loadContentFromDisk());
+
+  let renderedHtml = templateHtml;
+  if (pathName === '/admin' || pathName === '/admin/') {
+    renderedHtml = applyAdminNoIndexMeta(templateHtml);
+  } else if (pathName === '/privacy' || pathName === '/privacy/') {
+    const privacyHtml = injectPrerenderedPrivacyHtml(templateHtml, siteData);
+    renderedHtml = isCmsAdmin ? applyAdminNoIndexMeta(privacyHtml) : privacyHtml;
+  } else {
+    const rootHtml = injectPrerenderedRootHtml(templateHtml, siteData);
+    renderedHtml = isCmsAdmin ? applyAdminNoIndexMeta(rootHtml) : rootHtml;
+  }
+
+  if (isCmsAdmin) {
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+    res.setHeader('Cache-Control', 'private, no-store');
+  } else {
+    res.setHeader('Cache-Control', 'no-cache');
+  }
+  res.status(200).setHeader('Content-Type', 'text/html; charset=utf-8').send(renderedHtml);
+}
+
+app.get('/llms.txt', (_req: Request, res: Response) => {
+  const siteData = hydrateCrawlerSiteData(loadContentFromDisk());
+  res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=300');
+  res.send(renderLlmsMarkdown(siteData));
+});
+
+app.get('/sitemap.xml', (_req: Request, res: Response) => {
+  res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=300');
+  res.send(renderSitemapXml());
+});
+
 // 7. Mount Vite in Dev or Serve Static dist in Production
 async function startServer() {
   if (!isProd) {
@@ -1269,12 +1326,32 @@ async function startServer() {
       server: { middlewareMode: true },
       appType: 'spa',
     });
+
+    app.get(['/', '/index.html', '/privacy', '/privacy/', '/admin', '/admin/'], async (req: Request, res: Response, next: NextFunction) => {
+      try {
+        const indexPath = path.resolve(process.cwd(), 'index.html');
+        const rawTemplate = fs.readFileSync(indexPath, 'utf-8');
+        const transformed = await vite.transformIndexHtml(req.originalUrl, rawTemplate);
+        sendRenderedHtmlDocument(req, res, transformed);
+      } catch (err) {
+        next(err);
+      }
+    });
+
     app.use(vite.middlewares);
   } else {
     const distPath = path.resolve(process.cwd(), 'dist');
-    app.use(express.static(distPath));
+    const distIndexPath = path.join(distPath, 'index.html');
+    app.use(express.static(distPath, { index: false }));
     app.get('*', (req: Request, res: Response) => {
-      res.sendFile(path.join(distPath, 'index.html'));
+      const templateHtml = fs.existsSync(distIndexPath)
+        ? fs.readFileSync(distIndexPath, 'utf-8')
+        : '';
+      if (!templateHtml) {
+        res.status(404).send('Not found');
+        return;
+      }
+      sendRenderedHtmlDocument(req, res, templateHtml);
     });
   }
 

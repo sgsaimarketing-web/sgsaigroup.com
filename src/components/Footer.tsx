@@ -5,6 +5,12 @@ import { useEffectiveDevice } from '../hooks/useEffectiveDevice.ts';
 import { useFocusTrap } from '../hooks/useFocusTrap.ts';
 import { trackConversionEvent } from '../utils/analytics.ts';
 import { getActiveSocialChannels, OfficialSocialPlatform } from '../utils/socialChannels.ts';
+import { scrollToSection } from '../utils/navigation.ts';
+
+interface FooterProps {
+  onNavigatePrivacy?: () => void;
+  onNavigateSection?: (href: string) => void;
+}
 
 const SocialPlatformIcon: React.FC<{ platform: OfficialSocialPlatform }> = ({ platform }) => {
   switch (platform) {
@@ -43,7 +49,10 @@ const SocialPlatformIcon: React.FC<{ platform: OfficialSocialPlatform }> = ({ pl
   }
 };
 
-export const Footer: React.FC = () => {
+export const Footer: React.FC<FooterProps> = ({
+  onNavigatePrivacy,
+  onNavigateSection,
+}) => {
   const {
     siteData,
     storageBackend,
@@ -142,6 +151,14 @@ export const Footer: React.FC = () => {
           <div>
             <a
               href="#home"
+              onClick={(e) => {
+                e.preventDefault();
+                if (onNavigateSection) {
+                  onNavigateSection('#top');
+                } else {
+                  scrollToSection('#top', { historyMode: 'push' });
+                }
+              }}
               className="inline-flex items-center gap-3 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#2563EB] rounded-sm"
               aria-label="SGS AI Group home"
             >
@@ -175,6 +192,14 @@ export const Footer: React.FC = () => {
             <a
               key={item.href}
               href={item.href}
+              onClick={(e) => {
+                e.preventDefault();
+                if (onNavigateSection) {
+                  onNavigateSection(item.href);
+                } else {
+                  scrollToSection(item.href, { historyMode: 'push' });
+                }
+              }}
               className="type-btn text-[#94A3B8] hover:text-white transition-colors py-2 min-h-[44px] sm:min-h-[40px] flex items-center"
             >
               {item.label}
@@ -193,7 +218,10 @@ export const Footer: React.FC = () => {
           </p>
           <a
             href={`mailto:${config.email}`}
-            onClick={() => trackConversionEvent('email_enquiry_click', { placement: 'footer' })}
+            onClick={() => {
+              trackConversionEvent('email_click', { placement: 'footer' });
+              trackConversionEvent('email_enquiry_click', { placement: 'footer' });
+            }}
             className="type-btn text-white hover:text-[#2563EB] transition-colors min-h-[44px] sm:min-h-0 inline-flex items-center break-all"
           >
             {config.email}
@@ -206,7 +234,10 @@ export const Footer: React.FC = () => {
               href={`https://wa.me/${(config.phoneTK || '+601139440907').replace(/\D/g, '')}`}
               target="_blank"
               rel="noopener noreferrer"
-              onClick={() => trackConversionEvent('whatsapp_enquiry_click', { placement: 'footer' })}
+              onClick={() => {
+                trackConversionEvent('whatsapp_click', { placement: 'footer' });
+                trackConversionEvent('whatsapp_enquiry_click', { placement: 'footer' });
+              }}
               className="min-h-[44px] sm:min-h-0 py-1 sm:py-0 inline-flex items-center text-sm font-medium text-[#94A3B8] hover:text-white transition-colors"
             >
               WhatsApp / TK: {config.phoneTK}
@@ -265,21 +296,31 @@ export const Footer: React.FC = () => {
             </p>
           </div>
 
-          <div className="flex items-center">
-            {/* Discreet Admin Lock Button */}
-            <button
-              type="button"
-              onClick={handleAdminClick}
-              title="Private Website Content & Design Editor (Ctrl+Shift+E)"
-              aria-label="Private Website Content & Design Editor"
-              className="p-2 rounded text-[#475569] hover:text-[#94A3B8] transition cursor-pointer min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] flex items-center justify-center"
+          <div className="flex items-center gap-4">
+            <a
+              href="/privacy"
+              onClick={(e) => {
+                if (onNavigatePrivacy) {
+                  e.preventDefault();
+                  onNavigatePrivacy();
+                }
+              }}
+              className="type-meta text-[#CBD5E1] hover:text-white underline underline-offset-4 transition-colors py-1 min-h-[44px] sm:min-h-0 inline-flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] rounded-sm"
             >
-              {isAuthorized ? (
+              Privacy Notice
+            </a>
+
+            {isAuthorized && (
+              <button
+                type="button"
+                onClick={handleAdminClick}
+                title="Private Website Content & Design Editor (Ctrl+Shift+E)"
+                aria-label="Private Website Content & Design Editor"
+                className="p-2 rounded text-[#475569] hover:text-[#94A3B8] transition cursor-pointer min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] flex items-center justify-center"
+              >
                 <Sliders className="size-3.5 text-[#2563EB]" />
-              ) : (
-                <Lock className="size-3.5" />
-              )}
-            </button>
+              </button>
+            )}
           </div>
         </div>
       </div>

@@ -73,7 +73,7 @@ export const Expertise: React.FC<ExpertiseProps> = ({
     <EditableBlock section="expertise" label="Our Expertise Section">
       <section
         id="expertise"
-        className={`bg-[#101318] text-white scroll-mt-20 ${paddingClass} border-b border-white/[0.08]`}
+        className={`bg-[#101318] text-white scroll-mt-24 ${paddingClass} border-b border-white/[0.08]`}
       >
         <div className={`mx-auto max-w-7xl ${horizontalPad} reveal`}>
           <div

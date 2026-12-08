@@ -1,7 +1,9 @@
 import type { SiteData } from './src/data/contentSerializer.ts';
 import {
   DEFAULT_CRAWLER_SITE_DATA,
+  applyAdminNoIndexMeta,
   hydrateCrawlerSiteData,
+  injectPrerenderedPrivacyHtml,
   injectPrerenderedRootHtml,
   renderLlmsMarkdown,
   renderSitemapXml,
@@ -1068,6 +1070,10 @@ export default {
     const isHandledRoute =
       pathname === '/' ||
       pathname === '/index.html' ||
+      pathname === '/privacy' ||
+      pathname === '/privacy/' ||
+      pathname === '/admin' ||
+      pathname === '/admin/' ||
       pathname === '/llms.txt' ||
       pathname === '/sitemap.xml';
 
@@ -1076,12 +1082,22 @@ export default {
     }
 
     const isCmsAdminUrl =
+      pathname === '/admin' ||
+      pathname === '/admin/' ||
       url.searchParams.has('edit') ||
       url.searchParams.has('editor') ||
       url.searchParams.has('cms');
 
     const edgeCache = !isCmsAdminUrl ? getDefaultEdgeCache() : null;
-    const cacheKeyUrl = new URL(url.origin + (pathname === '/index.html' ? '/' : pathname));
+    const normalizedPath =
+      pathname === '/index.html'
+        ? '/'
+        : pathname === '/privacy/'
+          ? '/privacy'
+          : pathname === '/admin/'
+            ? '/admin'
+            : pathname;
+    const cacheKeyUrl = new URL(url.origin + normalizedPath);
     const cacheKey = new Request(cacheKeyUrl.toString(), { method: 'GET' });
 
     if (edgeCache) {
@@ -1099,7 +1115,8 @@ export default {
     if (pathname === '/' || pathname === '/index.html') {
       const templateHtml = await fetchTemplateIndexHtml(env, url.origin);
       const { siteData } = await loadLiveSiteContent(env, url.origin, templateHtml);
-      const renderedHtml = injectPrerenderedRootHtml(templateHtml, siteData);
+      const prerendered = injectPrerenderedRootHtml(templateHtml, siteData);
+      const renderedHtml = isCmsAdminUrl ? applyAdminNoIndexMeta(prerendered) : prerendered;
       response = buildResponse(
         renderedHtml,
         200,
@@ -1107,6 +1124,30 @@ export default {
         isCmsAdminUrl ? 'private, no-store' : 'public, max-age=60, stale-while-revalidate=300',
         method,
         isCmsAdminUrl
+      );
+    } else if (pathname === '/privacy' || pathname === '/privacy/') {
+      const templateHtml = await fetchTemplateIndexHtml(env, url.origin);
+      const { siteData } = await loadLiveSiteContent(env, url.origin, templateHtml);
+      const prerendered = injectPrerenderedPrivacyHtml(templateHtml, siteData);
+      const renderedHtml = isCmsAdminUrl ? applyAdminNoIndexMeta(prerendered) : prerendered;
+      response = buildResponse(
+        renderedHtml,
+        200,
+        'text/html; charset=utf-8',
+        isCmsAdminUrl ? 'private, no-store' : 'public, max-age=60, stale-while-revalidate=300',
+        method,
+        isCmsAdminUrl
+      );
+    } else if (pathname === '/admin' || pathname === '/admin/') {
+      const templateHtml = await fetchTemplateIndexHtml(env, url.origin);
+      const renderedHtml = applyAdminNoIndexMeta(templateHtml);
+      response = buildResponse(
+        renderedHtml,
+        200,
+        'text/html; charset=utf-8',
+        'private, no-store',
+        method,
+        true
       );
     } else if (pathname === '/llms.txt') {
       const { siteData } = await loadLiveSiteContent(env, url.origin);
