@@ -34,6 +34,12 @@ const SocialPlatformIcon: React.FC<{ platform: OfficialSocialPlatform }> = ({ pl
           <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
         </svg>
       );
+    case 'youtube':
+      return (
+        <svg viewBox="0 0 24 24" fill="currentColor" className="size-[18px]" aria-hidden="true">
+          <path d="M21.58 7.19a2.75 2.75 0 0 0-1.94-1.95C17.93 4.78 12 4.78 12 4.78s-5.93 0-7.64.46A2.75 2.75 0 0 0 2.42 7.19C1.96 8.9 1.96 12 1.96 12s0 3.1.46 4.81a2.75 2.75 0 0 0 1.94 1.95c1.71.46 7.64.46 7.64.46s5.93 0 7.64-.46a2.75 2.75 0 0 0 1.94-1.95c.46-1.71.46-4.81.46-4.81s0-3.1-.46-4.81zM9.98 15.1V8.9L15.4 12l-5.42 3.1z" />
+        </svg>
+      );
   }
 };
 

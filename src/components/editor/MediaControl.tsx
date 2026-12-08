@@ -53,22 +53,22 @@ const PRESET_ASSETS = [
   { label: 'My Kaapie Coffee Poster', url: '/assets/work/mykaapie-coffee-poster.webp', type: 'image' },
   { label: 'Biho Food Festive Poster', url: '/assets/work/biho-festive-poster.webp', type: 'image' },
   { label: 'Biho Food Gift Hamper', url: '/assets/work/biho-gift-bag.webp', type: 'image' },
-  { label: 'Nelson Diamond Inspection', url: '/assets/work/nelson-diamond.png', type: 'image' },
-  { label: 'Nelson Trading Cosmic', url: '/assets/work/nelson-trading.png', type: 'image' },
+  { label: 'Nelson Diamond Inspection', url: '/assets/work/nelson-diamond.webp', type: 'image' },
+  { label: 'Nelson Trading Cosmic', url: '/assets/work/nelson-trading.webp', type: 'image' },
   { label: 'NIRAE AI Official Hero', url: '/assets/nira-official.webp', type: 'image' },
   { label: 'Connected Earth', url: '/assets/nira-connected-earth.webp', type: 'image' },
-  { label: 'Luxury Fragrance', url: '/assets/work/luxury-fragrance.jpg', type: 'image' },
-  { label: 'Beauty Range', url: '/assets/work/beauty-range.jpg', type: 'image' },
-  { label: 'City OOH Billboard', url: '/assets/work/city-ooh.jpg', type: 'image' },
-  { label: 'Cinema Camera', url: '/assets/work/cinema-camera.jpg', type: 'image' },
-  { label: 'Create Discipline', url: '/assets/who-we-are/create.jpg', type: 'image' },
-  { label: 'Connect Discipline', url: '/assets/who-we-are/connect.jpg', type: 'image' },
-  { label: 'Engineer Discipline', url: '/assets/who-we-are/engineer.jpg', type: 'image' },
-  { label: 'FMCG Industry', url: '/assets/industry-fmcg.jpg', type: 'image' },
-  { label: 'Industrial Processing', url: '/assets/industry-industrial.jpg', type: 'image' },
-  { label: 'Retail Boutique', url: '/assets/industry-retail.jpg', type: 'image' },
-  { label: 'SMEs & Professional', url: '/assets/industry-sme.jpg', type: 'image' },
-  { label: 'Supply Chain Truck', url: '/assets/industry-logistics.jpg', type: 'image' },
+  { label: 'Luxury Fragrance', url: '/assets/work/luxury-fragrance.webp', type: 'image' },
+  { label: 'Beauty Range', url: '/assets/work/beauty-range.webp', type: 'image' },
+  { label: 'City OOH Billboard', url: '/assets/work/city-ooh.webp', type: 'image' },
+  { label: 'Cinema Camera', url: '/assets/work/cinema-camera.webp', type: 'image' },
+  { label: 'Create Discipline', url: '/assets/who-we-are/create.webp', type: 'image' },
+  { label: 'Connect Discipline', url: '/assets/who-we-are/connect.webp', type: 'image' },
+  { label: 'Engineer Discipline', url: '/assets/who-we-are/engineer.webp', type: 'image' },
+  { label: 'FMCG Industry', url: '/assets/industry-fmcg.webp', type: 'image' },
+  { label: 'Industrial Processing', url: '/assets/industry-industrial.webp', type: 'image' },
+  { label: 'Retail Boutique', url: '/assets/industry-retail.webp', type: 'image' },
+  { label: 'SMEs & Professional', url: '/assets/industry-sme.webp', type: 'image' },
+  { label: 'Supply Chain Truck', url: '/assets/industry-logistics.webp', type: 'image' },
 ];
 
 export const MediaControl: React.FC<MediaControlProps> = ({
@@ -355,7 +355,7 @@ export const MediaControl: React.FC<MediaControlProps> = ({
             resolvedMediaType === 'video' ? (
               <video
                 src={url}
-                poster={posterUrl || '/assets/work/luxury-fragrance.jpg'}
+                poster={posterUrl || '/assets/work/luxury-fragrance.webp'}
                 className={`h-full w-full ${effectiveFit === 'contain' ? 'object-contain' : 'object-cover'} ${getFocalClass(
                   effectiveFocal
                 )}`}

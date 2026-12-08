@@ -1167,19 +1167,19 @@ export function hydrateSiteData(
     seo: mergedSeo,
     social: {
       linkedin:
-        sanitizeOfficialSocialUrl(incoming.social?.linkedin) ||
+        sanitizeOfficialSocialUrl(incoming.social?.linkedin, 'linkedin') ||
         SOCIAL_PROFILES.linkedin ||
         '',
       facebook:
-        sanitizeOfficialSocialUrl(incoming.social?.facebook) ||
+        sanitizeOfficialSocialUrl(incoming.social?.facebook, 'facebook') ||
         SOCIAL_PROFILES.facebook ||
         '',
       tiktok:
-        sanitizeOfficialSocialUrl(incoming.social?.tiktok) ||
+        sanitizeOfficialSocialUrl(incoming.social?.tiktok, 'tiktok') ||
         SOCIAL_PROFILES.tiktok ||
         '',
-      instagram: sanitizeOfficialSocialUrl(incoming.social?.instagram),
-      youtube: sanitizeOfficialSocialUrl(incoming.social?.youtube),
+      instagram: sanitizeOfficialSocialUrl(incoming.social?.instagram, 'instagram'),
+      youtube: sanitizeOfficialSocialUrl(incoming.social?.youtube, 'youtube'),
     },
     analytics: { ...ANALYTICS_CONFIG, ...(incoming.analytics || {}) },
     workCategories: upgradeLegacyWorkCategories(incomingWorkCategories),
@@ -1352,6 +1352,9 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const latestSiteDataRef = useRef<SiteData>(siteData);
   latestSiteDataRef.current = siteData;
 
+  const isAuthorizedRef = useRef<boolean>(isAuthorized);
+  isAuthorizedRef.current = isAuthorized;
+
   // Held strictly in JS memory — never persisted to localStorage
   const cmsSessionTokenRef = useRef<string | null>(null);
   const hasAuthoritativeRemoteRef = useRef<boolean>(false);
@@ -1503,13 +1506,16 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
           const check = await verifySupabaseAdminUser(email);
           if (!isMounted) return;
           if (check.authorized) {
+            isAuthorizedRef.current = true;
             setIsAuthorized(true);
             setAdminEmail(email);
           } else {
+            isAuthorizedRef.current = false;
             setIsAuthorized(false);
             setAdminEmail(null);
           }
         } else {
+          isAuthorizedRef.current = false;
           setIsAuthorized(false);
           setAdminEmail(null);
         }
@@ -1703,9 +1709,13 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
             const nextRow = payload.new as { data?: Partial<SiteData>; updated_at?: string } | null;
             if (!nextRow?.data) return;
             const incomingTs = nextRow.updated_at ? Date.parse(nextRow.updated_at) : Date.now();
-            if (incomingTs > lastLocalEditTimestampRef.current + 1500) {
+            if (
+              autoSaveTimerRef.current === null &&
+              incomingTs > lastLocalEditTimestampRef.current + 2000
+            ) {
               const synced = hydrateSiteData(nextRow.data);
               hasAuthoritativeRemoteRef.current = true;
+              latestSiteDataRef.current = synced;
               writePublicLiveCache(synced);
               setSiteDataState(synced);
               setPublishedBaselineJson(JSON.stringify(synced));
@@ -1733,9 +1743,14 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
           const parsed = JSON.parse(trimmed);
           if ((parsed.type === 'init' || parsed.type === 'content_update') && parsed.data) {
             const incomingTimestamp = parsed.timestamp || 0;
-            if (incomingTimestamp > lastLocalEditTimestampRef.current) {
+            if (
+              autoSaveTimerRef.current === null &&
+              incomingTimestamp > lastLocalEditTimestampRef.current + 2000
+            ) {
               const synced = hydrateSiteData(parsed.data);
               hasAuthoritativeRemoteRef.current = true;
+              latestSiteDataRef.current = synced;
+              writePublicLiveCache(synced);
               setSiteDataState(synced);
               setPublishedBaselineJson(JSON.stringify(synced));
               setSaveStatus('saved');
@@ -1783,6 +1798,7 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
           return { success: false, message: 'Sign in required before saving live.' };
         }
 
+        lastLocalEditTimestampRef.current = Date.now();
         const nowIso = new Date().toISOString();
         const { error } = await supabase.from('site_content').upsert(
           {
@@ -1805,6 +1821,7 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
           return { success: false, message: `Supabase save failed: ${friendlyError}` };
         }
 
+        lastLocalEditTimestampRef.current = Date.now();
         hasAuthoritativeRemoteRef.current = true;
         writePublicLiveCache(cleanSnapshot);
         setPublishedBaselineJson(JSON.stringify(cleanSnapshot));
@@ -1822,6 +1839,7 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
       // Path B: Local Express Server
       try {
+        lastLocalEditTimestampRef.current = Date.now();
         const res = await fetch('/api/content', {
           method: 'POST',
           headers: {
@@ -1832,7 +1850,9 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
         });
 
         if (res.ok) {
+          lastLocalEditTimestampRef.current = Date.now();
           hasAuthoritativeRemoteRef.current = true;
+          writePublicLiveCache(cleanSnapshot);
           setPublishedBaselineJson(JSON.stringify(cleanSnapshot));
           setSaveStatus('saved');
           setLastSavedAt(new Date());
@@ -1871,6 +1891,7 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
     (snapshot: SiteData) => {
       cancelPendingAutoSave();
       lastLocalEditTimestampRef.current = Date.now();
+      latestSiteDataRef.current = snapshot;
       setSiteDataState(snapshot);
       safeSetLocalStorage(DRAFT_DIRTY_FLAG_KEY, 'true');
       saveToIndexedDB(DRAFT_STORAGE_KEY, snapshot);
@@ -1885,6 +1906,7 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
     (newState: SiteData) => {
       const previous = latestSiteDataRef.current;
       lastLocalEditTimestampRef.current = Date.now();
+      latestSiteDataRef.current = newState;
       setUndoStack((prev) => [...prev.slice(-25), previous]);
       setRedoStack([]);
       setSiteDataState(newState);
@@ -1955,6 +1977,7 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
         };
       }
 
+      isAuthorizedRef.current = true;
       setIsAuthorized(true);
       setAdminEmail(signedEmail);
       return { success: true };
@@ -1983,6 +2006,7 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
         return { success: false, error: data?.error || 'Invalid administrator passcode.' };
       }
       cmsSessionTokenRef.current = data.token;
+      isAuthorizedRef.current = true;
       setIsAuthorized(true);
       return { success: true };
     } catch {
@@ -2020,6 +2044,7 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
         }
         cmsSessionTokenRef.current = data.token;
         setServerAuthMode('claimed');
+        isAuthorizedRef.current = true;
         setIsAuthorized(true);
         return { success: true };
       } catch {
@@ -2034,6 +2059,7 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const deauthorize = useCallback(async () => {
     cmsSessionTokenRef.current = null;
+    isAuthorizedRef.current = false;
     setIsAuthorized(false);
     setAdminEmail(null);
     setIsEditorOpen(false);
@@ -2407,7 +2433,7 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const openEditor = useCallback(
     (tab?: EditorTab, projectId?: string | null) => {
-      if (!isAuthorized) {
+      if (!isAuthorizedRef.current) {
         setIsPasscodeModalOpen(true);
         return;
       }
@@ -2416,7 +2442,7 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
       if (tab) setActiveTab(tab);
       if (projectId !== undefined) setEditingProjectId(projectId);
     },
-    [isAuthorized]
+    []
   );
 
   const closeEditor = useCallback(() => {
@@ -2424,12 +2450,12 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
   }, []);
 
   const toggleEditor = useCallback(() => {
-    if (!isAuthorized) {
+    if (!isAuthorizedRef.current) {
       setIsPasscodeModalOpen(true);
       return;
     }
     setIsEditorOpen((prev) => !prev);
-  }, [isAuthorized]);
+  }, []);
 
   const toggleClickToEdit = useCallback(() => {
     setIsClickToEditActive((prev) => !prev);

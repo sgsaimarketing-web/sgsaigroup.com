@@ -24,6 +24,9 @@ import {
   WORK_CATEGORIES,
   CASE_STUDIES,
   CONTACT_CONTENT,
+  SEO_SETTINGS,
+  SOCIAL_PROFILES,
+  ANALYTICS_CONFIG,
 } from './src/data/siteContent.ts';
 
 const app = express();
@@ -197,6 +200,9 @@ const DEFAULT_SITE_DATA = {
   workCategories: WORK_CATEGORIES,
   caseStudies: CASE_STUDIES,
   contact: CONTACT_CONTENT,
+  seo: SEO_SETTINGS,
+  social: SOCIAL_PROFILES,
+  analytics: ANALYTICS_CONFIG,
 };
 
 // Seed or load site-content.json

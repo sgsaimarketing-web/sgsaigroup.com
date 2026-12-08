@@ -225,9 +225,9 @@ test('Typography system eliminates font-black, font-mono counters, sub-12px copy
   }
 });
 
-test('Footer renders Official Social Channels SVG icon row ordered LinkedIn, Facebook, TikTok and hides Instagram', async () => {
+test('Footer renders Official Social Channels SVG icon row ordered LinkedIn, Facebook, TikTok and surfaces Instagram once saved', async () => {
   const { Footer } = await import('../components/Footer.tsx');
-  const { getActiveSocialChannels } = await import('./socialChannels.ts');
+  const { getActiveSocialChannels, normalizeOfficialSocialUrl } = await import('./socialChannels.ts');
 
   const html = renderToStaticMarkup(
     React.createElement(ContentProvider, null, React.createElement(Footer, {}))
@@ -266,20 +266,37 @@ test('Footer renders Official Social Channels SVG icon row ordered LinkedIn, Fac
   assert.ok(html.includes('target="_blank"'));
   assert.ok(html.includes('rel="noopener noreferrer"'));
   assert.ok(html.includes('min-h-[40px] min-w-[40px]'));
+  // Instagram stays hidden by default while blank
   assert.equal(html.includes('instagram.com'), false);
-  assert.equal(html.includes('sgsaimarketing/'), false);
 
-  // Even if Instagram receives the confirmed unavailable URL, getActiveSocialChannels must not surface it
-  const filtered = getActiveSocialChannels({
+  // Normalization supports full https://, http:// upgrade, bare domain, and @handle while blocking unsafe schemes
+  assert.equal(
+    normalizeOfficialSocialUrl('instagram.com/sgsaimarketing', 'instagram'),
+    'https://instagram.com/sgsaimarketing'
+  );
+  assert.equal(
+    normalizeOfficialSocialUrl('http://www.instagram.com/sgsaimarketing', 'instagram'),
+    'https://www.instagram.com/sgsaimarketing'
+  );
+  assert.equal(
+    normalizeOfficialSocialUrl('@sgsaimarketing', 'instagram'),
+    'https://www.instagram.com/sgsaimarketing'
+  );
+  assert.equal(normalizeOfficialSocialUrl('javascript:alert(1)', 'instagram'), '');
+  assert.equal(normalizeOfficialSocialUrl('data:text/html,hi', 'instagram'), '');
+
+  // When Instagram URL is configured, getActiveSocialChannels surfaces it cleanly in canonical order
+  const withInstagram = getActiveSocialChannels({
     linkedin: 'https://www.linkedin.com/company/sgs-ai-marketing',
     facebook: 'https://www.facebook.com/sgsaimarketing',
     tiktok: 'https://www.tiktok.com/@sgsaimarketing',
     instagram: 'https://www.instagram.com/sgsaimarketing/',
   });
   assert.deepEqual(
-    filtered.map((entry) => entry.key),
-    ['linkedin', 'facebook', 'tiktok']
+    withInstagram.map((entry) => entry.key),
+    ['linkedin', 'facebook', 'tiktok', 'instagram']
   );
+  assert.equal(withInstagram[3]?.url, 'https://www.instagram.com/sgsaimarketing/');
 });
 
 test('ShowreelModal supports manual hero.showreelVideos playlist and gates authoring controls behind CMS authorization', async () => {

@@ -242,9 +242,14 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
   useEffect(() => {
     if (!project) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (['INPUT', 'TEXTAREA', 'SELECT'].includes((e.target as HTMLElement)?.tagName)) {
+      const targetEl = e.target as HTMLElement | null;
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(targetEl?.tagName || '')) {
         return;
       }
+
+      const isInteractiveElement = Boolean(
+        targetEl?.closest('button, a, [role="button"], summary')
+      );
 
       if (e.key === 'Escape') {
         if (isFullscreen) {
@@ -260,7 +265,11 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
         handleNextProject();
       } else if ((e.key === 'ArrowLeft' && e.shiftKey) || e.key.toLowerCase() === 'p') {
         handlePrevProject();
-      } else if ((e.key === ' ' || e.key.toLowerCase() === 'k') && currentMedia?.type === 'video') {
+      } else if (
+        ((e.key === ' ' && !isInteractiveElement) || e.key.toLowerCase() === 'k') &&
+        currentMedia &&
+        isVideoMediaItem(currentMedia)
+      ) {
         e.preventDefault();
         toggleVideoPlayback();
       } else if (e.key.toLowerCase() === 'm') {
@@ -523,7 +532,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                   {activePoster && (
                     <div
                       className="absolute inset-0 scale-150 opacity-20 blur-3xl pointer-events-none select-none bg-cover bg-center"
-                      style={{ backgroundImage: `url(${activePoster})` }}
+                      style={{ backgroundImage: `url("${activePoster}")` }}
                       aria-hidden="true"
                     />
                   )}

@@ -108,6 +108,7 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
     { id: 'expertise', label: '04 Expertise' },
     { id: 'work', label: '05 Work' },
     { id: 'contact', label: '06 Contact' },
+    { id: 'growth', label: '07 SEO & Ads' },
   ];
 
   return (

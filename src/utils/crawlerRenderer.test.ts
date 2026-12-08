@@ -351,7 +351,7 @@ test('buildStructuredDataGraph emits valid Schema.org graph, verified sameAs URL
     social: {
       tiktok: 'https://www.tiktok.com/@sgsaimarketing',
       linkedin: 'javascript:alert(1)',
-      instagram: 'https://www.instagram.com/sgsaimarketing/',
+      instagram: 'instagram.com/sgsaimarketing',
     },
   });
 
@@ -363,9 +363,10 @@ test('buildStructuredDataGraph emits valid Schema.org graph, verified sameAs URL
   assert.deepEqual(customOrg?.sameAs, [
     'https://www.facebook.com/sgsaimarketing',
     'https://www.tiktok.com/@sgsaimarketing',
+    'https://instagram.com/sgsaimarketing',
   ]);
   assert.equal(
-    (customOrg?.sameAs as string[] | undefined)?.includes('https://www.instagram.com/sgsaimarketing/'),
+    (customOrg?.sameAs as string[] | undefined)?.includes('javascript:alert(1)'),
     false
   );
 

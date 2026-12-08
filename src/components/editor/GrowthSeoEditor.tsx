@@ -1,6 +1,7 @@
 import React from 'react';
 import { useSiteContent } from '../../context/ContentContext.tsx';
 import { SEO_SETTINGS, SOCIAL_PROFILES, ANALYTICS_CONFIG } from '../../data/siteContent.ts';
+import { normalizeOfficialSocialUrl, OfficialSocialPlatform } from '../../utils/socialChannels.ts';
 import { Globe, Share2, BarChart3, ShieldCheck } from 'lucide-react';
 
 export const GrowthSeoEditor: React.FC = () => {
@@ -103,24 +104,78 @@ export const GrowthSeoEditor: React.FC = () => {
 
         {(
           [
-            { key: 'tiktok', label: 'TikTok URL', placeholder: 'https://www.tiktok.com/@sgsaimarketing' },
-            { key: 'facebook', label: 'Facebook Page URL', placeholder: 'https://www.facebook.com/...' },
-            { key: 'instagram', label: 'Instagram URL', placeholder: 'https://www.instagram.com/...' },
-            { key: 'linkedin', label: 'LinkedIn Company URL', placeholder: 'https://www.linkedin.com/company/...' },
-            { key: 'youtube', label: 'YouTube Channel URL (optional)', placeholder: 'https://www.youtube.com/@...' },
-          ] as const
-        ).map((item) => (
-          <div key={item.key}>
-            <label className="block text-xs text-white/60 mb-1">{item.label}</label>
-            <input
-              type="url"
-              value={social[item.key] || ''}
-              onChange={(e) => updateSocial({ [item.key]: e.target.value })}
-              placeholder={item.placeholder}
-              className="w-full rounded bg-black/50 border border-white/10 px-2.5 py-1.5 text-xs text-white focus:border-[#2563EB] focus:outline-none"
-            />
-          </div>
-        ))}
+            {
+              key: 'tiktok',
+              label: 'TikTok URL',
+              placeholder: 'https://www.tiktok.com/@sgsaimarketing or @handle',
+            },
+            {
+              key: 'facebook',
+              label: 'Facebook Page URL',
+              placeholder: 'https://www.facebook.com/...',
+            },
+            {
+              key: 'instagram',
+              label: 'Instagram URL',
+              placeholder: 'https://www.instagram.com/yourhandle or @yourhandle',
+            },
+            {
+              key: 'linkedin',
+              label: 'LinkedIn Company URL',
+              placeholder: 'https://www.linkedin.com/company/...',
+            },
+            {
+              key: 'youtube',
+              label: 'YouTube Channel URL (optional)',
+              placeholder: 'https://www.youtube.com/@...',
+            },
+          ] as ReadonlyArray<{ key: OfficialSocialPlatform; label: string; placeholder: string }>
+        ).map((item) => {
+          const rawValue = social[item.key] || '';
+          const trimmed = rawValue.trim();
+          const normalized = trimmed ? normalizeOfficialSocialUrl(trimmed, item.key) : '';
+          const hasInvalidInput = trimmed.length > 0 && !normalized;
+          return (
+            <div key={item.key}>
+              <label htmlFor={`social-input-${item.key}`} className="block text-xs text-white/60 mb-1">
+                {item.label}
+              </label>
+              <input
+                id={`social-input-${item.key}`}
+                type="text"
+                inputMode="url"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                value={rawValue}
+                onChange={(e) => updateSocial({ [item.key]: e.target.value })}
+                onBlur={(e) => {
+                  const val = e.target.value.trim();
+                  if (!val) {
+                    if (e.target.value !== '') updateSocial({ [item.key]: '' });
+                    return;
+                  }
+                  const canonical = normalizeOfficialSocialUrl(val, item.key);
+                  if (canonical && canonical !== e.target.value) {
+                    updateSocial({ [item.key]: canonical });
+                  }
+                }}
+                placeholder={item.placeholder}
+                aria-invalid={hasInvalidInput}
+                className={`w-full rounded bg-black/50 border px-2.5 py-1.5 text-xs text-white focus:outline-none ${
+                  hasInvalidInput
+                    ? 'border-amber-400/80 focus:border-amber-400'
+                    : 'border-white/10 focus:border-[#2563EB]'
+                }`}
+              />
+              {hasInvalidInput && (
+                <p className="mt-1 text-[11px] text-amber-300">
+                  Enter a valid HTTPS URL (e.g. {item.placeholder.split(' or ')[0]}) or @handle.
+                </p>
+              )}
+            </div>
+          );
+        })}
       </div>
 
       {/* Search Console, Bing & IndexNow */}

@@ -38,7 +38,7 @@ export const IndustriesEditor: React.FC = () => {
       num: newIdx < 10 ? `0${newIdx}` : `${newIdx}`,
       title: 'New Industry Track',
       description: 'Accelerate digital transformation and market leadership.',
-      image: '/assets/industry-retail.jpg',
+      image: '/assets/industry-retail.webp',
       imageAlt: 'Industry visual placeholder',
       cropAspect: '16:9',
       focalPoint: 'center',

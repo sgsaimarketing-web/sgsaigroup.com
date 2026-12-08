@@ -19,7 +19,10 @@ import {
   SOCIAL_PROFILES,
   ANALYTICS_CONFIG,
 } from '../data/siteContent.ts';
-import { sanitizeOfficialSocialUrl } from './socialChannels.ts';
+import {
+  sanitizeOfficialSocialUrl,
+  OfficialSocialPlatform,
+} from './socialChannels.ts';
 import {
   COMPLIMENTARY_AUDIT_PUBLIC_NAME,
   DEFAULT_BRAND_AUDIT_CONTENT,
@@ -1005,12 +1008,15 @@ export function hydrateCrawlerSiteData(raw: unknown): SiteData {
     return /^[a-zA-Z0-9_-]{8,128}$/.test(trimmed) ? trimmed : '';
   };
 
-  const sanitizeHttpsProfileUrl = (val: unknown, fallback = ''): string => {
+  const sanitizeHttpsProfileUrl = (
+    val: unknown,
+    platform: OfficialSocialPlatform,
+    fallback = ''
+  ): string => {
     if (typeof val === 'string' && val.trim().length > 0) {
-      const clean = sanitizePublicUrl(val);
-      return sanitizeOfficialSocialUrl(clean);
+      return sanitizeOfficialSocialUrl(val, platform);
     }
-    return sanitizeOfficialSocialUrl(fallback);
+    return sanitizeOfficialSocialUrl(fallback, platform);
   };
 
   const rawSeoTitle = asNonEmptyString(rawSeo.title, SEO_SETTINGS.title);
@@ -1033,11 +1039,11 @@ export function hydrateCrawlerSiteData(raw: unknown): SiteData {
   };
 
   const social = {
-    linkedin: sanitizeHttpsProfileUrl(rawSocial.linkedin, SOCIAL_PROFILES.linkedin),
-    facebook: sanitizeHttpsProfileUrl(rawSocial.facebook, SOCIAL_PROFILES.facebook),
-    tiktok: sanitizeHttpsProfileUrl(rawSocial.tiktok, SOCIAL_PROFILES.tiktok),
-    instagram: sanitizeHttpsProfileUrl(rawSocial.instagram),
-    youtube: sanitizeHttpsProfileUrl(rawSocial.youtube),
+    linkedin: sanitizeHttpsProfileUrl(rawSocial.linkedin, 'linkedin', SOCIAL_PROFILES.linkedin),
+    facebook: sanitizeHttpsProfileUrl(rawSocial.facebook, 'facebook', SOCIAL_PROFILES.facebook),
+    tiktok: sanitizeHttpsProfileUrl(rawSocial.tiktok, 'tiktok', SOCIAL_PROFILES.tiktok),
+    instagram: sanitizeHttpsProfileUrl(rawSocial.instagram, 'instagram'),
+    youtube: sanitizeHttpsProfileUrl(rawSocial.youtube, 'youtube'),
   };
 
   const indexNowKey = sanitizeVerificationToken(rawAnalytics.indexNowKey);
@@ -1367,14 +1373,15 @@ export function buildStructuredDataGraph(data: SiteData): Record<string, unknown
   const logoUrl = toAbsolutePublicUrl(
     sanitizePublicUrl(data.config.logoDark) || '/assets/sgs-logo.png'
   );
-  const sameAs = [
-    data.social?.linkedin,
-    data.social?.facebook,
-    data.social?.tiktok,
-    data.social?.instagram,
-    data.social?.youtube,
-  ]
-    .map((url) => sanitizeOfficialSocialUrl(sanitizePublicUrl(url)))
+  const sameAsEntries: Array<[OfficialSocialPlatform, string | undefined]> = [
+    ['linkedin', data.social?.linkedin],
+    ['facebook', data.social?.facebook],
+    ['tiktok', data.social?.tiktok],
+    ['instagram', data.social?.instagram],
+    ['youtube', data.social?.youtube],
+  ];
+  const sameAs = sameAsEntries
+    .map(([platform, url]) => sanitizeOfficialSocialUrl(url, platform))
     .filter((url) => url.startsWith('https://'));
 
   const registeredOperatorName = sanitizeLegalEntityName(

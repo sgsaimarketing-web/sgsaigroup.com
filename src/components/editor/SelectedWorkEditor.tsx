@@ -891,7 +891,7 @@ export const SelectedWorkEditor: React.FC = () => {
                               ...patch,
                               type: nextType,
                               url: updatedUrl,
-                              poster: !isVideoKind && nextType !== 'video'
+                              poster: nextType !== 'video'
                                 ? updatedUrl
                                 : gallery[gIdx].poster ||
                                   activeProject.posterUrl ||
