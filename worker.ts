@@ -37,6 +37,10 @@ interface WorkerEnv {
   ENQUIRY_NOTIFY_EMAIL?: string;
   GOOGLE_SITE_VERIFICATION?: string;
   VITE_GOOGLE_SITE_VERIFICATION?: string;
+  GA_MEASUREMENT_ID?: string;
+  VITE_GA_MEASUREMENT_ID?: string;
+  GTM_CONTAINER_ID?: string;
+  VITE_GTM_CONTAINER_ID?: string;
 }
 
 interface ExecutionContext {
@@ -1017,12 +1021,18 @@ export default {
         env.TURNSTILE_SITE_KEY ||
         ''
       ).trim();
+      const rawGaId = (env.VITE_GA_MEASUREMENT_ID || env.GA_MEASUREMENT_ID || '').trim();
+      const gaMeasurementId = /^G-[A-Z0-9]{6,14}$/i.test(rawGaId) ? rawGaId : '';
+      const rawGtmId = (env.VITE_GTM_CONTAINER_ID || env.GTM_CONTAINER_ID || '').trim();
+      const gtmContainerId = /^GTM-[A-Z0-9]{5,12}$/i.test(rawGtmId) ? rawGtmId : '';
       return jsonResponse(
         {
           success: true,
           supabaseUrl: pubCfg?.url || '',
           supabaseAnonKey: pubCfg?.anonKey || '',
           turnstileSiteKey,
+          gaMeasurementId,
+          gtmContainerId,
         },
         200
       );
@@ -1161,7 +1171,24 @@ export default {
       );
     } else {
       const { updatedAt } = await loadLiveSiteContent(env, url.origin);
-      const sitemapXml = renderSitemapXml(updatedAt);
+      let effectiveLastMod = updatedAt;
+      if (!effectiveLastMod) {
+        try {
+          const assetSitemapRes = await env.ASSETS.fetch(
+            new Request(`${url.origin}/sitemap.xml`, { method: 'GET' })
+          );
+          if (assetSitemapRes.ok) {
+            const assetXml = await assetSitemapRes.text();
+            const match = assetXml.match(/<lastmod>(\d{4}-\d{2}-\d{2})<\/lastmod>/);
+            if (match?.[1]) {
+              effectiveLastMod = match[1];
+            }
+          }
+        } catch {
+          // ignore asset sitemap read error
+        }
+      }
+      const sitemapXml = renderSitemapXml(effectiveLastMod || new Date().toISOString());
       response = buildResponse(
         sitemapXml,
         200,

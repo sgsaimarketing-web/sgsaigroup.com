@@ -413,14 +413,18 @@ test('renderLlmsMarkdown produces valid Markdown summary with all major sections
   assert.ok(md.includes('Complimentary 2-Page Brand & Digital Presence Audit'));
 });
 
-test('renderSitemapXml formats valid ISO timestamps, includes /privacy, falls back safely on invalid dates, and keeps unpublished Phase 2 routes excluded', () => {
+test('renderSitemapXml formats valid ISO timestamps, auto-defaults to current UTC date when omitted, falls back safely on invalid dates, and keeps unpublished Phase 2 routes excluded', () => {
   const xmlLive = renderSitemapXml('2026-11-28T14:20:00.000Z');
   assert.ok(xmlLive.includes('<loc>https://sgsaigroup.com/</loc>'));
   assert.ok(xmlLive.includes('<loc>https://sgsaigroup.com/privacy</loc>'));
   assert.ok(xmlLive.includes('<lastmod>2026-11-28</lastmod>'));
 
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const xmlAuto = renderSitemapXml();
+  assert.ok(xmlAuto.includes(`<lastmod>${todayIso}</lastmod>`));
+
   const xmlInvalid = renderSitemapXml('not-a-valid-date');
-  assert.ok(xmlInvalid.includes('<lastmod>2026-12-05</lastmod>'));
+  assert.ok(xmlInvalid.includes('<lastmod>2026-12-08</lastmod>'));
 
   const publishedEntries = getPublishedSitemapEntries();
   assert.deepEqual(

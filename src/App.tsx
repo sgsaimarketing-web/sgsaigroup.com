@@ -34,6 +34,7 @@ import {
   trackConversionEvent,
   trackPageView,
 } from './utils/analytics.ts';
+import { hydrateSupabaseFromRuntimeConfig } from './lib/supabase.ts';
 import {
   normalizeAppRoute,
   scrollToSection,
@@ -47,12 +48,17 @@ const EditorToolbar = lazy(() =>
 const EditorDrawer = lazy(() =>
   import('./components/editor/EditorDrawer.tsx').then((m) => ({ default: m.EditorDrawer }))
 );
+const AdminLoginModal = lazy(() =>
+  import('./components/editor/AdminLoginModal.tsx').then((m) => ({ default: m.AdminLoginModal }))
+);
 
 function WebsiteContent() {
   const {
     siteData,
+    canUseEditor,
     isAuthorized,
     isEditorOpen,
+    isPasscodeModalOpen,
     previewDevice,
     isDraft,
     syncWithCodebase,
@@ -68,6 +74,7 @@ function WebsiteContent() {
   const [currentRoute, setCurrentRoute] = useState<SupportedRoute>(() =>
     typeof window !== 'undefined' ? normalizeAppRoute(window.location.pathname) : '/'
   );
+  const [analyticsRuntimeTick, setAnalyticsRuntimeTick] = useState(0);
   const lastWorkTriggerRef = useRef<HTMLElement | null>(null);
 
   const navigateToHomeSection = (href: string = '#top') => {
@@ -194,11 +201,23 @@ function WebsiteContent() {
   }, [currentRoute]);
 
   useEffect(() => {
+    let active = true;
+    hydrateSupabaseFromRuntimeConfig()
+      .then(() => {
+        if (active) setAnalyticsRuntimeTick((n) => n + 1);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
     initializeAnalyticsTags(siteData.analytics);
     if (typeof window !== 'undefined') {
       trackPageView(window.location.pathname || '/', window.location.hash || '');
     }
-  }, [siteData.analytics, currentRoute]);
+  }, [siteData.analytics, currentRoute, analyticsRuntimeTick]);
 
   useEffect(() => {
     const searchParams =
@@ -324,12 +343,12 @@ function WebsiteContent() {
   }, [isEditorOpen, currentRoute]);
 
   const isSimulatedDevice =
-    isAuthorized && isEditorOpen && (previewDevice === 'tablet' || previewDevice === 'mobile');
+    canUseEditor && isEditorOpen && (previewDevice === 'tablet' || previewDevice === 'mobile');
 
   return (
     <div
       className={`min-h-screen bg-white text-[#101318] antialiased selection:bg-[#2563EB]/20 selection:text-[#2563EB] ${
-        isAuthorized && isEditorOpen ? 'pt-14' : ''
+        canUseEditor && isEditorOpen ? 'pt-14' : ''
       }`}
     >
       {/* Accessible Skip Link */}
@@ -340,14 +359,21 @@ function WebsiteContent() {
         Skip to content
       </a>
 
-      {/* Private Visual CMS Top Command Toolbar & Slide-out Drawer (Lazy-loaded for admins only) */}
-      {isAuthorized && isEditorOpen && (
+      {/* Private Visual CMS Top Command Toolbar & Slide-out Drawer (Lazy-loaded for verified admins only) */}
+      {canUseEditor && isEditorOpen && (
         <Suspense fallback={null}>
           <EditorToolbar
             onToggleDrawer={() => setIsDrawerOpen(!isDrawerOpen)}
             isDrawerOpen={isDrawerOpen}
           />
           <EditorDrawer isOpen={isDrawerOpen} onClose={() => setIsDrawerOpen(false)} />
+        </Suspense>
+      )}
+
+      {/* Lazy-loaded Admin Login Dialog (mounted strictly on /admin or ?edit/?editor/?cms) */}
+      {isPasscodeModalOpen && !canUseEditor && (
+        <Suspense fallback={null}>
+          <AdminLoginModal />
         </Suspense>
       )}
 
@@ -502,7 +528,7 @@ function WebsiteContent() {
       />
 
       {/* Floating Draft Indicator & 1-Click Sync to Live Site (Authorized Admins Only) */}
-      {isAuthorized && isDraft && !isEditorOpen && (
+      {canUseEditor && isDraft && !isEditorOpen && (
         <aside
           aria-label="Draft mode notification"
           className="fixed bottom-5 right-5 z-[100] flex items-center gap-2.5 rounded-xl border border-amber-500/40 bg-[#0F1218]/95 px-3.5 py-2.5 text-xs text-white shadow-2xl backdrop-blur-md"

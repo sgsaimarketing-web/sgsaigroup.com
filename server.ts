@@ -233,13 +233,20 @@ function loadContentFromDisk() {
 function saveContentToDisk(data: any) {
   atomicWriteFileSync(DATA_FILE, JSON.stringify(data, null, 2));
 
-  // Sync atomically to src/data/siteContent.ts for permanent repository parity
+  // Sync atomically to src/data/siteContent.ts and public/sitemap.xml for repository parity
   try {
     const tsCode = generateSiteContentTs(data);
     const tsPath = path.resolve(process.cwd(), 'src/data/siteContent.ts');
     atomicWriteFileSync(tsPath, tsCode);
   } catch (err) {
     console.warn('Warning syncing to src/data/siteContent.ts:', err);
+  }
+
+  try {
+    const publicSitemapPath = path.resolve(process.cwd(), 'public/sitemap.xml');
+    atomicWriteFileSync(publicSitemapPath, renderSitemapXml(new Date().toISOString()));
+  } catch (err) {
+    console.warn('Warning updating public/sitemap.xml:', err);
   }
 
   contentVersion = Date.now().toString();
@@ -304,12 +311,28 @@ app.get('/api/public-config', (_req: Request, res: Response) => {
     ''
   ).trim();
 
+  const rawGaId = (
+    process.env.VITE_GA_MEASUREMENT_ID ||
+    process.env.GA_MEASUREMENT_ID ||
+    ''
+  ).trim();
+  const gaMeasurementId = /^G-[A-Z0-9]{6,14}$/i.test(rawGaId) ? rawGaId : '';
+
+  const rawGtmId = (
+    process.env.VITE_GTM_CONTAINER_ID ||
+    process.env.GTM_CONTAINER_ID ||
+    ''
+  ).trim();
+  const gtmContainerId = /^GTM-[A-Z0-9]{5,12}$/i.test(rawGtmId) ? rawGtmId : '';
+
   res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
   res.json({
     success: true,
     supabaseUrl,
     supabaseAnonKey,
     turnstileSiteKey,
+    gaMeasurementId,
+    gtmContainerId,
     serverAuthMode: getServerAuthMode(),
   });
 });
@@ -1312,10 +1335,35 @@ app.get('/llms.txt', (_req: Request, res: Response) => {
   res.send(renderLlmsMarkdown(siteData));
 });
 
+function getLiveSitemapLastModIso(): string {
+  const candidates = [
+    DATA_FILE,
+    path.resolve(process.cwd(), 'src/data/siteContent.ts'),
+    path.resolve(process.cwd(), 'src/components/PrivacyNotice.tsx'),
+    path.resolve(process.cwd(), 'src/utils/seoRoutes.ts'),
+    path.resolve(process.cwd(), 'index.html'),
+    path.resolve(process.cwd(), 'dist/sitemap.xml'),
+  ];
+  let latestMs = 0;
+  for (const filePath of candidates) {
+    try {
+      if (fs.existsSync(filePath)) {
+        const stat = fs.statSync(filePath);
+        if (stat.mtimeMs > latestMs) {
+          latestMs = stat.mtimeMs;
+        }
+      }
+    } catch {
+      // ignore stat errors
+    }
+  }
+  return new Date(latestMs > 0 ? latestMs : Date.now()).toISOString();
+}
+
 app.get('/sitemap.xml', (_req: Request, res: Response) => {
   res.setHeader('Content-Type', 'application/xml; charset=utf-8');
   res.setHeader('Cache-Control', 'public, max-age=300');
-  res.send(renderSitemapXml());
+  res.send(renderSitemapXml(getLiveSitemapLastModIso()));
 });
 
 // 7. Mount Vite in Dev or Serve Static dist in Production

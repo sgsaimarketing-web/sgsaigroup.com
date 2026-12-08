@@ -39,6 +39,9 @@ const recentEvents = new Map<string, number>();
 let initializedTagSignature = '';
 let activeConfigSnapshot: AnalyticsConfig = {};
 let lastTrackedPageLocation = '';
+let runtimeGaMeasurementId = '';
+let runtimeGtmContainerId = '';
+let hasDispatchedConsentDefault = false;
 
 export function isValidGa4Id(val?: string): boolean {
   return typeof val === 'string' && /^G-[A-Z0-9]{6,14}$/i.test(val.trim());
@@ -90,13 +93,39 @@ function isProductionRuntime(): boolean {
   return true;
 }
 
+export function setRuntimeAnalyticsEnvConfig(config: {
+  gaMeasurementId?: string;
+  gtmContainerId?: string;
+}): void {
+  const ga = typeof config.gaMeasurementId === 'string' ? config.gaMeasurementId.trim() : '';
+  const gtm = typeof config.gtmContainerId === 'string' ? config.gtmContainerId.trim() : '';
+  runtimeGaMeasurementId = isValidGa4Id(ga) ? ga : '';
+  runtimeGtmContainerId = isValidGtmId(gtm) ? gtm : '';
+}
+
+export function getRuntimeAnalyticsEnvConfig(): {
+  gaMeasurementId: string;
+  gtmContainerId: string;
+} {
+  return {
+    gaMeasurementId: runtimeGaMeasurementId,
+    gtmContainerId: runtimeGtmContainerId,
+  };
+}
+
 function readViteGaMeasurementId(): string {
-  const val = readEnvValue('VITE_GA_MEASUREMENT_ID');
+  const val =
+    readEnvValue('VITE_GA_MEASUREMENT_ID') ||
+    readEnvValue('GA_MEASUREMENT_ID') ||
+    runtimeGaMeasurementId;
   return isValidGa4Id(val) ? val : '';
 }
 
 function readViteGtmContainerId(): string {
-  const val = readEnvValue('VITE_GTM_CONTAINER_ID');
+  const val =
+    readEnvValue('VITE_GTM_CONTAINER_ID') ||
+    readEnvValue('GTM_CONTAINER_ID') ||
+    runtimeGtmContainerId;
   return isValidGtmId(val) ? val : '';
 }
 
@@ -219,6 +248,15 @@ export function updateConsentState(choice: ConsentChoice): void {
   }
 
   ensureGtagStub();
+  if (!hasDispatchedConsentDefault) {
+    window.gtag?.('consent', 'default', {
+      analytics_storage: choice,
+      ad_storage: choice,
+      ad_user_data: choice,
+      ad_personalization: choice,
+    });
+    hasDispatchedConsentDefault = true;
+  }
   window.gtag?.('consent', 'update', {
     analytics_storage: choice,
     ad_storage: choice,
@@ -284,12 +322,15 @@ export function initializeAnalyticsTags(config?: AnalyticsConfig): void {
       : 'granted';
 
     ensureGtagStub();
-    window.gtag?.('consent', 'default', {
-      analytics_storage: effectiveConsent,
-      ad_storage: effectiveConsent,
-      ad_user_data: effectiveConsent,
-      ad_personalization: effectiveConsent,
-    });
+    if (!hasDispatchedConsentDefault) {
+      window.gtag?.('consent', 'default', {
+        analytics_storage: effectiveConsent,
+        ad_storage: effectiveConsent,
+        ad_user_data: effectiveConsent,
+        ad_personalization: effectiveConsent,
+      });
+      hasDispatchedConsentDefault = true;
+    }
 
     const ga4Id = isValidGa4Id(resolved.ga4MeasurementId) ? resolved.ga4MeasurementId!.trim() : '';
     const adsId = isValidGoogleAdsId(resolved.googleAdsId) ? resolved.googleAdsId!.trim() : '';
@@ -539,4 +580,8 @@ export function resetAnalyticsDedupeForTests(): void {
   committedLeadKeys.clear();
   initializedTagSignature = '';
   lastTrackedPageLocation = '';
+  activeConfigSnapshot = {};
+  runtimeGaMeasurementId = '';
+  runtimeGtmContainerId = '';
+  hasDispatchedConsentDefault = false;
 }

@@ -43,7 +43,7 @@ export const SEO_META_DESCRIPTION =
 export const DEFAULT_OG_IMAGE = 'https://sgsaigroup.com/assets/og-share.jpg';
 export const DEFAULT_OG_IMAGE_ALT =
   'SGS AI Marketing — Brand Strategy, Creative Production and Practical Business Systems';
-const DEFAULT_SITEMAP_LASTMOD = '2026-12-05';
+const DEFAULT_SITEMAP_LASTMOD = '2026-12-08';
 const SSM_REGISTRATION_NUMBER = 'SA0658351-U';
 
 function readEnvVar(key: string): string {
@@ -2088,11 +2088,14 @@ export function renderLlmsMarkdown(data: SiteData): string {
  * Formats an accurate ISO date (`YYYY-MM-DD`) `<lastmod>` sitemap.xml document.
  */
 export function renderSitemapXml(updatedAtIso?: string | null): string {
-  let lastMod = DEFAULT_SITEMAP_LASTMOD;
-  if (typeof updatedAtIso === 'string' && updatedAtIso.trim().length > 0) {
-    const parsedMs = Date.parse(updatedAtIso);
-    if (!Number.isNaN(parsedMs)) {
-      lastMod = new Date(parsedMs).toISOString().slice(0, 10);
+  let lastMod = new Date().toISOString().slice(0, 10);
+  if (typeof updatedAtIso === 'string') {
+    const trimmed = updatedAtIso.trim();
+    if (trimmed.length > 0) {
+      const parsedMs = Date.parse(trimmed);
+      lastMod = !Number.isNaN(parsedMs)
+        ? new Date(parsedMs).toISOString().slice(0, 10)
+        : DEFAULT_SITEMAP_LASTMOD;
     }
   }
 

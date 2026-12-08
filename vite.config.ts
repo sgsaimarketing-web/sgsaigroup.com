@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
 import { defineConfig, Plugin } from 'vite';
+import { getPublishedSitemapEntries } from './src/utils/seoRoutes.ts';
 
 function seoAndAssetsPlugin(): Plugin {
   return {
@@ -24,16 +25,38 @@ function seoAndAssetsPlugin(): Plugin {
       const rootDir = import.meta.dirname;
       const distDir = path.resolve(rootDir, 'dist');
 
-      // 1. Refresh build-time lastmod in dist/sitemap.xml when present
-      const distSitemapPath = path.resolve(distDir, 'sitemap.xml');
-      if (fs.existsSync(distSitemapPath)) {
-        const buildIsoDate = new Date().toISOString().slice(0, 10);
-        const xml = fs.readFileSync(distSitemapPath, 'utf8');
-        const updatedXml = xml.replace(
-          /<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/g,
-          `<lastmod>${buildIsoDate}</lastmod>`
-        );
-        fs.writeFileSync(distSitemapPath, updatedXml, 'utf8');
+      // 1. Automatically generate dist/sitemap.xml with the freshest build/content ISO date
+      if (fs.existsSync(distDir)) {
+        const distSitemapPath = path.resolve(distDir, 'sitemap.xml');
+        const trackedSources = [
+          path.resolve(rootDir, 'data', 'site-content.json'),
+          path.resolve(rootDir, 'src', 'data', 'siteContent.ts'),
+          path.resolve(rootDir, 'src', 'components', 'PrivacyNotice.tsx'),
+          path.resolve(rootDir, 'src', 'utils', 'seoRoutes.ts'),
+          path.resolve(rootDir, 'index.html'),
+        ];
+        let latestMs = Date.now();
+        for (const candidate of trackedSources) {
+          try {
+            if (fs.existsSync(candidate)) {
+              const stat = fs.statSync(candidate);
+              if (stat.mtimeMs > latestMs) {
+                latestMs = stat.mtimeMs;
+              }
+            }
+          } catch {
+            // ignore stat error
+          }
+        }
+        const buildIsoDate = new Date(latestMs).toISOString().slice(0, 10);
+        const urlNodes = getPublishedSitemapEntries()
+          .map((entry) => {
+            const loc = `https://sgsaigroup.com${entry.path === '/' ? '/' : entry.path}`;
+            return `  <url>\n    <loc>${loc}</loc>\n    <lastmod>${buildIsoDate}</lastmod>\n    <changefreq>${entry.changefreq}</changefreq>\n    <priority>${entry.priority}</priority>\n  </url>`;
+          })
+          .join('\n');
+        const generatedSitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urlNodes}\n</urlset>\n`;
+        fs.writeFileSync(distSitemapPath, generatedSitemap, 'utf8');
       }
 
       // 2. Never ship internal AI Studio prompt/diagnostic screenshots in production dist/

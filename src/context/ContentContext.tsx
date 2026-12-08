@@ -1341,6 +1341,8 @@ function writePublicLiveCache(data: SiteData): void {
 export type SaveStatus = 'idle' | 'saving' | 'saved' | 'error';
 export type StorageBackend = 'supabase' | 'server';
 export type ServerAuthMode = 'env' | 'claimed' | 'setup_required' | 'unknown';
+export type AuthStatus = 'loading' | 'authenticated' | 'unauthenticated';
+export type UserRole = 'public' | 'admin';
 
 export type EditorTab =
   | 'hero'
@@ -1366,6 +1368,9 @@ interface ContentContextType {
   storageBackend: StorageBackend;
   serverAuthMode: ServerAuthMode;
   adminEmail: string | null;
+  authStatus: AuthStatus;
+  userRole: UserRole;
+  canUseEditor: boolean;
   isAuthorized: boolean;
   isInitialContentReady: boolean;
   isEditorOpen: boolean;
@@ -1433,9 +1438,15 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
     isSupabaseConfigured() ? 'supabase' : 'server'
   );
 
-  const [isAuthorized, setIsAuthorized] = useState<boolean>(false);
+  const [authStatus, setAuthStatus] = useState<AuthStatus>(() =>
+    isSupabaseConfigured() ? 'loading' : 'unauthenticated'
+  );
+  const [userRole, setUserRole] = useState<UserRole>('public');
   const [adminEmail, setAdminEmail] = useState<string | null>(null);
   const [serverAuthMode, setServerAuthMode] = useState<ServerAuthMode>('unknown');
+
+  const canUseEditor = authStatus === 'authenticated' && userRole === 'admin';
+  const isAuthorized = canUseEditor;
 
   const [initialCachedPublic] = useState<SiteData | null>(() => readPublicLiveCache());
   const [siteData, setSiteDataState] = useState<SiteData>(
@@ -1594,8 +1605,20 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
       if (json?.mode === 'env' || json?.mode === 'claimed' || json?.mode === 'setup_required') {
         setServerAuthMode(json.mode);
       }
+      if (!cmsSessionTokenRef.current) {
+        isAuthorizedRef.current = false;
+        setAuthStatus('unauthenticated');
+        setUserRole('public');
+        setAdminEmail(null);
+      }
     } catch {
       setServerAuthMode('unknown');
+      if (!cmsSessionTokenRef.current) {
+        isAuthorizedRef.current = false;
+        setAuthStatus('unauthenticated');
+        setUserRole('public');
+        setAdminEmail(null);
+      }
     }
   }, []);
 
@@ -1618,7 +1641,12 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
     if (storageBackend === 'supabase') {
       const supabase = getSupabaseClient();
-      if (!supabase) return;
+      if (!supabase) {
+        isAuthorizedRef.current = false;
+        setAuthStatus('unauthenticated');
+        setUserRole('public');
+        return;
+      }
 
       const syncSession = async (session: any) => {
         if (!isMounted) return;
@@ -1628,16 +1656,19 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
           if (!isMounted) return;
           if (check.authorized) {
             isAuthorizedRef.current = true;
-            setIsAuthorized(true);
+            setAuthStatus('authenticated');
+            setUserRole('admin');
             setAdminEmail(email);
           } else {
             isAuthorizedRef.current = false;
-            setIsAuthorized(false);
+            setAuthStatus('unauthenticated');
+            setUserRole('public');
             setAdminEmail(null);
           }
         } else {
           isAuthorizedRef.current = false;
-          setIsAuthorized(false);
+          setAuthStatus('unauthenticated');
+          setUserRole('public');
           setAdminEmail(null);
         }
       };
@@ -2099,7 +2130,8 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
       }
 
       isAuthorizedRef.current = true;
-      setIsAuthorized(true);
+      setAuthStatus('authenticated');
+      setUserRole('admin');
       setAdminEmail(signedEmail);
       return { success: true };
     },
@@ -2128,7 +2160,8 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
       }
       cmsSessionTokenRef.current = data.token;
       isAuthorizedRef.current = true;
-      setIsAuthorized(true);
+      setAuthStatus('authenticated');
+      setUserRole('admin');
       return { success: true };
     } catch {
       return {
@@ -2166,7 +2199,8 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
         cmsSessionTokenRef.current = data.token;
         setServerAuthMode('claimed');
         isAuthorizedRef.current = true;
-        setIsAuthorized(true);
+        setAuthStatus('authenticated');
+        setUserRole('admin');
         return { success: true };
       } catch {
         return {
@@ -2181,7 +2215,8 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const deauthorize = useCallback(async () => {
     cmsSessionTokenRef.current = null;
     isAuthorizedRef.current = false;
-    setIsAuthorized(false);
+    setAuthStatus('unauthenticated');
+    setUserRole('public');
     setAdminEmail(null);
     setIsEditorOpen(false);
     setIsClickToEditActive(false);
@@ -2239,20 +2274,18 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setIsPasscodeModalOpen(false);
   }, []);
 
-  // Keyboard shortcut: Ctrl + Shift + E or Cmd + Shift + E (verified administrators only)
+  // Register keyboard shortcut Ctrl/Cmd + Shift + E ONLY when verified administrator is signed in
   useEffect(() => {
+    if (!canUseEditor) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'e' || e.key === 'E')) {
-        if (!isAuthorized) {
-          return;
-        }
         e.preventDefault();
         setIsEditorOpen((prev) => !prev);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isAuthorized]);
+  }, [canUseEditor]);
 
   const updateConfig = useCallback(
     (patch: Partial<SiteConfig>) => {
@@ -2554,7 +2587,6 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const openEditor = useCallback(
     (tab?: EditorTab, projectId?: string | null) => {
       if (!isAuthorizedRef.current) {
-        setIsPasscodeModalOpen(true);
         return;
       }
       setIsEditorOpen(true);
@@ -2571,13 +2603,13 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const toggleEditor = useCallback(() => {
     if (!isAuthorizedRef.current) {
-      setIsPasscodeModalOpen(true);
       return;
     }
     setIsEditorOpen((prev) => !prev);
   }, []);
 
   const toggleClickToEdit = useCallback(() => {
+    if (!isAuthorizedRef.current) return;
     setIsClickToEditActive((prev) => !prev);
   }, []);
 
@@ -2604,6 +2636,9 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
         storageBackend,
         serverAuthMode,
         adminEmail,
+        authStatus,
+        userRole,
+        canUseEditor,
         isAuthorized,
         isInitialContentReady,
         isEditorOpen,

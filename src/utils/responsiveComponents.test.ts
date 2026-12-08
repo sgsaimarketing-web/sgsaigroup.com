@@ -572,6 +572,41 @@ test('SelectedWork eliminates nested interactive elements and differentiates AI 
   );
 });
 
+test('Private Website Content & Design Editor stays strictly hidden from anonymous DOM, bundle source, and keyboard shortcuts', async () => {
+  const footerSrc = readFileSync(resolve(process.cwd(), 'src/components/Footer.tsx'), 'utf8');
+  const contentCtxSrc = readFileSync(resolve(process.cwd(), 'src/context/ContentContext.tsx'), 'utf8');
+  const launcherModule = await import('../components/editor/AdminEditorLauncher.tsx');
+  const loginModule = await import('../components/editor/AdminLoginModal.tsx');
+
+  // Footer source must never embed editor launcher copy or login modal markup directly
+  assert.equal(footerSrc.includes('Private Website Content & Design Editor'), false);
+  assert.equal(footerSrc.includes('PasscodeModal'), false);
+  assert.ok(footerSrc.includes('canUseEditor'));
+
+  // Ctrl+Shift+E handler in ContentContext must guard cleanly with `if (!canUseEditor) return;`
+  assert.ok(contentCtxSrc.includes('if (!canUseEditor) return;'));
+
+  // Lazy-loaded admin components fail closed when rendered under anonymous context
+  const launcherHtml = renderToStaticMarkup(
+    React.createElement(
+      ContentProvider,
+      null,
+      React.createElement(launcherModule.AdminEditorLauncher, {})
+    )
+  );
+  assert.equal(launcherHtml, '');
+
+  const modalHtml = renderToStaticMarkup(
+    React.createElement(
+      ContentProvider,
+      null,
+      React.createElement(loginModule.AdminLoginModal, {})
+    )
+  );
+  assert.equal(modalHtml, '');
+});
+
+
 
 
 

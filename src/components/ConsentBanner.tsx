@@ -7,10 +7,25 @@ import {
   updateConsentState,
 } from '../utils/analytics.ts';
 
+import { hydrateSupabaseFromRuntimeConfig } from '../lib/supabase.ts';
+
 export const ConsentBanner: React.FC = () => {
   const { siteData, isEditorOpen } = useSiteContent();
   const analytics = siteData.analytics;
   const [visible, setVisible] = useState(false);
+  const [runtimeConfigTick, setRuntimeConfigTick] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    hydrateSupabaseFromRuntimeConfig()
+      .then(() => {
+        if (active) setRuntimeConfigTick((n) => n + 1);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!analytics || analytics.consentBannerEnabled === false) {
@@ -23,7 +38,7 @@ export const ConsentBanner: React.FC = () => {
     }
     const choice = getStoredConsent();
     setVisible(choice === null);
-  }, [analytics]);
+  }, [analytics, runtimeConfigTick]);
 
   if (!visible || isEditorOpen) return null;
 

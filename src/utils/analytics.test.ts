@@ -5,6 +5,7 @@ import {
   resetAnalyticsDedupeForTests,
   resolveAnalyticsConfigWithEnv,
   sanitizeAnalyticsParams,
+  setRuntimeAnalyticsEnvConfig,
   trackConversionEvent,
   trackPageView,
   updateConsentState,
@@ -331,4 +332,46 @@ test('trackPageView deduplicates consecutive routes, configures GA4 with send_pa
     env.restore();
   }
 });
+
+test('Consent Mode v2 fires default once before update, and runtime GA4/GTM hydration initializes tags cleanly', () => {
+  const env = setupBrowserGlobals();
+  resetAnalyticsDedupeForTests();
+
+  try {
+    setRuntimeAnalyticsEnvConfig({ gaMeasurementId: 'G-RUNTIME999' });
+    const resolved = resolveAnalyticsConfigWithEnv({ ga4MeasurementId: '' });
+    assert.equal(resolved.ga4MeasurementId, 'G-RUNTIME999');
+
+    initializeAnalyticsTags({ ga4MeasurementId: '', consentBannerEnabled: true });
+    const defaultCountBefore = env.gtagCalls.filter(
+      (args) => args[0] === 'consent' && args[1] === 'default'
+    ).length;
+    assert.equal(defaultCountBefore, 1);
+
+    updateConsentState('granted');
+    const defaultCountAfter = env.gtagCalls.filter(
+      (args) => args[0] === 'consent' && args[1] === 'default'
+    ).length;
+    const updateCalls = env.gtagCalls.filter(
+      (args) => args[0] === 'consent' && args[1] === 'update'
+    );
+    assert.equal(defaultCountAfter, 1, 'consent default must only fire once');
+    assert.equal(updateCalls.length, 1);
+    assert.deepEqual(updateCalls[0][2], {
+      analytics_storage: 'granted',
+      ad_storage: 'granted',
+      ad_user_data: 'granted',
+      ad_personalization: 'granted',
+    });
+
+    const configCall = env.gtagCalls.find(
+      (args) => args[0] === 'config' && args[1] === 'G-RUNTIME999'
+    );
+    assert.ok(configCall, 'Expected runtime-hydrated GA4 measurement ID to initialize');
+  } finally {
+    resetAnalyticsDedupeForTests();
+    env.restore();
+  }
+});
+
 

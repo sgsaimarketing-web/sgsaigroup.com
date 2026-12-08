@@ -8,6 +8,7 @@
  */
 
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
+import { setRuntimeAnalyticsEnvConfig } from '../utils/analytics.ts';
 
 export const SUPABASE_SITE_ROW_ID = 'live';
 export const SUPABASE_MEDIA_BUCKET = 'cms-media';
@@ -39,6 +40,10 @@ let runtimeUrl = normalizeSupabaseUrl(import.meta.env?.VITE_SUPABASE_URL as stri
 let runtimeAnonKey = (import.meta.env?.VITE_SUPABASE_ANON_KEY as string | undefined)?.trim() || '';
 let runtimeTurnstileSiteKey =
   (import.meta.env?.VITE_TURNSTILE_SITE_KEY as string | undefined)?.trim() || '';
+let runtimeAnalyticsHydrated = Boolean(
+  (import.meta.env?.VITE_GA_MEASUREMENT_ID as string | undefined)?.trim() ||
+    (import.meta.env?.VITE_GTM_CONTAINER_ID as string | undefined)?.trim()
+);
 let cachedClient: SupabaseClient | null = null;
 let runtimeFetchPromise: Promise<boolean> | null = null;
 
@@ -55,7 +60,7 @@ export function getPublicTurnstileSiteKey(): string {
 }
 
 export async function hydrateSupabaseFromRuntimeConfig(): Promise<boolean> {
-  if (isSupabaseConfigured() && runtimeTurnstileSiteKey) {
+  if (isSupabaseConfigured() && runtimeTurnstileSiteKey && runtimeAnalyticsHydrated) {
     return true;
   }
   if (typeof window === 'undefined') {
@@ -74,6 +79,16 @@ export async function hydrateSupabaseFromRuntimeConfig(): Promise<boolean> {
       const key = typeof json?.supabaseAnonKey === 'string' ? json.supabaseAnonKey.trim() : '';
       const siteKey =
         typeof json?.turnstileSiteKey === 'string' ? json.turnstileSiteKey.trim() : '';
+      const gaMeasurementId =
+        typeof json?.gaMeasurementId === 'string' ? json.gaMeasurementId.trim() : '';
+      const gtmContainerId =
+        typeof json?.gtmContainerId === 'string' ? json.gtmContainerId.trim() : '';
+
+      if (gaMeasurementId || gtmContainerId) {
+        setRuntimeAnalyticsEnvConfig({ gaMeasurementId, gtmContainerId });
+      }
+      runtimeAnalyticsHydrated = true;
+
       if (siteKey && !runtimeTurnstileSiteKey) {
         runtimeTurnstileSiteKey = siteKey;
       }
