@@ -35,7 +35,7 @@ function seoAndAssetsPlugin(): Plugin {
           path.resolve(rootDir, 'src', 'utils', 'seoRoutes.ts'),
           path.resolve(rootDir, 'index.html'),
         ];
-        let latestMs = Date.now();
+        let latestMs = 0;
         for (const candidate of trackedSources) {
           try {
             if (fs.existsSync(candidate)) {
@@ -48,7 +48,7 @@ function seoAndAssetsPlugin(): Plugin {
             // ignore stat error
           }
         }
-        const buildIsoDate = new Date(latestMs).toISOString().slice(0, 10);
+        const buildIsoDate = new Date(latestMs > 0 ? latestMs : Date.now()).toISOString().slice(0, 10);
         const urlNodes = getPublishedSitemapEntries()
           .map((entry) => {
             const loc = `https://sgsaigroup.com${entry.path === '/' ? '/' : entry.path}`;

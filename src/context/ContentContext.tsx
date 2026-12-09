@@ -1468,13 +1468,7 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [isPasscodeModalOpen, setIsPasscodeModalOpen] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     const cleanPath = window.location.pathname.replace(/\/+$/, '') || '/';
-    if (cleanPath === '/admin') return true;
-    const params = new URLSearchParams(window.location.search);
-    return (
-      params.get('edit') === 'true' ||
-      params.get('editor') === 'true' ||
-      params.get('cms') === 'true'
-    );
+    return cleanPath === '/admin';
   });
   const [isClickToEditActive, setIsClickToEditActive] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<EditorTab>('hero');
@@ -1664,12 +1658,20 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
             setAuthStatus('unauthenticated');
             setUserRole('public');
             setAdminEmail(null);
+            setIsEditorOpen(false);
+            setIsClickToEditActive(false);
+            setEditingProjectId(null);
+            cancelPendingAutoSave();
           }
         } else {
           isAuthorizedRef.current = false;
           setAuthStatus('unauthenticated');
           setUserRole('public');
           setAdminEmail(null);
+          setIsEditorOpen(false);
+          setIsClickToEditActive(false);
+          setEditingProjectId(null);
+          cancelPendingAutoSave();
         }
       };
 
@@ -1692,7 +1694,7 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
     return () => {
       isMounted = false;
     };
-  }, [storageBackend, verifySupabaseAdminUser]);
+  }, [storageBackend, verifySupabaseAdminUser, cancelPendingAutoSave]);
 
   // Recover any offline IndexedDB video blobs for local unsaved drafts
   const rehydrateOfflineVideoBlobs = useCallback(async (candidate: SiteData): Promise<SiteData> => {
@@ -1927,6 +1929,10 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
   // 3. Authoritative Remote Persistence (Supabase Postgres or Local Express)
   const saveToServer = useCallback(
     async (overrideData?: SiteData): Promise<{ success: boolean; message: string }> => {
+      if (!isAuthorizedRef.current) {
+        return { success: false, message: 'Administrator authentication required.' };
+      }
+
       const rawSnapshot = overrideData || latestSiteDataRef.current;
       const cleanSnapshot = sanitizeForRemotePersistence(rawSnapshot);
       setSaveStatus('saving');
@@ -1943,11 +1949,31 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
         }
 
         const { data: sessionData } = await supabase.auth.getSession();
-        if (!sessionData.session) {
+        const sessionEmail = sessionData.session?.user?.email || null;
+        if (!sessionData.session || !sessionEmail) {
+          isAuthorizedRef.current = false;
+          setAuthStatus('unauthenticated');
+          setUserRole('public');
+          setAdminEmail(null);
+          setIsEditorOpen(false);
           setSaveStatus('error');
           setSaveErrorMessage('Sign in as Supabase admin to save live.');
-          safeSetLocalStorage(DRAFT_DIRTY_FLAG_KEY, 'true');
           return { success: false, message: 'Sign in required before saving live.' };
+        }
+
+        const adminCheck = await verifySupabaseAdminUser(sessionEmail);
+        if (!adminCheck.authorized) {
+          isAuthorizedRef.current = false;
+          setAuthStatus('unauthenticated');
+          setUserRole('public');
+          setAdminEmail(null);
+          setIsEditorOpen(false);
+          setSaveStatus('error');
+          setSaveErrorMessage(adminCheck.error || 'Administrator permission required.');
+          return {
+            success: false,
+            message: adminCheck.error || 'Administrator permission required.',
+          };
         }
 
         lastLocalEditTimestampRef.current = Date.now();
@@ -2036,11 +2062,12 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
         return { success: false, message: msg };
       }
     },
-    [storageBackend, adminEmail, getCmsAuthHeaders]
+    [storageBackend, adminEmail, getCmsAuthHeaders, verifySupabaseAdminUser]
   );
 
   const persistSnapshot = useCallback(
     (snapshot: SiteData) => {
+      if (!isAuthorizedRef.current) return;
       cancelPendingAutoSave();
       lastLocalEditTimestampRef.current = Date.now();
       latestSiteDataRef.current = snapshot;
@@ -2056,6 +2083,7 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
   // 4. State mutation handler with Undo/Redo & Debounced Cloud Auto-Save
   const pushState = useCallback(
     (newState: SiteData) => {
+      if (!isAuthorizedRef.current) return;
       const previous = latestSiteDataRef.current;
       lastLocalEditTimestampRef.current = Date.now();
       latestSiteDataRef.current = newState;
@@ -2071,14 +2099,16 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
       cancelPendingAutoSave();
       autoSaveTimerRef.current = setTimeout(() => {
         autoSaveTimerRef.current = null;
-        saveToServer(newState);
+        if (isAuthorizedRef.current) {
+          saveToServer(newState);
+        }
       }, 450);
     },
     [cancelPendingAutoSave, saveToServer]
   );
 
   const undo = useCallback(() => {
-    if (undoStack.length === 0) return;
+    if (!isAuthorizedRef.current || undoStack.length === 0) return;
     const previous = undoStack[undoStack.length - 1];
     const current = latestSiteDataRef.current;
     setUndoStack((prev) => prev.slice(0, prev.length - 1));
@@ -2087,7 +2117,7 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
   }, [undoStack, persistSnapshot]);
 
   const redo = useCallback(() => {
-    if (redoStack.length === 0) return;
+    if (!isAuthorizedRef.current || redoStack.length === 0) return;
     const next = redoStack[redoStack.length - 1];
     const current = latestSiteDataRef.current;
     setRedoStack((prev) => prev.slice(0, prev.length - 1));
@@ -2267,7 +2297,11 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
   }, [storageBackend]);
 
   const openPasscodeModal = useCallback(() => {
-    setIsPasscodeModalOpen(true);
+    if (typeof window === 'undefined') return;
+    const cleanPath = window.location.pathname.replace(/\/+$/, '') || '/';
+    if (cleanPath === '/admin') {
+      setIsPasscodeModalOpen(true);
+    }
   }, []);
 
   const closePasscodeModal = useCallback(() => {
@@ -2417,11 +2451,13 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
   );
 
   const saveDraft = useCallback(() => {
+    if (!isAuthorizedRef.current) return;
     cancelPendingAutoSave();
     saveToServer(latestSiteDataRef.current);
   }, [cancelPendingAutoSave, saveToServer]);
 
   const resetToDefaults = useCallback(() => {
+    if (!isAuthorizedRef.current) return;
     removeFromIndexedDB(DRAFT_STORAGE_KEY);
     try {
       localStorage.removeItem(DRAFT_STORAGE_KEY);
@@ -2510,6 +2546,9 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const importJsonCode = useCallback(
     (jsonStr: string) => {
+      if (!isAuthorizedRef.current) {
+        return { success: false, error: 'Administrator authentication required.' };
+      }
       try {
         const parsed = JSON.parse(jsonStr);
         if (!parsed.hero || !parsed.whoWeAre || !parsed.caseStudies) {
@@ -2524,64 +2563,20 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
     [pushState]
   );
 
-  // Publish Live: Supabase Postgres + immutable snapshot in site_content_versions (or local server codebase write)
+  // Publish Live: lazily loads publishing helpers only when authenticated admin publishes
   const publishToCodebase = useCallback(async () => {
+    if (!isAuthorizedRef.current) {
+      return { success: false, message: 'Administrator authentication required.' };
+    }
     const cleanSnapshot = sanitizeForRemotePersistence(latestSiteDataRef.current);
-    const saveResult = await saveToServer(cleanSnapshot);
-
-    if (storageBackend === 'supabase') {
-      if (!saveResult.success) {
-        return saveResult;
-      }
-
-      const supabase = getSupabaseClient();
-      if (supabase) {
-        const { data: sessionData } = await supabase.auth.getSession();
-        const { error: versionError } = await supabase.from('site_content_versions').insert({
-          content_id: SUPABASE_SITE_ROW_ID,
-          data: cleanSnapshot,
-          created_by: sessionData.session?.user?.email || adminEmail || 'admin',
-        });
-        if (versionError) {
-          console.warn('Supabase version snapshot warning:', versionError.message);
-        }
-      }
-
-      return {
-        success: true,
-        message: 'Published Live to Supabase across all devices & deployments',
-      };
-    }
-
-    const tsCode = generateSiteContentTs(cleanSnapshot);
-    try {
-      const res = await fetch('/api/save-content', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...getCmsAuthHeaders(),
-        },
-        body: JSON.stringify({ tsContent: tsCode }),
-      });
-
-      if (res.ok) {
-        const data = await res.json();
-        return {
-          success: true,
-          message: data.message || 'Published 24/7 Live to Server & Codebase',
-          bytes: data.bytes,
-        };
-      }
-      return {
-        success: false,
-        message: saveResult.message || 'Authorization required or codebase write failed.',
-      };
-    } catch {
-      return {
-        success: false,
-        message: 'Connect Supabase environment variables to publish live on static hosting.',
-      };
-    }
+    const { publishLiveCmsSnapshot } = await import('../lib/cmsPublishing.ts');
+    return publishLiveCmsSnapshot({
+      cleanSnapshot,
+      storageBackend,
+      adminEmail,
+      saveToServer,
+      getCmsAuthHeaders,
+    });
   }, [storageBackend, adminEmail, saveToServer, getCmsAuthHeaders]);
 
   const openEditor = useCallback(
@@ -2615,6 +2610,9 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   // Offline IndexedDB blob backup only (returns preview ObjectURL; never writes over cloud URLs)
   const saveProjectVideoBlob = useCallback(async (projectId: string, blob: Blob): Promise<string> => {
+    if (!isAuthorizedRef.current) {
+      throw new Error('Administrator authentication required.');
+    }
     await saveVideoBlob(`video_blob_${projectId}`, blob);
     const existingUrl = createdBlobUrlsRef.current.get(projectId);
     if (existingUrl) {

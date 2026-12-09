@@ -457,6 +457,10 @@ export const Hero: React.FC<HeroProps> = ({
                     const rawHref = hero.primaryCta.href || '#contact';
                     const scrollTarget =
                       rawHref === '#contact' ? '#contact-enquiry-form' : rawHref;
+                    trackConversionEvent('discuss_project_click', {
+                      cta_name: hero.primaryCta.label || 'Discuss Your Project',
+                      placement: 'hero_primary',
+                    });
                     trackConversionEvent('hero_cta_click', {
                       cta_name: hero.primaryCta.label || 'Discuss Your Project',
                       placement: 'hero_primary',
@@ -478,6 +482,7 @@ export const Hero: React.FC<HeroProps> = ({
                   <button
                     type="button"
                     onClick={() => {
+                      trackConversionEvent('showreel_open', { placement: 'hero_cta' });
                       trackConversionEvent('hero_cta_click', {
                         cta_name: hero.secondaryCta.label || 'Watch Showreel',
                         placement: 'hero_secondary',
@@ -499,6 +504,10 @@ export const Hero: React.FC<HeroProps> = ({
                       e.preventDefault();
                       const scrollTarget =
                         secondaryHref === '#contact' ? '#contact-enquiry-form' : secondaryHref;
+                      trackConversionEvent('discover_nirae_click', {
+                        cta_name: hero.secondaryCta.label || 'Discover NIRAE AI',
+                        placement: 'hero_secondary',
+                      });
                       trackConversionEvent('hero_cta_click', {
                         cta_name: hero.secondaryCta.label || 'Discover NIRAE AI',
                         placement: 'hero_secondary',
@@ -534,6 +543,7 @@ export const Hero: React.FC<HeroProps> = ({
                 <button
                   type="button"
                   onClick={() => {
+                    trackConversionEvent('showreel_open', { placement: 'hero_signature_bar' });
                     trackConversionEvent('showreel_play', { placement: 'hero_signature_bar' });
                     onOpenShowreel();
                   }}

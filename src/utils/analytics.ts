@@ -81,8 +81,13 @@ function readEnvValue(key: string): string {
 function isProductionRuntime(): boolean {
   try {
     const metaEnv = (import.meta as { env?: Record<string, string | boolean | undefined> }).env;
-    if (metaEnv && typeof metaEnv.PROD === 'boolean') {
-      return metaEnv.PROD;
+    if (metaEnv) {
+      if (metaEnv.MODE === 'production') {
+        return true;
+      }
+      if (typeof metaEnv.PROD === 'boolean') {
+        return metaEnv.PROD;
+      }
     }
   } catch {
     // ignore
@@ -420,18 +425,25 @@ const committedLeadKeys = new Set<string>();
 const BLOCKED_PII_KEYS = new Set<string>([
   'name',
   'full_name',
+  'client_name',
   'company',
   'companyname',
   'company_name',
   'brandname',
   'brand_name',
   'email',
+  'email_address',
   'phone',
+  'telephone',
+  'mobile',
+  'phone_number',
   'phoneorwhatsapp',
   'phone_or_whatsapp',
   'whatsapp',
   'message',
+  'enquiry_message',
   'brief',
+  'service_brief',
   'notes',
   'project_brief',
   'companywebsite',
@@ -454,6 +466,16 @@ const BLOCKED_PII_KEYS = new Set<string>([
 ]);
 
 export type ConversionEventName =
+  | 'discuss_project_click'
+  | 'discover_nirae_click'
+  | 'showreel_open'
+  | 'showreel_video_select'
+  | 'portfolio_tab_select'
+  | 'case_study_open'
+  | 'nirae_compliance_click'
+  | 'enquiry_form_start'
+  | 'enquiry_form_success'
+  | 'enquiry_form_error'
   | 'hero_cta_click'
   | 'nirae_cta_click'
   | 'portfolio_tab_view'

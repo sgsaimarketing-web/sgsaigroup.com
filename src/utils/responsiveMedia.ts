@@ -90,6 +90,7 @@ export function isImageAssetUrl(url?: string): boolean {
     clean.endsWith('.jpeg') ||
     clean.endsWith('.png') ||
     clean.endsWith('.webp') ||
+    clean.endsWith('.avif') ||
     clean.endsWith('.gif') ||
     clean.endsWith('.svg')
   );

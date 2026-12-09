@@ -604,7 +604,96 @@ test('Private Website Content & Design Editor stays strictly hidden from anonymo
     )
   );
   assert.equal(modalHtml, '');
+
+  // ShowreelModal removes inline CMS upload/forms into lazy ShowreelAdminManager which fails closed when anonymous
+  const showreelModalSrc = readFileSync(resolve(process.cwd(), 'src/components/ShowreelModal.tsx'), 'utf8');
+  assert.equal(showreelModalSrc.includes('uploadCmsMediaFile'), false);
+  assert.equal(showreelModalSrc.includes('<input'), false);
+  assert.equal(showreelModalSrc.includes('Add Videos to Showreel'), false);
+
+  const showreelAdminModule = await import('../components/editor/ShowreelAdminManager.tsx');
+  const showreelAdminHtml = renderToStaticMarkup(
+    React.createElement(
+      ContentProvider,
+      null,
+      React.createElement(showreelAdminModule.ShowreelAdminManager, {
+        existingTrackSrcs: [],
+        manualVideos: [],
+        onSwitchTrack: () => {},
+        onCloseManager: () => {},
+      })
+    )
+  );
+  assert.equal(showreelAdminHtml, '');
+
+  // Query parameters (?edit=, ?editor=, ?cms=) must never open CMS modal or unlock editor mode
+  assert.equal(/\?\s*(edit|editor|cms)/i.test(contentCtxSrc), false);
+  assert.equal(contentCtxSrc.includes('isAuthorizedRef.current'), true);
+
+  // Strict media upload allowlist and security rejections
+  const { validateMediaUploadFile } = await import('../lib/mediaUpload.ts');
+  const okImg = validateMediaUploadFile(
+    { size: 1024 * 500, type: 'image/webp' },
+    { fileName: 'hero-poster.webp', folder: 'images' }
+  );
+  assert.equal(okImg.kind, 'image');
+  assert.equal(okImg.ext, '.webp');
+
+  const okAvif = validateMediaUploadFile(
+    { size: 1024 * 200, type: 'image/avif' },
+    { fileName: 'brand-card.avif', folder: 'posters' }
+  );
+  assert.equal(okAvif.kind, 'image');
+  assert.equal(okAvif.ext, '.avif');
+
+  const okVideo = validateMediaUploadFile(
+    { size: 10 * 1024 * 1024, type: 'video/mp4' },
+    { fileName: 'showreel.mp4', folder: 'videos' }
+  );
+  assert.equal(okVideo.kind, 'video');
+
+  assert.throws(
+    () =>
+      validateMediaUploadFile(
+        { size: 512, type: 'image/svg+xml' },
+        { fileName: 'xss.svg', folder: 'images' }
+      ),
+    /Unsupported|Blocked/i
+  );
+  assert.throws(
+    () =>
+      validateMediaUploadFile(
+        { size: 512, type: 'application/x-msdownload' },
+        { fileName: 'payload.exe', folder: 'images' }
+      ),
+    /Unsupported|Blocked/i
+  );
+  assert.throws(
+    () =>
+      validateMediaUploadFile(
+        { size: 16 * 1024 * 1024, type: 'image/png' },
+        { fileName: 'too-large.png', folder: 'images' }
+      ),
+    /15 MB/i
+  );
+  assert.throws(
+    () =>
+      validateMediaUploadFile(
+        { size: 51 * 1024 * 1024, type: 'video/mp4' },
+        { fileName: 'too-large.mp4', folder: 'videos' }
+      ),
+    /50 MB/i
+  );
+  assert.throws(
+    () =>
+      validateMediaUploadFile(
+        { size: 0, type: 'image/jpeg' },
+        { fileName: 'empty.jpg', folder: 'images' }
+      ),
+    /empty/i
+  );
 });
+
 
 
 

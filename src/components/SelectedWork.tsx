@@ -48,6 +48,10 @@ export const SelectedWork: React.FC<SelectedWorkProps> = ({
     setInternalCategory(categoryId);
     onCategoryChange?.(categoryId);
     const cat = workCategories.find((c) => c.id === categoryId);
+    trackConversionEvent('portfolio_tab_select', {
+      portfolio_category: cat?.label || categoryId,
+      category_id: categoryId,
+    });
     trackConversionEvent('portfolio_tab_view', {
       portfolio_category: cat?.label || categoryId,
       category_id: categoryId,

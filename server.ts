@@ -44,16 +44,25 @@ const ENV_CMS_PASSCODE = (process.env.CMS_PASSCODE || '').trim();
 const SESSION_SECRET =
   (process.env.CMS_SESSION_SECRET || '').trim() || crypto.randomBytes(32).toString('hex');
 const SESSION_TTL_MS = 1000 * 60 * 60 * 12; // 12 hours
-const MAX_UPLOAD_BYTES = 50 * 1024 * 1024; // 50 MB limit
+const MAX_IMAGE_UPLOAD_BYTES = 15 * 1024 * 1024; // 15 MB limit for images
+const MAX_VIDEO_UPLOAD_BYTES = 50 * 1024 * 1024; // 50 MB limit for videos
+const ALLOWED_IMAGE_UPLOAD_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.avif']);
+const ALLOWED_VIDEO_UPLOAD_EXTS = new Set(['.mp4', '.webm', '.mov']);
 const ALLOWED_UPLOAD_EXTS = new Set([
-  '.mp4',
-  '.webm',
-  '.mov',
-  '.webp',
-  '.png',
-  '.jpg',
-  '.jpeg',
-  '.gif',
+  ...ALLOWED_IMAGE_UPLOAD_EXTS,
+  ...ALLOWED_VIDEO_UPLOAD_EXTS,
+]);
+const ALLOWED_IMAGE_UPLOAD_MIMES = new Set([
+  'image/jpeg',
+  'image/jpg',
+  'image/png',
+  'image/webp',
+  'image/avif',
+]);
+const ALLOWED_VIDEO_UPLOAD_MIMES = new Set([
+  'video/mp4',
+  'video/webm',
+  'video/quicktime',
 ]);
 
 // Ensure required directories exist
@@ -1095,7 +1104,25 @@ app.post('/api/upload-media', requireCmsAuth, (req: Request, res: Response) => {
     if (!ALLOWED_UPLOAD_EXTS.has(ext)) {
       res.status(400).json({
         success: false,
-        error: `Unsupported file extension "${ext}". Allowed: image/video formats only.`,
+        error: `Unsupported file extension "${ext}". Allowed images: JPG, PNG, WebP, AVIF. Allowed videos: MP4, WebM, MOV.`,
+      });
+      return;
+    }
+
+    const isVideoUpload = ALLOWED_VIDEO_UPLOAD_EXTS.has(ext);
+    const maxBytes = isVideoUpload ? MAX_VIDEO_UPLOAD_BYTES : MAX_IMAGE_UPLOAD_BYTES;
+    const rawMime =
+      typeof req.headers['content-type'] === 'string'
+        ? req.headers['content-type'].split(';')[0].trim().toLowerCase()
+        : '';
+    if (
+      rawMime &&
+      rawMime !== 'application/octet-stream' &&
+      !(isVideoUpload ? ALLOWED_VIDEO_UPLOAD_MIMES : ALLOWED_IMAGE_UPLOAD_MIMES).has(rawMime)
+    ) {
+      res.status(400).json({
+        success: false,
+        error: `Unsupported MIME type "${rawMime}" for ${isVideoUpload ? 'video' : 'image'} upload.`,
       });
       return;
     }
@@ -1111,13 +1138,16 @@ app.post('/api/upload-media', requireCmsAuth, (req: Request, res: Response) => {
 
     req.on('data', (chunk: Buffer) => {
       receivedBytes += chunk.length;
-      if (receivedBytes > MAX_UPLOAD_BYTES && !aborted) {
+      if (receivedBytes > maxBytes && !aborted) {
         aborted = true;
         req.unpipe(fileStream);
         fileStream.destroy();
         fs.unlink(targetPath, () => {});
         if (!res.headersSent) {
-          res.status(413).json({ success: false, error: 'Upload exceeds 50MB maximum limit.' });
+          res.status(413).json({
+            success: false,
+            error: `Upload exceeds ${Math.round(maxBytes / (1024 * 1024))}MB maximum limit.`,
+          });
         }
       }
     });
@@ -1134,6 +1164,11 @@ app.post('/api/upload-media', requireCmsAuth, (req: Request, res: Response) => {
       if (aborted || res.headersSent) return;
       try {
         const stats = fs.statSync(targetPath);
+        if (stats.size === 0) {
+          fs.unlink(targetPath, () => {});
+          res.status(400).json({ success: false, error: 'Uploaded file is empty.' });
+          return;
+        }
         res.json({
           success: true,
           url: `/assets/uploads/${sanitized}`,
@@ -1171,6 +1206,8 @@ app.post('/api/upload-media', requireCmsAuth, (req: Request, res: Response) => {
         return;
       }
 
+      const isVideoUpload = ALLOWED_VIDEO_UPLOAD_EXTS.has(ext);
+      const maxBytes = isVideoUpload ? MAX_VIDEO_UPLOAD_BYTES : MAX_IMAGE_UPLOAD_BYTES;
       const targetPath = path.resolve(UPLOADS_DIR, sanitized);
       if (!targetPath.startsWith(UPLOADS_DIR + path.sep)) {
         res.status(400).json({ success: false, error: 'Invalid upload file path.' });
@@ -1178,14 +1215,29 @@ app.post('/api/upload-media', requireCmsAuth, (req: Request, res: Response) => {
       }
       let fileBuffer: Buffer;
       if (typeof data.dataUrl === 'string' && data.dataUrl.includes(';base64,')) {
+        const mimeMatch = /^data:([^;]+);base64,/i.exec(data.dataUrl);
+        const dataMime = mimeMatch?.[1]?.trim().toLowerCase() || '';
+        if (
+          dataMime &&
+          !(isVideoUpload ? ALLOWED_VIDEO_UPLOAD_MIMES : ALLOWED_IMAGE_UPLOAD_MIMES).has(dataMime)
+        ) {
+          res.status(400).json({
+            success: false,
+            error: `Unsupported media MIME type "${dataMime}".`,
+          });
+          return;
+        }
         const base64Data = data.dataUrl.split(';base64,').pop() || '';
         fileBuffer = Buffer.from(base64Data, 'base64');
       } else {
         fileBuffer = Buffer.from(String(data.base64 || ''), 'base64');
       }
 
-      if (fileBuffer.length === 0 || fileBuffer.length > MAX_UPLOAD_BYTES) {
-        res.status(400).json({ success: false, error: 'Invalid or oversized media payload.' });
+      if (fileBuffer.length === 0 || fileBuffer.length > maxBytes) {
+        res.status(400).json({
+          success: false,
+          error: `Invalid or oversized media payload (max ${Math.round(maxBytes / (1024 * 1024))}MB).`,
+        });
         return;
       }
 
@@ -1221,10 +1273,10 @@ app.use('/assets/uploads', (req: Request, res: Response, next: NextFunction) => 
       '.webm': 'video/webm',
       '.mov': 'video/quicktime',
       '.webp': 'image/webp',
+      '.avif': 'image/avif',
       '.jpg': 'image/jpeg',
       '.jpeg': 'image/jpeg',
       '.png': 'image/png',
-      '.gif': 'image/gif',
       '.txt': 'text/plain',
     };
 

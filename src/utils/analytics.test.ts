@@ -374,4 +374,161 @@ test('Consent Mode v2 fires default once before update, and runtime GA4/GTM hydr
   }
 });
 
+test('GTM-WM4RT2KF injects head script and body noscript iframe once without duplicate GA4 gtag.js, and emits all 13 requested events cleanly', () => {
+  const prevWindow = (globalThis as { window?: unknown }).window;
+  const prevDocument = (globalThis as { document?: unknown }).document;
+  const prevNodeEnv = process.env.NODE_ENV;
+  process.env.NODE_ENV = 'production';
+  resetAnalyticsDedupeForTests();
+
+  const existingIds = new Set<string>();
+  const appendedHeadNodes: Array<{ id?: string; src?: string; async?: boolean; tag?: string }> = [];
+  const prependedBodyNodes: Array<{
+    id?: string;
+    tag?: string;
+    children: Array<{ src?: string; height?: string; width?: string }>;
+  }> = [];
+
+  const createMockElement = (tagName: string) => {
+    const el: {
+      tag: string;
+      id?: string;
+      src?: string;
+      async?: boolean;
+      height?: string;
+      width?: string;
+      style: Record<string, string>;
+      children: Array<{ src?: string; height?: string; width?: string }>;
+      appendChild: (child: { src?: string; height?: string; width?: string }) => void;
+    } = {
+      tag: tagName,
+      style: {},
+      children: [],
+      appendChild(child) {
+        this.children.push(child);
+      },
+    };
+    return el;
+  };
+
+  const dataLayer: unknown[] = [];
+  const gtagCalls: unknown[][] = [];
+
+  (globalThis as { document: unknown }).document = {
+    title: 'SGS AI Marketing Malaysia',
+    getElementById: (id: string) => (existingIds.has(id) ? { id } : null),
+    createElement: createMockElement,
+    head: {
+      appendChild: (node: { id?: string; src?: string; async?: boolean; tag?: string }) => {
+        if (node.id) existingIds.add(node.id);
+        appendedHeadNodes.push(node);
+      },
+    },
+    body: {
+      prepend: (node: {
+        id?: string;
+        tag?: string;
+        children: Array<{ src?: string; height?: string; width?: string }>;
+      }) => {
+        if (node.id) existingIds.add(node.id);
+        prependedBodyNodes.push(node);
+      },
+    },
+  };
+
+  (globalThis as { window: unknown }).window = {
+    location: { search: '', pathname: '/', origin: 'https://sgsaigroup.com' },
+    localStorage: createStorageMock(),
+    sessionStorage: createStorageMock(),
+    dataLayer,
+    gtag: (...args: unknown[]) => {
+      gtagCalls.push(args);
+      dataLayer.push(args);
+    },
+  };
+
+  try {
+    setRuntimeAnalyticsEnvConfig({ gtmContainerId: 'GTM-WM4RT2KF' });
+    updateConsentState('granted');
+    initializeAnalyticsTags({
+      ga4MeasurementId: 'G-TEST123456',
+      gtmContainerId: 'GTM-WM4RT2KF',
+      consentBannerEnabled: true,
+    });
+
+    // Injects GTM script once into head and noscript iframe once at top of body; does not inject GA4 gtag.js
+    assert.equal(appendedHeadNodes.length, 1);
+    assert.equal(appendedHeadNodes[0].id, 'sgs-gtm-script');
+    assert.equal(
+      appendedHeadNodes[0].src,
+      'https://www.googletagmanager.com/gtm.js?id=GTM-WM4RT2KF'
+    );
+    assert.equal(prependedBodyNodes.length, 1);
+    assert.equal(prependedBodyNodes[0].id, 'sgs-gtm-noscript');
+    assert.equal(
+      prependedBodyNodes[0].children[0]?.src,
+      'https://www.googletagmanager.com/ns.html?id=GTM-WM4RT2KF'
+    );
+    assert.equal(
+      gtagCalls.some((args) => args[0] === 'config' && args[1] === 'G-TEST123456'),
+      false
+    );
+
+    const requestedEvents: Array<[Parameters<typeof trackConversionEvent>[0], Record<string, string>]> = [
+      ['discuss_project_click', { placement: 'hero_primary_cta' }],
+      ['discover_nirae_click', { placement: 'hero_secondary_cta' }],
+      ['showreel_open', { placement: 'hero_stage' }],
+      ['showreel_video_select', { media_title: 'NIRAE AI' }],
+      ['portfolio_tab_select', { portfolio_category: 'ai-systems' }],
+      ['case_study_open', { project_slug: 'finance-portal' }],
+      ['whatsapp_click', { placement: 'contact' }],
+      ['email_click', { placement: 'contact' }],
+      ['complimentary_audit_click', { placement: 'contact_audit_panel' }],
+      ['nirae_compliance_click', { placement: 'nirae_section' }],
+      ['enquiry_form_start', { engagement_pathway: 'start_and_build' }],
+      ['enquiry_form_success', { enquiry_id: '550e8400-e29b-41d4-a716-446655440000' }],
+      ['enquiry_form_error', { error_type: 'validation' }],
+    ];
+
+    for (const [ev, params] of requestedEvents) {
+      const fired = trackConversionEvent(ev, {
+        ...params,
+        client_name: 'Redacted Client',
+        email_address: 'redacted@example.com',
+        telephone: '+60120000000',
+        mobile: '+60120000000',
+        phone_number: '+60120000000',
+        service_brief: 'Confidential brief',
+        enquiry_message: 'Confidential message',
+      });
+      assert.equal(fired, true, `Expected ${ev} to emit cleanly`);
+      const pushed = dataLayer.find(
+        (entry) =>
+          typeof entry === 'object' &&
+          entry !== null &&
+          !Array.isArray(entry) &&
+          (entry as Record<string, unknown>).event === ev
+      ) as Record<string, unknown> | undefined;
+      assert.ok(pushed, `Expected dataLayer event object for ${ev}`);
+      assert.equal(pushed.client_name, undefined);
+      assert.equal(pushed.email_address, undefined);
+      assert.equal(pushed.telephone, undefined);
+      assert.equal(pushed.mobile, undefined);
+      assert.equal(pushed.phone_number, undefined);
+      assert.equal(pushed.service_brief, undefined);
+      assert.equal(pushed.enquiry_message, undefined);
+    }
+  } finally {
+    resetAnalyticsDedupeForTests();
+    (globalThis as { window?: unknown }).window = prevWindow;
+    (globalThis as { document?: unknown }).document = prevDocument;
+    if (prevNodeEnv === undefined) {
+      delete process.env.NODE_ENV;
+    } else {
+      process.env.NODE_ENV = prevNodeEnv;
+    }
+  }
+});
+
+
 

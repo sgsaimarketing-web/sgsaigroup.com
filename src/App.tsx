@@ -220,15 +220,7 @@ function WebsiteContent() {
   }, [siteData.analytics, currentRoute, analyticsRuntimeTick]);
 
   useEffect(() => {
-    const searchParams =
-      typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
-    const isAdminQuery = Boolean(
-      searchParams &&
-        (searchParams.get('edit') === 'true' ||
-          searchParams.get('editor') === 'true' ||
-          searchParams.get('cms') === 'true')
-    );
-    const isAdminRoute = currentRoute === '/admin' || isAdminQuery;
+    const isAdminRoute = currentRoute === '/admin';
     const isPrivacyRoute = currentRoute === '/privacy';
 
     const homeTitle = siteData.seo?.title?.trim() || SEO_SETTINGS.title;
@@ -281,7 +273,15 @@ function WebsiteContent() {
       setMeta('meta[name="twitter:image"]', siteData.seo.ogImage);
     }
 
-    const verificationCode = siteData.seo?.googleSiteVerification?.trim();
+    let envVerification = '';
+    try {
+      const metaEnv = (import.meta as { env?: Record<string, string | undefined> }).env;
+      envVerification = metaEnv?.VITE_GOOGLE_SITE_VERIFICATION?.trim() || '';
+    } catch {
+      envVerification = '';
+    }
+    const verificationCode =
+      siteData.seo?.googleSiteVerification?.trim() || envVerification;
     if (verificationCode) {
       let verificationMeta = document.querySelector('meta[name="google-site-verification"]');
       if (!verificationMeta) {
@@ -370,8 +370,8 @@ function WebsiteContent() {
         </Suspense>
       )}
 
-      {/* Lazy-loaded Admin Login Dialog (mounted strictly on /admin or ?edit/?editor/?cms) */}
-      {isPasscodeModalOpen && !canUseEditor && (
+      {/* Lazy-loaded Admin Login Dialog (mounted strictly on /admin only) */}
+      {isPasscodeModalOpen && currentRoute === '/admin' && !canUseEditor && (
         <Suspense fallback={null}>
           <AdminLoginModal />
         </Suspense>
@@ -411,6 +411,7 @@ function WebsiteContent() {
               {/* 01 — Hero: Cinematic NIRAE AI Widescreen Teaser & Headlines */}
               <Hero
                 onOpenShowreel={() => {
+                  trackConversionEvent('showreel_open', { placement: 'hero_cta' });
                   trackConversionEvent('showreel_play', { placement: 'hero_cta' });
                   setShowShowreel(true);
                 }}
@@ -451,6 +452,14 @@ function WebsiteContent() {
                   ) {
                     lastWorkTriggerRef.current = document.activeElement;
                   }
+                  trackConversionEvent('case_study_open', {
+                    project_id: project.id,
+                    project_name: project.title,
+                    project_category: project.categoryLabel,
+                    project_status:
+                      project.statusLabel ||
+                      (project.projectType === 'client' ? 'CLIENT PROJECT' : 'CUSTOM SYSTEM'),
+                  });
                   trackConversionEvent('open_case_study', {
                     project_id: project.id,
                     project_name: project.title,
@@ -504,6 +513,12 @@ function WebsiteContent() {
           }
         }}
         onSelectProject={(project) => {
+          trackConversionEvent('case_study_open', {
+            project_id: project.id,
+            project_name: project.title,
+            project_category: project.categoryLabel,
+            project_status: project.statusLabel || (project.projectType === 'client' ? 'CLIENT PROJECT' : 'CUSTOM SYSTEM'),
+          });
           trackConversionEvent('open_case_study', {
             project_id: project.id,
             project_name: project.title,

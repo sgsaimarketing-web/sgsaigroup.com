@@ -53,7 +53,7 @@ create policy "Public can read published site content"
   on public.site_content
   for select
   to anon, authenticated
-  using (true);
+  using (id = 'live' or public.is_cms_admin());
 
 drop policy if exists "Only CMS admins can insert site content" on public.site_content;
 create policy "Only CMS admins can insert site content"
@@ -140,7 +140,7 @@ values (
     'image/jpeg',
     'image/png',
     'image/webp',
-    'image/gif',
+    'image/avif',
     'video/mp4',
     'video/webm',
     'video/quicktime'

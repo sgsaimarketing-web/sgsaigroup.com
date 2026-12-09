@@ -20,41 +20,195 @@ export interface MediaUploadResult {
   storagePath: string;
 }
 
-const ALLOWED_EXTENSIONS = new Set([
+export const MAX_IMAGE_UPLOAD_BYTES = 15 * 1024 * 1024; // 15 MB
+export const MAX_VIDEO_UPLOAD_BYTES = 50 * 1024 * 1024; // 50 MB
+
+export const ALLOWED_IMAGE_EXTENSIONS = new Set([
+  '.jpg',
+  '.jpeg',
+  '.png',
+  '.webp',
+  '.avif',
+]);
+
+export const ALLOWED_VIDEO_EXTENSIONS = new Set([
   '.mp4',
   '.webm',
   '.mov',
-  '.webp',
-  '.png',
-  '.jpg',
-  '.jpeg',
-  '.gif',
 ]);
 
-function sanitizeFileName(rawName: string, fallbackExt = '.webp'): string {
-  const base = rawName.split(/[\\/]/).pop() || `media-${Date.now()}${fallbackExt}`;
-  const cleaned = base.replace(/[^a-zA-Z0-9._-]/g, '_');
-  const dotIdx = cleaned.lastIndexOf('.');
-  const ext = dotIdx >= 0 ? cleaned.slice(dotIdx).toLowerCase() : '';
-  if (ALLOWED_EXTENSIONS.has(ext)) {
-    return cleaned;
-  }
-  return `${cleaned.replace(/\.+$/, '')}${fallbackExt}`;
+const ALLOWED_IMAGE_MIMES = new Set([
+  'image/jpeg',
+  'image/jpg',
+  'image/png',
+  'image/webp',
+  'image/avif',
+]);
+
+const ALLOWED_VIDEO_MIMES = new Set([
+  'video/mp4',
+  'video/webm',
+  'video/quicktime',
+]);
+
+const UNSAFE_OR_BLOCKED_EXTENSIONS = new Set([
+  '.svg',
+  '.svgz',
+  '.html',
+  '.htm',
+  '.xhtml',
+  '.js',
+  '.mjs',
+  '.cjs',
+  '.ts',
+  '.tsx',
+  '.jsx',
+  '.php',
+  '.sh',
+  '.bash',
+  '.bat',
+  '.cmd',
+  '.ps1',
+  '.exe',
+  '.dll',
+  '.bin',
+  '.msi',
+  '.dmg',
+  '.app',
+  '.apk',
+  '.jar',
+  '.zip',
+  '.tar',
+  '.gz',
+]);
+
+export interface MediaValidationResult {
+  ok: true;
+  kind: 'image' | 'video';
+  safeName: string;
+  ext: string;
+  contentType: string;
+  sizeBytes: number;
 }
 
-function guessContentType(fileName: string, explicitType?: string): string {
-  if (explicitType && explicitType !== 'application/octet-stream') {
-    return explicitType;
+export function validateMediaUploadFile(
+  file: Pick<Blob, 'size' | 'type'>,
+  options: {
+    fileName: string;
+    folder?: 'images' | 'videos' | 'posters';
+    contentType?: string;
   }
-  const lower = fileName.toLowerCase();
-  if (lower.endsWith('.mp4')) return 'video/mp4';
-  if (lower.endsWith('.webm')) return 'video/webm';
-  if (lower.endsWith('.mov')) return 'video/quicktime';
-  if (lower.endsWith('.webp')) return 'image/webp';
-  if (lower.endsWith('.png')) return 'image/png';
-  if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image/jpeg';
-  if (lower.endsWith('.gif')) return 'image/gif';
-  return 'application/octet-stream';
+): MediaValidationResult {
+  const folder = options.folder || 'images';
+  const rawBase = (options.fileName || '').split(/[\\/]/).pop() || '';
+  const cleaned = rawBase.replace(/[^a-zA-Z0-9._-]/g, '_');
+  const dotIdx = cleaned.lastIndexOf('.');
+  const ext = dotIdx >= 0 ? cleaned.slice(dotIdx).toLowerCase() : '';
+
+  if (!cleaned || !ext) {
+    throw new Error(
+      'File must include a supported extension (.jpg, .png, .webp, .avif for images; .mp4, .webm, .mov for videos).'
+    );
+  }
+
+  if (UNSAFE_OR_BLOCKED_EXTENSIONS.has(ext)) {
+    throw new Error(
+      `Unsupported or unsafe file type "${ext}". Upload raster images (JPG, PNG, WebP, AVIF) or videos (MP4, WebM, MOV) only.`
+    );
+  }
+
+  const explicitMime = (options.contentType || file.type || '').trim().toLowerCase();
+  if (
+    explicitMime.includes('svg') ||
+    explicitMime.includes('html') ||
+    explicitMime.includes('javascript') ||
+    explicitMime.includes('executable') ||
+    explicitMime.includes('x-msdownload')
+  ) {
+    throw new Error(
+      `Blocked MIME type "${explicitMime}". Only approved image and video assets are allowed.`
+    );
+  }
+
+  const isImageExt = ALLOWED_IMAGE_EXTENSIONS.has(ext);
+  const isVideoExt = ALLOWED_VIDEO_EXTENSIONS.has(ext);
+
+  if (!isImageExt && !isVideoExt) {
+    throw new Error(
+      `Unsupported file extension "${ext}". Allowed images: JPG, PNG, WebP, AVIF. Allowed videos: MP4, WebM, MOV.`
+    );
+  }
+
+  if (folder === 'videos' && !isVideoExt) {
+    throw new Error('Video uploads only accept .mp4, .webm, or .mov files.');
+  }
+  if ((folder === 'images' || folder === 'posters') && !isImageExt) {
+    throw new Error('Image uploads only accept .jpg, .jpeg, .png, .webp, or .avif files.');
+  }
+
+  const kind: 'image' | 'video' = isVideoExt ? 'video' : 'image';
+
+  if (explicitMime && explicitMime !== 'application/octet-stream') {
+    const validMimeSet = kind === 'video' ? ALLOWED_VIDEO_MIMES : ALLOWED_IMAGE_MIMES;
+    if (!validMimeSet.has(explicitMime)) {
+      throw new Error(
+        `File MIME type "${explicitMime}" does not match allowed ${kind} formats.`
+      );
+    }
+  }
+
+  if (!Number.isFinite(file.size) || file.size <= 0) {
+    throw new Error('Selected file is empty (0 bytes).');
+  }
+
+  const maxBytes = kind === 'video' ? MAX_VIDEO_UPLOAD_BYTES : MAX_IMAGE_UPLOAD_BYTES;
+  if (file.size > maxBytes) {
+    const maxMb = Math.round(maxBytes / (1024 * 1024));
+    const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
+    throw new Error(
+      `${kind === 'video' ? 'Video' : 'Image'} (${sizeMb} MB) exceeds the ${maxMb} MB maximum upload limit.`
+    );
+  }
+
+  const contentType = guessContentType(ext, explicitMime);
+  return {
+    ok: true,
+    kind,
+    safeName: cleaned,
+    ext,
+    contentType,
+    sizeBytes: file.size,
+  };
+}
+
+function guessContentType(ext: string, explicitType?: string): string {
+  const lowerMime = (explicitType || '').trim().toLowerCase();
+  if (
+    lowerMime &&
+    lowerMime !== 'application/octet-stream' &&
+    (ALLOWED_IMAGE_MIMES.has(lowerMime) || ALLOWED_VIDEO_MIMES.has(lowerMime))
+  ) {
+    return lowerMime === 'image/jpg' ? 'image/jpeg' : lowerMime;
+  }
+  switch (ext.toLowerCase()) {
+    case '.mp4':
+      return 'video/mp4';
+    case '.webm':
+      return 'video/webm';
+    case '.mov':
+      return 'video/quicktime';
+    case '.webp':
+      return 'image/webp';
+    case '.avif':
+      return 'image/avif';
+    case '.png':
+      return 'image/png';
+    case '.jpg':
+    case '.jpeg':
+      return 'image/jpeg';
+    default:
+      return 'application/octet-stream';
+  }
 }
 
 export function dataUrlToBlob(dataUrl: string): Blob {
@@ -74,7 +228,7 @@ export function dataUrlToBlob(dataUrl: string): Blob {
 }
 
 /**
- * Uploads a binary File or Blob permanently to Supabase Storage (or local Express fallback).
+ * Uploads a validated binary File or Blob permanently to Supabase Storage (or local Express fallback).
  */
 export async function uploadCmsMediaFile(
   file: Blob,
@@ -83,13 +237,19 @@ export async function uploadCmsMediaFile(
     folder?: 'images' | 'videos' | 'posters';
     contentType?: string;
     authHeaders?: Record<string, string>;
+    onProgress?: (percent: number, stage: string) => void;
   }
 ): Promise<MediaUploadResult> {
   const folder = options.folder || 'images';
-  const defaultExt = folder === 'videos' ? '.mp4' : '.webp';
-  const safeName = sanitizeFileName(options.fileName, defaultExt);
-  const uniqueName = `${Date.now()}-${safeName}`;
-  const contentType = guessContentType(safeName, options.contentType || file.type);
+  const validated = validateMediaUploadFile(file, {
+    fileName: options.fileName,
+    folder,
+    contentType: options.contentType || file.type,
+  });
+
+  const uniqueName = `${Date.now()}-${validated.safeName}`;
+  const contentType = validated.contentType;
+  options.onProgress?.(10, 'Validating file');
 
   // 1. Primary Cloud Path: Supabase Storage CDN
   if (isSupabaseConfigured()) {
@@ -100,9 +260,19 @@ export async function uploadCmsMediaFile(
 
     const { data: sessionData } = await supabase.auth.getSession();
     if (!sessionData.session) {
-      throw new Error('Please sign in to the CMS with your Supabase Admin account before uploading media.');
+      throw new Error(
+        'Please sign in to the CMS with your verified administrator account before uploading media.'
+      );
     }
 
+    const { data: isAdmin, error: adminCheckError } = await supabase.rpc('is_cms_admin');
+    if (adminCheckError || isAdmin !== true) {
+      throw new Error(
+        'Administrator privileges required: this account is not authorized to upload CMS media.'
+      );
+    }
+
+    options.onProgress?.(35, 'Uploading to Supabase Storage');
     const storagePath = `${folder}/${uniqueName}`;
     const { error: uploadError } = await supabase.storage
       .from(SUPABASE_MEDIA_BUCKET)
@@ -116,6 +286,7 @@ export async function uploadCmsMediaFile(
       throw new Error(`Supabase upload failed: ${uploadError.message}`);
     }
 
+    options.onProgress?.(85, 'Resolving public CDN URL');
     const { data: publicData } = supabase.storage
       .from(SUPABASE_MEDIA_BUCKET)
       .getPublicUrl(storagePath);
@@ -124,6 +295,7 @@ export async function uploadCmsMediaFile(
       throw new Error('Supabase upload succeeded, but failed to resolve public CDN URL.');
     }
 
+    options.onProgress?.(100, 'Upload complete');
     return {
       url: publicData.publicUrl,
       provider: 'supabase',
@@ -138,6 +310,7 @@ export async function uploadCmsMediaFile(
   const abortTimer = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
+    options.onProgress?.(35, 'Uploading to media server');
     const res = await fetch('/api/upload-media', {
       method: 'POST',
       headers: {
@@ -154,8 +327,10 @@ export async function uploadCmsMediaFile(
       const errJson = await res.json().catch(() => null);
       throw new Error(
         errJson?.error ||
-          (res.status === 404
-            ? 'Static hosting detected. Connect Supabase in Settings to persist uploaded media.'
+          (res.status === 401
+            ? 'Unauthorized: CMS administrator sign-in required.'
+            : res.status === 404
+            ? 'Static host detected. Connect Supabase in Settings to persist uploaded media.'
             : `Upload failed (HTTP ${res.status}).`)
       );
     }
@@ -165,6 +340,7 @@ export async function uploadCmsMediaFile(
       throw new Error('Server upload returned no asset URL.');
     }
 
+    options.onProgress?.(100, 'Upload complete');
     return {
       url: json.url,
       provider: 'server',
@@ -174,7 +350,9 @@ export async function uploadCmsMediaFile(
   } catch (err: any) {
     clearTimeout(abortTimer);
     if (err?.name === 'AbortError') {
-      throw new Error('Upload timed out. Please try a smaller compressed file or verify network connection.');
+      throw new Error(
+        'Upload timed out. Please try a smaller compressed file or verify network connection.'
+      );
     }
     throw err;
   }
@@ -189,6 +367,7 @@ export async function uploadDataUrlAsset(
     fileName: string;
     folder?: 'images' | 'posters';
     authHeaders?: Record<string, string>;
+    onProgress?: (percent: number, stage: string) => void;
   }
 ): Promise<MediaUploadResult> {
   const blob = dataUrlToBlob(dataUrl);
@@ -197,5 +376,6 @@ export async function uploadDataUrlAsset(
     folder: options.folder || 'images',
     contentType: blob.type || 'image/webp',
     authHeaders: options.authHeaders,
+    onProgress: options.onProgress,
   });
 }

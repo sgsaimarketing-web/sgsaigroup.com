@@ -192,6 +192,10 @@ export const NiraeAi: React.FC<NiraeAiProps> = ({
               href="#contact"
               onClick={(e) => {
                 e.preventDefault();
+                trackConversionEvent('nirae_compliance_click', {
+                  cta_name: 'request_compliance_early_access',
+                  placement: 'nirae_section',
+                });
                 trackConversionEvent('nirae_cta_click', {
                   cta_name: 'request_compliance_early_access',
                   placement: 'nirae_section',

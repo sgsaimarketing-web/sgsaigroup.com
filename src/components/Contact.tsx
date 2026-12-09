@@ -158,6 +158,7 @@ export const Contact: React.FC<ContactProps> = ({
   const messageInputRef = useRef<HTMLTextAreaElement | null>(null);
   const isSubmittingRef = useRef<boolean>(false);
   const auditStartedTrackedRef = useRef<boolean>(false);
+  const enquiryFormStartedRef = useRef<boolean>(false);
 
   const isAuditSelected = formData.service === COMPLIMENTARY_AUDIT_SERVICE_LABEL;
 
@@ -352,6 +353,15 @@ export const Contact: React.FC<ContactProps> = ({
   const WHATSAPP_DISPLAY = siteData.config.phoneTK || '+60 11-3944 0907';
   const WHATSAPP_NUMBER = WHATSAPP_DISPLAY.replace(/\D/g, '') || '601139440907';
   const PUBLIC_CONTACT_EMAIL = siteData.config.email || 'marketing@sgsaigroup.com';
+
+  const trackEnquiryFormStartedOnce = () => {
+    if (enquiryFormStartedRef.current) return;
+    enquiryFormStartedRef.current = true;
+    trackConversionEvent('enquiry_form_start', {
+      service_category: isAuditSelected ? 'complimentary_brand_audit' : formData.service,
+      placement: 'contact_form',
+    });
+  };
 
   const trackAuditFormStartedOnce = () => {
     if (auditStartedTrackedRef.current) return;
@@ -564,6 +574,10 @@ export const Contact: React.FC<ContactProps> = ({
 
     const validation = validateEnquiryPayload(payload);
     if (!validation.ok) {
+      trackConversionEvent('enquiry_form_error', {
+        error_type: 'validation',
+        service_category: isAuditSelected ? 'complimentary_brand_audit' : formData.service,
+      });
       trackConversionEvent('contact_form_submit_error', {
         error_type: 'validation',
         service_category: isAuditSelected ? 'complimentary_brand_audit' : formData.service,
@@ -573,6 +587,10 @@ export const Contact: React.FC<ContactProps> = ({
     }
 
     if (turnstileSiteKey && !turnstileToken) {
+      trackConversionEvent('enquiry_form_error', {
+        error_type: 'challenge_missing',
+        service_category: isAuditSelected ? 'complimentary_brand_audit' : formData.service,
+      });
       trackConversionEvent('contact_form_submit_error', {
         error_type: 'challenge_missing',
         service_category: isAuditSelected ? 'complimentary_brand_audit' : formData.service,
@@ -616,6 +634,11 @@ export const Contact: React.FC<ContactProps> = ({
           isAudit: isAuditSelected,
         });
         setTurnstileToken('');
+        trackConversionEvent('enquiry_form_success', {
+          service_category: isAuditSelected ? 'complimentary_brand_audit' : formData.service,
+          engagement_pathway: formData.engagementPathway || 'unspecified',
+          placement: 'contact_form_persisted',
+        });
         trackConversionEvent('contact_form_submit_success', {
           service_category: isAuditSelected ? 'complimentary_brand_audit' : formData.service,
           engagement_pathway: formData.engagementPathway || 'unspecified',
@@ -645,6 +668,10 @@ export const Contact: React.FC<ContactProps> = ({
 
       if (response.status === 400) {
         if (data.fieldErrors) {
+          trackConversionEvent('enquiry_form_error', {
+            error_type: 'validation_server',
+            service_category: isAuditSelected ? 'complimentary_brand_audit' : formData.service,
+          });
           trackConversionEvent('contact_form_submit_error', {
             error_type: 'validation_server',
             service_category: isAuditSelected ? 'complimentary_brand_audit' : formData.service,
@@ -653,6 +680,10 @@ export const Contact: React.FC<ContactProps> = ({
           return;
         }
         if (data.code && data.code.startsWith('CHALLENGE_')) {
+          trackConversionEvent('enquiry_form_error', {
+            error_type: 'challenge_failed',
+            service_category: isAuditSelected ? 'complimentary_brand_audit' : formData.service,
+          });
           trackConversionEvent('contact_form_submit_error', {
             error_type: 'challenge_failed',
             service_category: isAuditSelected ? 'complimentary_brand_audit' : formData.service,
@@ -664,6 +695,10 @@ export const Contact: React.FC<ContactProps> = ({
           });
           return;
         }
+        trackConversionEvent('enquiry_form_error', {
+          error_type: 'bad_request',
+          service_category: isAuditSelected ? 'complimentary_brand_audit' : formData.service,
+        });
         trackConversionEvent('contact_form_submit_error', {
           error_type: 'bad_request',
           service_category: isAuditSelected ? 'complimentary_brand_audit' : formData.service,
@@ -674,6 +709,10 @@ export const Contact: React.FC<ContactProps> = ({
         return;
       }
 
+      trackConversionEvent('enquiry_form_error', {
+        error_type: 'server_unavailable',
+        service_category: isAuditSelected ? 'complimentary_brand_audit' : formData.service,
+      });
       trackConversionEvent('contact_form_submit_error', {
         error_type: 'server_unavailable',
         service_category: isAuditSelected ? 'complimentary_brand_audit' : formData.service,
@@ -691,6 +730,10 @@ export const Contact: React.FC<ContactProps> = ({
       });
     } catch {
       resetTurnstileWidget();
+      trackConversionEvent('enquiry_form_error', {
+        error_type: 'network_error',
+        service_category: isAuditSelected ? 'complimentary_brand_audit' : formData.service,
+      });
       trackConversionEvent('contact_form_submit_error', {
         error_type: 'network_error',
         service_category: isAuditSelected ? 'complimentary_brand_audit' : formData.service,
@@ -1106,7 +1149,17 @@ export const Contact: React.FC<ContactProps> = ({
                     )}
                   </div>
                 ) : (
-                  <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4 w-full min-w-0">
+                  <form
+                    onSubmit={handleSubmit}
+                    onFocusCapture={(e) => {
+                      const target = e.target as HTMLElement | null;
+                      if (target && target.id !== 'companyWebsite') {
+                        trackEnquiryFormStartedOnce();
+                      }
+                    }}
+                    noValidate
+                    className="mt-6 space-y-4 w-full min-w-0"
+                  >
                     {/* Honeypot field hidden from human users */}
                     <div className="sr-only" aria-hidden="true">
                       <label htmlFor="companyWebsite">Company Website</label>

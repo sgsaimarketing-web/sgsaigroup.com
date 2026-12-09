@@ -1,0 +1,377 @@
+import React, { useState } from 'react';
+import {
+  X,
+  Plus,
+  Upload,
+  Trash2,
+  ArrowUp,
+  ArrowDown,
+  RefreshCw,
+  AlertCircle,
+} from 'lucide-react';
+import { useSiteContent } from '../../context/ContentContext.tsx';
+import { uploadCmsMediaFile, validateMediaUploadFile } from '../../lib/mediaUpload.ts';
+import { isImageAssetUrl, isVideoAssetUrl } from '../../utils/responsiveMedia.ts';
+import type { ShowreelVideoItem } from '../../data/siteContent.ts';
+
+interface ShowreelAdminManagerProps {
+  existingTrackSrcs: string[];
+  manualVideos: ShowreelVideoItem[];
+  onSwitchTrack: (trackIndex: number) => void;
+  onCloseManager: () => void;
+}
+
+export const ShowreelAdminManager: React.FC<ShowreelAdminManagerProps> = ({
+  existingTrackSrcs,
+  manualVideos,
+  onSwitchTrack,
+  onCloseManager,
+}) => {
+  const { canUseEditor, isEditorOpen, updateHero, getCmsAuthHeaders } = useSiteContent();
+
+  const [draftLabel, setDraftLabel] = useState('');
+  const [draftTitle, setDraftTitle] = useState('');
+  const [draftSubtitle, setDraftSubtitle] = useState('');
+  const [draftVideoUrl, setDraftVideoUrl] = useState('');
+  const [draftPosterUrl, setDraftPosterUrl] = useState('');
+  const [isUploadingVideo, setIsUploadingVideo] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<number>(0);
+  const [uploadStage, setUploadStage] = useState<string>('');
+  const [managerError, setManagerError] = useState<string | null>(null);
+  const [managerNotice, setManagerNotice] = useState<string | null>(null);
+
+  // Strict fail-closed gate: never mount/execute if session expired or not active CMS admin
+  if (!canUseEditor || !isEditorOpen) return null;
+
+  const handleUploadVideoFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setManagerError(null);
+    setManagerNotice(null);
+    setUploadProgress(0);
+    setUploadStage('');
+
+    try {
+      validateMediaUploadFile(file, {
+        fileName: file.name,
+        folder: 'videos',
+        contentType: file.type,
+      });
+    } catch (err: unknown) {
+      setManagerError(err instanceof Error ? err.message : 'Invalid video file.');
+      e.target.value = '';
+      return;
+    }
+
+    setIsUploadingVideo(true);
+    try {
+      const result = await uploadCmsMediaFile(file, {
+        fileName: file.name,
+        folder: 'videos',
+        contentType: file.type,
+        authHeaders: getCmsAuthHeaders(),
+        onProgress: (percent, stage) => {
+          setUploadProgress(percent);
+          setUploadStage(stage);
+        },
+      });
+      setDraftVideoUrl(result.url);
+      if (!draftTitle.trim()) {
+        const cleanName = file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim();
+        if (cleanName) {
+          setDraftTitle(cleanName);
+        }
+      }
+      setManagerNotice(
+        result.provider === 'supabase'
+          ? 'Video uploaded to Supabase CDN. Enter a label and click Add to Showreel.'
+          : 'Video uploaded to server. Enter a label and click Add to Showreel.'
+      );
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Unable to upload video file.';
+      setManagerError(msg);
+    } finally {
+      setIsUploadingVideo(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleAddManualVideo = (e: React.FormEvent) => {
+    e.preventDefault();
+    setManagerError(null);
+    setManagerNotice(null);
+
+    const videoUrl = draftVideoUrl.trim();
+    if (!videoUrl) {
+      setManagerError('Please enter a video URL/path or upload an MP4/WebM/MOV file.');
+      return;
+    }
+    if (!isVideoAssetUrl(videoUrl)) {
+      setManagerError('Please use a valid video asset URL ending in .mp4, .webm, or .mov.');
+      return;
+    }
+    if (existingTrackSrcs.includes(videoUrl)) {
+      setManagerError('This video is already included in the showreel playlist.');
+      return;
+    }
+
+    const posterUrl = draftPosterUrl.trim();
+    if (posterUrl && !isImageAssetUrl(posterUrl)) {
+      setManagerError('Optional poster cover must be a valid image (.webp, .avif, .jpg, .png).');
+      return;
+    }
+
+    const nextIndex = manualVideos.length + 1;
+    const title = draftTitle.trim() || `Showreel Feature ${nextIndex}`;
+    const label = draftLabel.trim() || title.split(' ').slice(0, 2).join(' ') || `Reel ${nextIndex}`;
+    const subtitle = draftSubtitle.trim();
+
+    const newItem: ShowreelVideoItem = {
+      id: `showreel-${Date.now()}`,
+      label,
+      title,
+      ...(subtitle ? { subtitle } : {}),
+      videoUrl,
+      ...(posterUrl ? { posterUrl } : {}),
+      published: true,
+    };
+
+    const nextList = [...manualVideos, newItem];
+    updateHero({ showreelVideos: nextList });
+
+    setDraftLabel('');
+    setDraftTitle('');
+    setDraftSubtitle('');
+    setDraftVideoUrl('');
+    setDraftPosterUrl('');
+    setUploadProgress(0);
+    setUploadStage('');
+    setManagerNotice(`Added "${title}" to your showreel draft.`);
+    onSwitchTrack(1 + manualVideos.length);
+  };
+
+  const handleMoveManualVideo = (idx: number, direction: 'up' | 'down') => {
+    const targetIdx = direction === 'up' ? idx - 1 : idx + 1;
+    if (targetIdx < 0 || targetIdx >= manualVideos.length) return;
+    const nextList = [...manualVideos];
+    const [moved] = nextList.splice(idx, 1);
+    nextList.splice(targetIdx, 0, moved);
+    updateHero({ showreelVideos: nextList });
+  };
+
+  const handleRemoveManualVideo = (id: string) => {
+    const nextList = manualVideos.filter((item) => item.id !== id);
+    updateHero({ showreelVideos: nextList });
+    onSwitchTrack(0);
+  };
+
+  return (
+    <div className="border-t border-white/10 bg-[#0D1016] p-4 sm:p-6 space-y-5">
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <h3 className="type-card-title text-white">Add Videos to Showreel</h3>
+          <p className="mt-0.5 type-meta text-[#94A3B8]">
+            Manually add video URLs or upload MP4/WebM/MOV files (max 50MB) into your Showreel playlist. Publish via the CMS bar when ready.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={onCloseManager}
+          aria-label="Close video manager"
+          className="inline-flex items-center justify-center min-h-[40px] min-w-[40px] rounded-md border border-white/10 text-[#94A3B8] hover:text-white hover:border-white/30 cursor-pointer"
+        >
+          <X className="size-4" />
+        </button>
+      </div>
+
+      {managerError && (
+        <div
+          role="alert"
+          className="flex items-start gap-2 rounded-md border border-red-500/30 bg-red-500/10 p-3 type-meta text-red-300"
+        >
+          <AlertCircle className="size-4 shrink-0 mt-0.5 text-red-400" />
+          <span>{managerError}</span>
+        </div>
+      )}
+
+      {managerNotice && (
+        <div
+          role="status"
+          className="rounded-md border border-emerald-500/30 bg-emerald-500/10 p-3 type-meta text-emerald-300"
+        >
+          {managerNotice}
+        </div>
+      )}
+
+      <form onSubmit={handleAddManualVideo} className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+        <div className="md:col-span-2">
+          <label htmlFor="showreel-add-video-url" className="block type-label text-white mb-1.5">
+            Video URL or Upload File *
+          </label>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <input
+              id="showreel-add-video-url"
+              type="text"
+              value={draftVideoUrl}
+              onChange={(e) => {
+                setDraftVideoUrl(e.target.value);
+                if (managerError) setManagerError(null);
+              }}
+              placeholder="/assets/work/my-video.mp4 or https://..."
+              className="flex-1 min-w-0 rounded-md border border-white/15 bg-black/60 px-3.5 py-2.5 min-h-[44px] type-control text-white placeholder-[#64748B] focus:border-[#2563EB] focus:outline-none"
+            />
+            <label
+              className={`inline-flex items-center justify-center gap-2 rounded-md px-4 py-2.5 min-h-[44px] type-btn text-white shrink-0 transition ${
+                isUploadingVideo
+                  ? 'bg-[#1D4ED8] opacity-80 cursor-wait'
+                  : 'bg-[#2563EB] hover:bg-[#1D4ED8] cursor-pointer'
+              }`}
+            >
+              {isUploadingVideo ? (
+                <RefreshCw className="size-4 animate-spin" />
+              ) : (
+                <Upload className="size-4" />
+              )}
+              <span>
+                {isUploadingVideo
+                  ? `Uploading${uploadProgress ? ` ${uploadProgress}%` : '...'}`
+                  : 'Upload Video'}
+              </span>
+              <input
+                type="file"
+                disabled={isUploadingVideo}
+                accept=".mp4,.webm,.mov,video/mp4,video/webm,video/quicktime"
+                onChange={handleUploadVideoFile}
+                className="sr-only"
+              />
+            </label>
+          </div>
+          {isUploadingVideo && uploadStage && (
+            <p className="mt-1.5 type-meta text-[#38BDF8]">
+              {uploadStage} ({uploadProgress}%)
+            </p>
+          )}
+        </div>
+
+        <div>
+          <label htmlFor="showreel-add-label" className="block type-label text-white mb-1.5">
+            Button Label
+          </label>
+          <input
+            id="showreel-add-label"
+            type="text"
+            value={draftLabel}
+            onChange={(e) => setDraftLabel(e.target.value)}
+            placeholder="e.g. Brand Reel"
+            className="w-full min-w-0 rounded-md border border-white/15 bg-black/60 px-3.5 py-2.5 min-h-[44px] type-control text-white placeholder-[#64748B] focus:border-[#2563EB] focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label htmlFor="showreel-add-title" className="block type-label text-white mb-1.5">
+            Video Title
+          </label>
+          <input
+            id="showreel-add-title"
+            type="text"
+            value={draftTitle}
+            onChange={(e) => setDraftTitle(e.target.value)}
+            placeholder="e.g. SGS AI Group · Brand Film"
+            className="w-full min-w-0 rounded-md border border-white/15 bg-black/60 px-3.5 py-2.5 min-h-[44px] type-control text-white placeholder-[#64748B] focus:border-[#2563EB] focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label htmlFor="showreel-add-subtitle" className="block type-label text-white mb-1.5">
+            Subtitle (Optional)
+          </label>
+          <input
+            id="showreel-add-subtitle"
+            type="text"
+            value={draftSubtitle}
+            onChange={(e) => setDraftSubtitle(e.target.value)}
+            placeholder="Short project or campaign context"
+            className="w-full min-w-0 rounded-md border border-white/15 bg-black/60 px-3.5 py-2.5 min-h-[44px] type-control text-white placeholder-[#64748B] focus:border-[#2563EB] focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label htmlFor="showreel-add-poster" className="block type-label text-white mb-1.5">
+            Poster Cover URL (Optional)
+          </label>
+          <input
+            id="showreel-add-poster"
+            type="text"
+            value={draftPosterUrl}
+            onChange={(e) => setDraftPosterUrl(e.target.value)}
+            placeholder="/assets/nira-official.webp"
+            className="w-full min-w-0 rounded-md border border-white/15 bg-black/60 px-3.5 py-2.5 min-h-[44px] type-control text-white placeholder-[#64748B] focus:border-[#2563EB] focus:outline-none"
+          />
+        </div>
+
+        <div className="md:col-span-2 flex justify-end pt-1">
+          <button
+            type="submit"
+            disabled={isUploadingVideo}
+            className="inline-flex items-center justify-center gap-2 rounded-md bg-[#2563EB] hover:bg-[#1D4ED8] px-5 py-2.5 min-h-[44px] type-btn text-white transition-colors cursor-pointer disabled:opacity-60"
+          >
+            <Plus className="size-4" />
+            <span>Add to Showreel</span>
+          </button>
+        </div>
+      </form>
+
+      {manualVideos.length > 0 && (
+        <div className="pt-4 border-t border-white/10 space-y-2.5">
+          <p className="type-eyebrow text-[#94A3B8]">
+            Manually Added Showreel Videos ({manualVideos.length})
+          </p>
+          <div className="space-y-2">
+            {manualVideos.map((item, idx) => (
+              <div
+                key={item.id}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-white/10 bg-white/[0.03] px-3.5 py-2.5"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="type-label text-white truncate">
+                    {item.label} · {item.title}
+                  </p>
+                  <p className="type-meta text-[#94A3B8] truncate">{item.videoUrl}</p>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => handleMoveManualVideo(idx, 'up')}
+                    disabled={idx === 0}
+                    aria-label={`Move ${item.title} up`}
+                    className="inline-flex items-center justify-center min-h-[40px] min-w-[40px] rounded border border-white/10 text-[#CBD5E1] hover:text-white disabled:opacity-30 cursor-pointer"
+                  >
+                    <ArrowUp className="size-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleMoveManualVideo(idx, 'down')}
+                    disabled={idx === manualVideos.length - 1}
+                    aria-label={`Move ${item.title} down`}
+                    className="inline-flex items-center justify-center min-h-[40px] min-w-[40px] rounded border border-white/10 text-[#CBD5E1] hover:text-white disabled:opacity-30 cursor-pointer"
+                  >
+                    <ArrowDown className="size-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveManualVideo(item.id)}
+                    aria-label={`Remove ${item.title}`}
+                    className="inline-flex items-center justify-center min-h-[40px] min-w-[40px] rounded border border-red-500/30 text-red-400 hover:bg-red-500/15 cursor-pointer"
+                  >
+                    <Trash2 className="size-4" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

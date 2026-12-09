@@ -424,7 +424,7 @@ test('renderSitemapXml formats valid ISO timestamps, auto-defaults to current UT
   assert.ok(xmlAuto.includes(`<lastmod>${todayIso}</lastmod>`));
 
   const xmlInvalid = renderSitemapXml('not-a-valid-date');
-  assert.ok(xmlInvalid.includes('<lastmod>2026-12-08</lastmod>'));
+  assert.ok(xmlInvalid.includes('<lastmod>2026-12-09</lastmod>'));
 
   const publishedEntries = getPublishedSitemapEntries();
   assert.deepEqual(

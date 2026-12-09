@@ -18,7 +18,11 @@ import {
   isVideoAssetUrl,
   mapPreviewDeviceToBreakpoint,
 } from '../../utils/responsiveMedia.ts';
-import { uploadCmsMediaFile, uploadDataUrlAsset } from '../../lib/mediaUpload.ts';
+import {
+  uploadCmsMediaFile,
+  uploadDataUrlAsset,
+  validateMediaUploadFile,
+} from '../../lib/mediaUpload.ts';
 
 interface MediaControlProps {
   label: string;
@@ -188,17 +192,15 @@ export const MediaControl: React.FC<MediaControlProps> = ({
     setCompressionBadge(null);
 
     try {
-      const isVideo =
-        file.type.startsWith('video/') ||
-        /\.(mp4|webm|mov|m4v|mkv|avi)$/i.test(file.name);
+      const preflight = validateMediaUploadFile(file, {
+        fileName: file.name,
+        contentType: file.type,
+      });
 
-      if (isVideo) {
-        if (file.size > 50 * 1024 * 1024) {
-          throw new Error(
-            `Video (${(file.size / (1024 * 1024)).toFixed(1)}MB) exceeds 50MB bucket limit. Please compress below 50MB before uploading.`
-          );
+      if (preflight.kind === 'video') {
+        if (!allowVideo) {
+          throw new Error('This media slot only accepts image files (JPG, PNG, WebP, AVIF).');
         }
-
         const sizeKb = Math.round(file.size / 1024);
         setCompressingLabel('Uploading Video...');
         setCompressionBadge(`Uploading (${sizeKb}KB)...`);
@@ -210,8 +212,11 @@ export const MediaControl: React.FC<MediaControlProps> = ({
         const result = await uploadCmsMediaFile(file, {
           fileName: file.name,
           folder: 'videos',
-          contentType: file.type || 'video/mp4',
+          contentType: file.type || preflight.contentType,
           authHeaders: getCmsAuthHeaders(),
+          onProgress: (percent) => {
+            setCompressingLabel(`Uploading ${percent}%`);
+          },
         });
 
         if (localBlobUrlRef.current) {
@@ -234,15 +239,30 @@ export const MediaControl: React.FC<MediaControlProps> = ({
             : `✓ Saved to Server (${sizeKb}KB)`
         );
       } else {
-        setCompressingLabel('Optimizing WebP...');
-        const result: CompressionResult = await processMediaUpload(file, 1600, 1600, 0.82);
-
-        setCompressingLabel('Uploading Image...');
-        const uploaded = await uploadDataUrlAsset(result.dataUrl, {
-          fileName: `img-${file.name.replace(/\.[^.]+$/, '')}.webp`,
-          folder: 'images',
-          authHeaders: getCmsAuthHeaders(),
-        });
+        setCompressingLabel('Optimizing Image...');
+        let uploaded;
+        let finalSizeKb = Math.round(file.size / 1024);
+        try {
+          const result: CompressionResult = await processMediaUpload(file, 1600, 1600, 0.82);
+          finalSizeKb = result.compressedSizeKb;
+          setCompressingLabel('Uploading Image...');
+          uploaded = await uploadDataUrlAsset(result.dataUrl, {
+            fileName: `img-${file.name.replace(/\.[^.]+$/, '')}.webp`,
+            folder: 'images',
+            authHeaders: getCmsAuthHeaders(),
+            onProgress: (percent) => setCompressingLabel(`Uploading ${percent}%`),
+          });
+        } catch {
+          // Direct validated binary upload fallback (e.g. for AVIF if browser canvas decode fails)
+          setCompressingLabel('Uploading Image...');
+          uploaded = await uploadCmsMediaFile(file, {
+            fileName: file.name,
+            folder: 'images',
+            contentType: file.type || preflight.contentType,
+            authHeaders: getCmsAuthHeaders(),
+            onProgress: (percent) => setCompressingLabel(`Uploading ${percent}%`),
+          });
+        }
 
         onChange({
           url: uploaded.url,
@@ -251,8 +271,8 @@ export const MediaControl: React.FC<MediaControlProps> = ({
 
         setCompressionBadge(
           uploaded.provider === 'supabase'
-            ? `✓ Saved to Supabase CDN (${result.compressedSizeKb}KB WebP)`
-            : `✓ Saved to Server (${result.compressedSizeKb}KB WebP)`
+            ? `✓ Saved to Supabase CDN (${finalSizeKb}KB)`
+            : `✓ Saved to Server (${finalSizeKb}KB)`
         );
       }
     } catch (err: any) {
@@ -272,6 +292,11 @@ export const MediaControl: React.FC<MediaControlProps> = ({
     setUploadError(null);
 
     try {
+      validateMediaUploadFile(file, {
+        fileName: file.name,
+        folder: 'posters',
+        contentType: file.type,
+      });
       const result: CompressionResult = await processMediaUpload(file, 1080, 1920, 0.82);
       const uploaded = await uploadDataUrlAsset(result.dataUrl, {
         fileName: `poster-${file.name.replace(/\.[^.]+$/, '')}.webp`,
@@ -438,7 +463,11 @@ export const MediaControl: React.FC<MediaControlProps> = ({
               <input
                 type="file"
                 disabled={isCompressing}
-                accept={allowVideo ? 'image/*,video/*,.mp4,.webm,.mov,.m4v,.png,.jpg,.jpeg,.webp' : 'image/*,.png,.jpg,.jpeg,.webp'}
+                accept={
+                  allowVideo
+                    ? '.jpg,.jpeg,.png,.webp,.avif,.mp4,.webm,.mov,image/jpeg,image/png,image/webp,image/avif,video/mp4,video/webm,video/quicktime'
+                    : '.jpg,.jpeg,.png,.webp,.avif,image/jpeg,image/png,image/webp,image/avif'
+                }
                 onChange={handleFileUpload}
                 className="sr-only"
               />
@@ -481,7 +510,7 @@ export const MediaControl: React.FC<MediaControlProps> = ({
                   <input
                     type="file"
                     disabled={isPosterCompressing}
-                    accept="image/*,.png,.jpg,.jpeg,.webp"
+                    accept=".jpg,.jpeg,.png,.webp,.avif,image/jpeg,image/png,image/webp,image/avif"
                     onChange={handlePosterUpload}
                     className="sr-only"
                   />

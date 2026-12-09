@@ -43,7 +43,7 @@ export const SEO_META_DESCRIPTION =
 export const DEFAULT_OG_IMAGE = 'https://sgsaigroup.com/assets/og-share.jpg';
 export const DEFAULT_OG_IMAGE_ALT =
   'SGS AI Marketing — Brand Strategy, Creative Production and Practical Business Systems';
-const DEFAULT_SITEMAP_LASTMOD = '2026-12-08';
+const DEFAULT_SITEMAP_LASTMOD = '2026-12-09';
 const SSM_REGISTRATION_NUMBER = 'SA0658351-U';
 
 function readEnvVar(key: string): string {

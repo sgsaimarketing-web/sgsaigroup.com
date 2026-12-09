@@ -181,6 +181,7 @@ export interface ShowreelVideoItem {
   subtitle?: string;
   videoUrl: string;
   posterUrl?: string;
+  published?: boolean;
 }
 
 export interface HeroContent {
