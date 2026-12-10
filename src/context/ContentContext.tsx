@@ -42,6 +42,7 @@ import {
 } from '../utils/portfolioMedia.ts';
 import { sanitizeOfficialSocialUrl } from '../utils/socialChannels.ts';
 import {
+  getMissingSupabaseEnvVars,
   getSupabaseClient,
   hydrateSupabaseFromRuntimeConfig,
   isSupabaseConfigured,
@@ -1342,6 +1343,13 @@ export type SaveStatus = 'idle' | 'saving' | 'saved' | 'error';
 export type StorageBackend = 'supabase' | 'server';
 export type ServerAuthMode = 'env' | 'claimed' | 'setup_required' | 'unknown';
 export type AuthStatus = 'loading' | 'authenticated' | 'unauthenticated';
+export type AdminAuthState =
+  | 'checking-session'
+  | 'unauthenticated'
+  | 'checking-role'
+  | 'access-denied'
+  | 'authenticated-admin'
+  | 'authentication-error';
 export type UserRole = 'public' | 'admin';
 
 export type EditorTab =
@@ -1369,6 +1377,10 @@ interface ContentContextType {
   serverAuthMode: ServerAuthMode;
   adminEmail: string | null;
   authStatus: AuthStatus;
+  adminAuthState: AdminAuthState;
+  adminAuthError: string | null;
+  sessionExpiredNotice: string | null;
+  missingEnvVars: string[];
   userRole: UserRole;
   canUseEditor: boolean;
   isAuthorized: boolean;
@@ -1385,6 +1397,7 @@ interface ContentContextType {
   saveStatus: SaveStatus;
   saveErrorMessage: string | null;
   lastSavedAt: Date | null;
+  clearSessionExpiredNotice: () => void;
   // Controls
   openEditor: (tab?: EditorTab, projectId?: string | null) => void;
   closeEditor: () => void;
@@ -1441,11 +1454,26 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [authStatus, setAuthStatus] = useState<AuthStatus>(() =>
     isSupabaseConfigured() ? 'loading' : 'unauthenticated'
   );
+  const [adminAuthState, setAdminAuthState] = useState<AdminAuthState>(() =>
+    typeof window === 'undefined' ? 'unauthenticated' : 'checking-session'
+  );
+  const [adminAuthError, setAdminAuthError] = useState<string | null>(null);
+  const [sessionExpiredNotice, setSessionExpiredNotice] = useState<string | null>(null);
+  const [missingEnvVars, setMissingEnvVars] = useState<string[]>(() =>
+    getMissingSupabaseEnvVars()
+  );
   const [userRole, setUserRole] = useState<UserRole>('public');
   const [adminEmail, setAdminEmail] = useState<string | null>(null);
   const [serverAuthMode, setServerAuthMode] = useState<ServerAuthMode>('unknown');
 
-  const canUseEditor = authStatus === 'authenticated' && userRole === 'admin';
+  const clearSessionExpiredNotice = useCallback(() => {
+    setSessionExpiredNotice(null);
+  }, []);
+
+  const canUseEditor =
+    authStatus === 'authenticated' &&
+    userRole === 'admin' &&
+    adminAuthState === 'authenticated-admin';
   const isAuthorized = canUseEditor;
 
   const [initialCachedPublic] = useState<SiteData | null>(() => readPublicLiveCache());
@@ -1528,16 +1556,19 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }
   }, [siteData, publishedBaselineJson]);
 
-  // Verify whether current Supabase user is in public.cms_admins
+  // Verify whether current Supabase user holds admin role in public.profiles or public.cms_admins
   const verifySupabaseAdminUser = useCallback(
-    async (email?: string | null): Promise<{ authorized: boolean; error?: string }> => {
+    async (
+      email?: string | null,
+      userId?: string | null
+    ): Promise<{ authorized: boolean; error?: string }> => {
       const supabase = getSupabaseClient();
-      if (!supabase || !email) {
-        return { authorized: false, error: 'Missing Supabase session or email.' };
+      if (!supabase || (!email && !userId)) {
+        return { authorized: false, error: 'Missing authenticated administrator session.' };
       }
 
       try {
-        // Primary check: SECURITY DEFINER function is_cms_admin() (works reliably even if table-level SELECT grant on cms_admins is restricted)
+        // Primary check: SECURITY DEFINER function is_cms_admin() (covers public.profiles + public.cms_admins)
         const { data: rpcIsAdmin, error: rpcError } = await supabase.rpc('is_cms_admin');
         if (!rpcError && typeof rpcIsAdmin === 'boolean') {
           if (rpcIsAdmin) {
@@ -1545,63 +1576,84 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
           }
           return {
             authorized: false,
-            error: `Account (${email}) is signed in, but is not listed in public.cms_admins.`,
+            error: 'Your account does not have administrator permissions for this CMS.',
           };
         }
 
-        // Fallback check: direct allowlist query
-        const { data, error } = await supabase
-          .from('cms_admins')
-          .select('email')
-          .ilike('email', email.trim())
-          .maybeSingle();
+        // Secondary check: public.profiles role = 'admin'
+        if (userId) {
+          const { data: profileData, error: profileError } = await supabase
+            .from('profiles')
+            .select('role')
+            .eq('id', userId)
+            .maybeSingle();
 
-        if (error) {
-          console.warn('Supabase cms_admins verification error:', error.message);
-          if (error.code === '42501') {
+          if (!profileError && profileData?.role === 'admin') {
+            return { authorized: true };
+          }
+        }
+
+        // Fallback check: direct allowlist query in public.cms_admins
+        if (email) {
+          const { data, error } = await supabase
+            .from('cms_admins')
+            .select('email')
+            .ilike('email', email.trim())
+            .maybeSingle();
+
+          if (!error && data?.email) {
+            return { authorized: true };
+          }
+          if (error && error.code === '42501') {
             return {
               authorized: false,
-              error:
-                'Database permission error (42501): please re-run the updated supabase/schema.sql in Supabase SQL Editor to apply GRANT statements.',
+              error: 'Database security policies need to be applied before verification.',
             };
           }
-          return { authorized: false, error: error.message };
         }
 
-        if (data?.email) {
-          return { authorized: true };
-        }
         return {
           authorized: false,
-          error: `Account (${email}) is signed in, but is not listed in public.cms_admins.`,
+          error: 'Your account does not have administrator permissions for this CMS.',
         };
-      } catch (err: any) {
+      } catch {
         return {
           authorized: false,
-          error: err?.message || 'Unable to verify administrator privileges.',
+          error: 'Unable to verify administrator privileges.',
         };
       }
     },
     []
   );
 
+  const intentionalSignOutRef = useRef<boolean>(false);
+
   const refreshRuntimeConfigAndAuth = useCallback(async () => {
     const hasSupabase = await hydrateSupabaseFromRuntimeConfig();
+    setMissingEnvVars(getMissingSupabaseEnvVars());
     if (hasSupabase) {
       setStorageBackend('supabase');
+      setAdminAuthError(null);
       return;
     }
 
     try {
       const res = await fetch('/api/auth/status', { cache: 'no-store' });
-      if (!res.ok) return;
+      const contentType = res.headers.get('content-type') || '';
+      if (!res.ok || !contentType.includes('application/json')) {
+        throw new Error('Auth API unavailable');
+      }
       const json = await res.json();
       if (json?.mode === 'env' || json?.mode === 'claimed' || json?.mode === 'setup_required') {
         setServerAuthMode(json.mode);
       }
-      if (!cmsSessionTokenRef.current) {
+      setAdminAuthError(null);
+      if (cmsSessionTokenRef.current && isAuthorizedRef.current) {
+        setAdminAuthState('authenticated-admin');
+      } else {
         isAuthorizedRef.current = false;
         setAuthStatus('unauthenticated');
+        setAdminAuthState('unauthenticated');
         setUserRole('public');
         setAdminEmail(null);
       }
@@ -1612,6 +1664,14 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
         setAuthStatus('unauthenticated');
         setUserRole('public');
         setAdminEmail(null);
+        const missing = getMissingSupabaseEnvVars();
+        setMissingEnvVars(missing);
+        setAdminAuthState('authentication-error');
+        setAdminAuthError(
+          missing.length > 0
+            ? `Required configuration missing: ${missing.join(', ')}`
+            : 'Unable to reach authentication service.'
+        );
       }
     }
   }, []);
@@ -1622,7 +1682,7 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
     void refreshRuntimeConfigAndAuth();
   }, [refreshRuntimeConfigAndAuth]);
 
-  // Re-check auth mode & config whenever the sign-in modal opens
+  // Re-check auth mode & config whenever login gate is active
   useEffect(() => {
     if (typeof window === 'undefined' || !isPasscodeModalOpen) return;
     void refreshRuntimeConfigAndAuth();
@@ -1638,34 +1698,60 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
       if (!supabase) {
         isAuthorizedRef.current = false;
         setAuthStatus('unauthenticated');
+        setAdminAuthState('authentication-error');
+        setAdminAuthError('Supabase configuration unavailable.');
         setUserRole('public');
         return;
       }
 
-      const syncSession = async (session: any) => {
+      const syncSession = async (session: any, authEvent?: string) => {
         if (!isMounted) return;
+        const wasAuthorized = isAuthorizedRef.current;
         const email = session?.user?.email || null;
-        if (session && email) {
-          const check = await verifySupabaseAdminUser(email);
+        const userId = session?.user?.id || null;
+
+        if (session && (email || userId)) {
+          setAdminAuthState('checking-role');
+          setAdminAuthError(null);
+          const check = await verifySupabaseAdminUser(email, userId);
           if (!isMounted) return;
           if (check.authorized) {
+            intentionalSignOutRef.current = false;
+            setSessionExpiredNotice(null);
             isAuthorizedRef.current = true;
             setAuthStatus('authenticated');
+            setAdminAuthState('authenticated-admin');
             setUserRole('admin');
             setAdminEmail(email);
           } else {
             isAuthorizedRef.current = false;
             setAuthStatus('unauthenticated');
+            setAdminAuthState('access-denied');
+            setAdminAuthError(
+              check.error || 'Access Denied: administrator privileges required.'
+            );
             setUserRole('public');
-            setAdminEmail(null);
+            setAdminEmail(email);
             setIsEditorOpen(false);
             setIsClickToEditActive(false);
             setEditingProjectId(null);
             cancelPendingAutoSave();
           }
         } else {
+          if (
+            wasAuthorized &&
+            !intentionalSignOutRef.current &&
+            (authEvent === 'SIGNED_OUT' || authEvent === 'TOKEN_REFRESHED' || !session)
+          ) {
+            setSessionExpiredNotice(
+              'Your administrator session has expired. Please sign in again.'
+            );
+          }
+          intentionalSignOutRef.current = false;
           isAuthorizedRef.current = false;
           setAuthStatus('unauthenticated');
+          setAdminAuthState('unauthenticated');
+          setAdminAuthError(null);
           setUserRole('public');
           setAdminEmail(null);
           setIsEditorOpen(false);
@@ -1675,14 +1761,34 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
         }
       };
 
-      supabase.auth.getSession().then(({ data }) => {
-        syncSession(data.session);
-      });
+      setAdminAuthState('checking-session');
+      supabase.auth
+        .getSession()
+        .then(({ data, error }) => {
+          if (!isMounted) return;
+          if (error) {
+            isAuthorizedRef.current = false;
+            setAuthStatus('unauthenticated');
+            setAdminAuthState('authentication-error');
+            setAdminAuthError('Unable to verify administrator session.');
+            setUserRole('public');
+            return;
+          }
+          void syncSession(data.session);
+        })
+        .catch(() => {
+          if (!isMounted) return;
+          isAuthorizedRef.current = false;
+          setAuthStatus('unauthenticated');
+          setAdminAuthState('authentication-error');
+          setAdminAuthError('Network error while checking administrator session.');
+          setUserRole('public');
+        });
 
       const {
         data: { subscription },
-      } = supabase.auth.onAuthStateChange((_event, session) => {
-        syncSession(session);
+      } = supabase.auth.onAuthStateChange((event, session) => {
+        void syncSession(session, event);
       });
 
       return () => {
@@ -1950,29 +2056,34 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
         const { data: sessionData } = await supabase.auth.getSession();
         const sessionEmail = sessionData.session?.user?.email || null;
-        if (!sessionData.session || !sessionEmail) {
+        const sessionUserId = sessionData.session?.user?.id || null;
+        if (!sessionData.session || (!sessionEmail && !sessionUserId)) {
           isAuthorizedRef.current = false;
           setAuthStatus('unauthenticated');
+          setAdminAuthState('unauthenticated');
+          setSessionExpiredNotice('Your administrator session has expired. Please sign in again.');
           setUserRole('public');
           setAdminEmail(null);
           setIsEditorOpen(false);
           setSaveStatus('error');
-          setSaveErrorMessage('Sign in as Supabase admin to save live.');
-          return { success: false, message: 'Sign in required before saving live.' };
+          setSaveErrorMessage('Session expired. Sign in again to save.');
+          return { success: false, message: 'Session expired. Please sign in again.' };
         }
 
-        const adminCheck = await verifySupabaseAdminUser(sessionEmail);
+        const adminCheck = await verifySupabaseAdminUser(sessionEmail, sessionUserId);
         if (!adminCheck.authorized) {
           isAuthorizedRef.current = false;
           setAuthStatus('unauthenticated');
+          setAdminAuthState('access-denied');
+          setAdminAuthError(adminCheck.error || 'Permission denied.');
           setUserRole('public');
-          setAdminEmail(null);
+          setAdminEmail(sessionEmail);
           setIsEditorOpen(false);
           setSaveStatus('error');
-          setSaveErrorMessage(adminCheck.error || 'Administrator permission required.');
+          setSaveErrorMessage(adminCheck.error || 'Permission denied.');
           return {
             success: false,
-            message: adminCheck.error || 'Administrator permission required.',
+            message: adminCheck.error || 'Permission denied.',
           };
         }
 
@@ -2125,45 +2236,69 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
     persistSnapshot(next);
   }, [redoStack, persistSnapshot]);
 
-  // Supabase Email + Password Sign-In
+  // Supabase Email + Password Sign-In (generic error copy; never reveals email existence)
   const signInWithSupabase = useCallback(
     async (email: string, password: string): Promise<AuthResult> => {
       const supabase = getSupabaseClient();
       if (!supabase) {
-        return { success: false, error: 'Supabase environment variables are not configured yet.' };
+        return {
+          success: false,
+          error: 'Authentication service is not configured. Check Supabase environment settings.',
+        };
       }
 
       const trimmedEmail = email.trim();
       if (!trimmedEmail || !password) {
-        return { success: false, error: 'Please enter both admin email and password.' };
-      }
-
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email: trimmedEmail,
-        password,
-      });
-
-      if (error) {
-        return { success: false, error: error.message };
-      }
-
-      const signedEmail = data.user?.email || trimmedEmail;
-      const check = await verifySupabaseAdminUser(signedEmail);
-      if (!check.authorized) {
-        await supabase.auth.signOut();
         return {
           success: false,
-          error:
-            check.error ||
-            'Account signed in, but email is not listed in public.cms_admins (or supabase/schema.sql has not been executed yet).',
+          error: 'Unable to sign in. Check your credentials and try again.',
         };
       }
 
-      isAuthorizedRef.current = true;
-      setAuthStatus('authenticated');
-      setUserRole('admin');
-      setAdminEmail(signedEmail);
-      return { success: true };
+      setSessionExpiredNotice(null);
+      setAdminAuthError(null);
+
+      try {
+        const { data, error } = await supabase.auth.signInWithPassword({
+          email: trimmedEmail,
+          password,
+        });
+
+        if (error || !data.user) {
+          return {
+            success: false,
+            error: 'Unable to sign in. Check your credentials and try again.',
+          };
+        }
+
+        const signedEmail = data.user.email || trimmedEmail;
+        const check = await verifySupabaseAdminUser(signedEmail, data.user.id);
+        if (!check.authorized) {
+          isAuthorizedRef.current = false;
+          setAuthStatus('unauthenticated');
+          setAdminAuthState('access-denied');
+          setAdminAuthError(check.error || 'Access Denied: administrator privileges required.');
+          setUserRole('public');
+          setAdminEmail(signedEmail);
+          return {
+            success: false,
+            error: check.error || 'Access Denied: administrator privileges required.',
+          };
+        }
+
+        intentionalSignOutRef.current = false;
+        isAuthorizedRef.current = true;
+        setAuthStatus('authenticated');
+        setAdminAuthState('authenticated-admin');
+        setUserRole('admin');
+        setAdminEmail(signedEmail);
+        return { success: true };
+      } catch {
+        return {
+          success: false,
+          error: 'Unable to reach authentication service. Please check your connection and try again.',
+        };
+      }
     },
     [verifySupabaseAdminUser]
   );
@@ -2172,7 +2307,7 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const authorizePasscode = useCallback(async (passcode: string): Promise<AuthResult> => {
     const cleaned = passcode.trim();
     if (!cleaned) {
-      return { success: false, error: 'Please enter your administrator passcode.' };
+      return { success: false, error: 'Unable to sign in. Check your credentials and try again.' };
     }
 
     try {
@@ -2186,17 +2321,24 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
         if (data?.mode === 'setup_required') {
           setServerAuthMode('setup_required');
         }
-        return { success: false, error: data?.error || 'Invalid administrator passcode.' };
+        return {
+          success: false,
+          error: data?.error || 'Unable to sign in. Check your credentials and try again.',
+        };
       }
+      setSessionExpiredNotice(null);
+      setAdminAuthError(null);
       cmsSessionTokenRef.current = data.token;
       isAuthorizedRef.current = true;
       setAuthStatus('authenticated');
+      setAdminAuthState('authenticated-admin');
       setUserRole('admin');
+      setAdminEmail('Studio Administrator');
       return { success: true };
     } catch {
       return {
         success: false,
-        error: 'Local server unreachable. Connect Supabase (VITE_SUPABASE_URL & VITE_SUPABASE_ANON_KEY) for static hosting.',
+        error: 'Unable to reach authentication service. Check your configuration.',
       };
     }
   }, []);
@@ -2220,22 +2362,25 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
           const nextMode: ServerAuthMode =
             data?.mode === 'env' || data?.mode === 'claimed' ? data.mode : 'claimed';
           setServerAuthMode(nextMode);
-          // Automatically attempt login with the entered passcode
           return authorizePasscode(cleaned);
         }
         if (!res.ok || !data?.token) {
           return { success: false, error: data?.error || 'Failed to save admin passcode.' };
         }
+        setSessionExpiredNotice(null);
+        setAdminAuthError(null);
         cmsSessionTokenRef.current = data.token;
         setServerAuthMode('claimed');
         isAuthorizedRef.current = true;
         setAuthStatus('authenticated');
+        setAdminAuthState('authenticated-admin');
         setUserRole('admin');
+        setAdminEmail('Studio Administrator');
         return { success: true };
       } catch {
         return {
           success: false,
-          error: 'Local server is unavailable on static hosting. Configure Supabase environment variables to sign in.',
+          error: 'Unable to reach authentication service. Check Supabase configuration.',
         };
       }
     },
@@ -2243,14 +2388,29 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
   );
 
   const deauthorize = useCallback(async () => {
+    intentionalSignOutRef.current = true;
+    cancelPendingAutoSave();
     cmsSessionTokenRef.current = null;
     isAuthorizedRef.current = false;
     setAuthStatus('unauthenticated');
+    setAdminAuthState('unauthenticated');
+    setAdminAuthError(null);
+    setSessionExpiredNotice(null);
     setUserRole('public');
     setAdminEmail(null);
     setIsEditorOpen(false);
     setIsClickToEditActive(false);
+    setEditingProjectId(null);
     setIsPasscodeModalOpen(false);
+    setUndoStack([]);
+    setRedoStack([]);
+    try {
+      localStorage.removeItem(DRAFT_DIRTY_FLAG_KEY);
+      localStorage.removeItem(DRAFT_STORAGE_KEY);
+    } catch {
+      // ignore
+    }
+    void removeFromIndexedDB(DRAFT_STORAGE_KEY);
 
     if (storageBackend === 'supabase') {
       const supabase = getSupabaseClient();
@@ -2294,7 +2454,7 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
     hasAuthoritativeRemoteRef.current = false;
     setSiteDataState(DEFAULT_SITE_DATA);
     setPublishedBaselineJson(DEFAULT_SITE_DATA_JSON);
-  }, [storageBackend]);
+  }, [storageBackend, cancelPendingAutoSave]);
 
   const openPasscodeModal = useCallback(() => {
     if (typeof window === 'undefined') return;
@@ -2308,10 +2468,12 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setIsPasscodeModalOpen(false);
   }, []);
 
-  // Register keyboard shortcut Ctrl/Cmd + Shift + E ONLY when verified administrator is signed in
+  // Register keyboard shortcut Ctrl/Cmd + Shift + E ONLY when verified administrator is on /admin
   useEffect(() => {
     if (!canUseEditor) return;
     const handleKeyDown = (e: KeyboardEvent) => {
+      const cleanPath = window.location.pathname.replace(/\/+$/, '') || '/';
+      if (cleanPath !== '/admin') return;
       if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'e' || e.key === 'E')) {
         e.preventDefault();
         setIsEditorOpen((prev) => !prev);
@@ -2635,9 +2797,14 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
         serverAuthMode,
         adminEmail,
         authStatus,
+        adminAuthState,
+        adminAuthError,
+        sessionExpiredNotice,
+        missingEnvVars,
         userRole,
         canUseEditor,
         isAuthorized,
+        clearSessionExpiredNotice,
         isInitialContentReady,
         isEditorOpen,
         isPasscodeModalOpen,

@@ -1348,7 +1348,7 @@ function isCmsAdminRequestUrl(req: Request): boolean {
   const pathName = req.path;
   return (
     pathName === '/admin' ||
-    pathName === '/admin/' ||
+    pathName.startsWith('/admin/') ||
     'edit' in req.query ||
     'editor' in req.query ||
     'cms' in req.query
@@ -1361,7 +1361,7 @@ function sendRenderedHtmlDocument(req: Request, res: Response, templateHtml: str
   const siteData = hydrateCrawlerSiteData(loadContentFromDisk());
 
   let renderedHtml = templateHtml;
-  if (pathName === '/admin' || pathName === '/admin/') {
+  if (pathName === '/admin' || pathName.startsWith('/admin/')) {
     renderedHtml = applyAdminNoIndexMeta(templateHtml);
   } else if (pathName === '/privacy' || pathName === '/privacy/') {
     const privacyHtml = injectPrerenderedPrivacyHtml(templateHtml, siteData);
@@ -1372,8 +1372,8 @@ function sendRenderedHtmlDocument(req: Request, res: Response, templateHtml: str
   }
 
   if (isCmsAdmin) {
-    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
-    res.setHeader('Cache-Control', 'private, no-store');
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive, nosnippet');
+    res.setHeader('Cache-Control', 'no-store, private');
   } else {
     res.setHeader('Cache-Control', 'no-cache');
   }
@@ -1427,7 +1427,7 @@ async function startServer() {
       appType: 'spa',
     });
 
-    app.get(['/', '/index.html', '/privacy', '/privacy/', '/admin', '/admin/'], async (req: Request, res: Response, next: NextFunction) => {
+    app.get(['/', '/index.html', '/privacy', '/privacy/', '/admin', '/admin/*'], async (req: Request, res: Response, next: NextFunction) => {
       try {
         const indexPath = path.resolve(process.cwd(), 'index.html');
         const rawTemplate = fs.readFileSync(indexPath, 'utf-8');

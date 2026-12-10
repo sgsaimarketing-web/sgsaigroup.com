@@ -292,7 +292,7 @@ function buildResponse(
   headers.set('Content-Type', contentType);
   headers.set('Cache-Control', cacheControl);
   if (noIndex) {
-    headers.set('X-Robots-Tag', 'noindex, nofollow');
+    headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive, nosnippet');
   }
   return new Response(method === 'HEAD' ? null : body, { status, headers });
 }
@@ -1077,13 +1077,14 @@ export default {
       }
     }
 
+    const isAdminRoute = pathname === '/admin' || pathname.startsWith('/admin/');
+
     const isHandledRoute =
       pathname === '/' ||
       pathname === '/index.html' ||
       pathname === '/privacy' ||
       pathname === '/privacy/' ||
-      pathname === '/admin' ||
-      pathname === '/admin/' ||
+      isAdminRoute ||
       pathname === '/llms.txt' ||
       pathname === '/sitemap.xml';
 
@@ -1092,8 +1093,7 @@ export default {
     }
 
     const isCmsAdminUrl =
-      pathname === '/admin' ||
-      pathname === '/admin/' ||
+      isAdminRoute ||
       url.searchParams.has('edit') ||
       url.searchParams.has('editor') ||
       url.searchParams.has('cms');
@@ -1104,8 +1104,8 @@ export default {
         ? '/'
         : pathname === '/privacy/'
           ? '/privacy'
-          : pathname === '/admin/'
-            ? '/admin'
+          : pathname.endsWith('/') && pathname.length > 1
+            ? pathname.slice(0, -1)
             : pathname;
     const cacheKeyUrl = new URL(url.origin + normalizedPath);
     const cacheKey = new Request(cacheKeyUrl.toString(), { method: 'GET' });
@@ -1131,7 +1131,7 @@ export default {
         renderedHtml,
         200,
         'text/html; charset=utf-8',
-        isCmsAdminUrl ? 'private, no-store' : 'public, max-age=60, stale-while-revalidate=300',
+        isCmsAdminUrl ? 'no-store, private' : 'public, max-age=60, stale-while-revalidate=300',
         method,
         isCmsAdminUrl
       );
@@ -1144,18 +1144,18 @@ export default {
         renderedHtml,
         200,
         'text/html; charset=utf-8',
-        isCmsAdminUrl ? 'private, no-store' : 'public, max-age=60, stale-while-revalidate=300',
+        isCmsAdminUrl ? 'no-store, private' : 'public, max-age=60, stale-while-revalidate=300',
         method,
         isCmsAdminUrl
       );
-    } else if (pathname === '/admin' || pathname === '/admin/') {
+    } else if (isAdminRoute) {
       const templateHtml = await fetchTemplateIndexHtml(env, url.origin);
       const renderedHtml = applyAdminNoIndexMeta(templateHtml);
       response = buildResponse(
         renderedHtml,
         200,
         'text/html; charset=utf-8',
-        'private, no-store',
+        'no-store, private',
         method,
         true
       );

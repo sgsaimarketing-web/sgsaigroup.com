@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback, useMemo, Suspense, lazy } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import {
   X,
   Play,
@@ -8,7 +8,6 @@ import {
   Sparkles,
   ArrowRight,
   Video,
-  Plus,
 } from 'lucide-react';
 import { useEffectiveDevice } from '../hooks/useEffectiveDevice.ts';
 import { useSiteContent } from '../context/ContentContext.tsx';
@@ -16,12 +15,6 @@ import { useFocusTrap } from '../hooks/useFocusTrap.ts';
 import { isImageAssetUrl, isVideoAssetUrl } from '../utils/responsiveMedia.ts';
 import { trackConversionEvent } from '../utils/analytics.ts';
 import type { ShowreelVideoItem } from '../data/siteContent.ts';
-
-const ShowreelAdminManager = lazy(() =>
-  import('./editor/ShowreelAdminManager.tsx').then((m) => ({
-    default: m.ShowreelAdminManager,
-  }))
-);
 
 interface ShowreelModalProps {
   isOpen: boolean;
@@ -53,7 +46,7 @@ export const ShowreelModal: React.FC<ShowreelModalProps> = ({
   onExploreWork,
   onStartProject,
 }) => {
-  const { siteData, canUseEditor, isEditorOpen } = useSiteContent();
+  const { siteData } = useSiteContent();
   const device = useEffectiveDevice();
   const [activeTrackIndex, setActiveTrackIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(true);
@@ -62,7 +55,6 @@ export const ShowreelModal: React.FC<ShowreelModalProps> = ({
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [videoError, setVideoError] = useState(false);
-  const [isManageOpen, setIsManageOpen] = useState(false);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -70,8 +62,6 @@ export const ShowreelModal: React.FC<ShowreelModalProps> = ({
   isMutedRef.current = isMuted;
 
   useFocusTrap(isOpen, containerRef);
-
-  const showAdminPlaylistControls = Boolean(canUseEditor && isEditorOpen);
 
   const manualVideos = useMemo<ShowreelVideoItem[]>(
     () =>
@@ -160,10 +150,7 @@ export const ShowreelModal: React.FC<ShowreelModalProps> = ({
 
   // Lock body scroll while showreel is open
   useEffect(() => {
-    if (!isOpen) {
-      setIsManageOpen(false);
-      return;
-    }
+    if (!isOpen) return;
     const originalOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     containerRef.current?.focus();
@@ -171,13 +158,6 @@ export const ShowreelModal: React.FC<ShowreelModalProps> = ({
       document.body.style.overflow = originalOverflow;
     };
   }, [isOpen]);
-
-  // Close admin manager immediately if CMS session expires or editor is closed
-  useEffect(() => {
-    if (!showAdminPlaylistControls && isManageOpen) {
-      setIsManageOpen(false);
-    }
-  }, [showAdminPlaylistControls, isManageOpen]);
 
   // Autoplay real video stream when modal opens or track switches
   useEffect(() => {
@@ -254,11 +234,7 @@ export const ShowreelModal: React.FC<ShowreelModalProps> = ({
       );
 
       if (e.key === 'Escape') {
-        if (isManageOpen) {
-          setIsManageOpen(false);
-        } else {
-          onClose();
-        }
+        onClose();
         return;
       }
 
@@ -273,7 +249,7 @@ export const ShowreelModal: React.FC<ShowreelModalProps> = ({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, isManageOpen, onClose, togglePlayback, toggleMute]);
+  }, [isOpen, onClose, togglePlayback, toggleMute]);
 
   const handleTimeUpdate = () => {
     const video = videoRef.current;
@@ -489,22 +465,6 @@ export const ShowreelModal: React.FC<ShowreelModalProps> = ({
                 </button>
               );
             })}
-
-            {showAdminPlaylistControls && (
-              <button
-                type="button"
-                onClick={() => setIsManageOpen((prev) => !prev)}
-                aria-expanded={isManageOpen}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] sm:min-h-[34px] rounded-md border type-btn whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
-                  isManageOpen
-                    ? 'border-[#38BDF8] bg-[#2563EB]/20 text-white'
-                    : 'border-dashed border-white/25 bg-white/[0.03] text-[#CBD5E1] hover:border-white/50 hover:text-white'
-                }`}
-              >
-                <Plus className="size-3.5" aria-hidden="true" />
-                <span>Add Video</span>
-              </button>
-            )}
           </div>
 
           {/* Direct Next Step CTAs */}
@@ -536,18 +496,6 @@ export const ShowreelModal: React.FC<ShowreelModalProps> = ({
             )}
           </div>
         </div>
-
-        {/* Lazy-loaded Admin Showreel Manager (never bundled in anonymous public chunk) */}
-        {showAdminPlaylistControls && isManageOpen && (
-          <Suspense fallback={null}>
-            <ShowreelAdminManager
-              existingTrackSrcs={tracks.map((t) => t.src)}
-              manualVideos={manualVideos}
-              onSwitchTrack={(idx) => setActiveTrackIndex(idx)}
-              onCloseManager={() => setIsManageOpen(false)}
-            />
-          </Suspense>
-        )}
       </div>
     </div>
   );

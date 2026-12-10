@@ -3,7 +3,26 @@
 -- Run this entire script once in Supabase Dashboard -> SQL Editor -> New Query
 -- ============================================================================
 
--- 1. Authorized CMS Administrators allowlist
+-- 1a. Role-based Administrator Profiles table (linked to auth.users)
+create table if not exists public.profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  role text not null default 'user',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint valid_profile_role
+    check (role in ('user', 'admin'))
+);
+
+alter table public.profiles enable row level security;
+
+drop policy if exists "Users can view own profile" on public.profiles;
+create policy "Users can view own profile"
+  on public.profiles
+  for select
+  to authenticated
+  using (auth.uid() = id);
+
+-- 1b. Authorized CMS Administrators email allowlist (legacy / secondary support)
 create table if not exists public.cms_admins (
   email text primary key,
   created_at timestamptz not null default now()
@@ -23,7 +42,7 @@ create policy "Admins can read own allowlist row"
   to authenticated
   using (lower(auth.jwt() ->> 'email') = lower(email));
 
--- Helper function for RLS admin check
+-- Helper function for RLS admin check (supports both public.profiles and public.cms_admins)
 create or replace function public.is_cms_admin()
 returns boolean
 language sql
@@ -31,10 +50,18 @@ stable
 security definer
 set search_path = public
 as $$
-  select exists (
-    select 1
-    from public.cms_admins
-    where lower(email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+  select (
+    exists (
+      select 1
+      from public.profiles
+      where id = auth.uid()
+        and role = 'admin'
+    )
+    or exists (
+      select 1
+      from public.cms_admins
+      where lower(email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+    )
   );
 $$;
 
@@ -105,6 +132,7 @@ create policy "Only CMS admins can insert version history"
 -- Explicit PostgreSQL role privileges (required alongside RLS on newer Supabase projects)
 grant usage on schema public to anon, authenticated;
 
+grant select on public.profiles to authenticated;
 grant select on public.cms_admins to authenticated;
 grant execute on function public.is_cms_admin() to anon, authenticated;
 

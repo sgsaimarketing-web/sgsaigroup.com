@@ -55,6 +55,17 @@ export function isSupabaseConfigured(): boolean {
   return isValidSupabaseConfig(runtimeUrl, runtimeAnonKey);
 }
 
+export function getMissingSupabaseEnvVars(): string[] {
+  const missing: string[] = [];
+  if (!normalizeSupabaseUrl(runtimeUrl)) {
+    missing.push('VITE_SUPABASE_URL');
+  }
+  if (!runtimeAnonKey) {
+    missing.push('VITE_SUPABASE_ANON_KEY');
+  }
+  return missing;
+}
+
 export function getPublicTurnstileSiteKey(): string {
   return runtimeTurnstileSiteKey;
 }

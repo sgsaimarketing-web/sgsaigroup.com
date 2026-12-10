@@ -1947,10 +1947,13 @@ export function applyAdminNoIndexMeta(templateHtml: string): string {
   if (/<meta\s+name=["']robots["']/i.test(output)) {
     output = output.replace(
       /<meta\s+name=["']robots["'][\s\S]*?\/?>/i,
-      '<meta name="robots" content="noindex, nofollow" />'
+      '<meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />'
     );
   } else {
-    output = output.replace(/<\/head>/i, '  <meta name="robots" content="noindex, nofollow" />\n  </head>');
+    output = output.replace(
+      /<\/head>/i,
+      '  <meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />\n  </head>'
+    );
   }
   output = output.replace(/<link\s+rel=["']canonical["'][\s\S]*?\/?>\s*/i, '');
   return output;

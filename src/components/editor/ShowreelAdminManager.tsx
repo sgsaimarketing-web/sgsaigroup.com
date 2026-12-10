@@ -19,6 +19,7 @@ interface ShowreelAdminManagerProps {
   manualVideos: ShowreelVideoItem[];
   onSwitchTrack: (trackIndex: number) => void;
   onCloseManager: () => void;
+  allowInAdminPage?: boolean;
 }
 
 export const ShowreelAdminManager: React.FC<ShowreelAdminManagerProps> = ({
@@ -26,6 +27,7 @@ export const ShowreelAdminManager: React.FC<ShowreelAdminManagerProps> = ({
   manualVideos,
   onSwitchTrack,
   onCloseManager,
+  allowInAdminPage = false,
 }) => {
   const { canUseEditor, isEditorOpen, updateHero, getCmsAuthHeaders } = useSiteContent();
 
@@ -41,7 +43,7 @@ export const ShowreelAdminManager: React.FC<ShowreelAdminManagerProps> = ({
   const [managerNotice, setManagerNotice] = useState<string | null>(null);
 
   // Strict fail-closed gate: never mount/execute if session expired or not active CMS admin
-  if (!canUseEditor || !isEditorOpen) return null;
+  if (!canUseEditor || (!isEditorOpen && !allowInAdminPage)) return null;
 
   const handleUploadVideoFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];

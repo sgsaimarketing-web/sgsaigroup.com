@@ -1,13 +1,9 @@
-import React, { Suspense, lazy } from 'react';
+import React from 'react';
 import { useSiteContent } from '../context/ContentContext.tsx';
 import { useEffectiveDevice } from '../hooks/useEffectiveDevice.ts';
 import { trackConversionEvent } from '../utils/analytics.ts';
 import { getActiveSocialChannels, OfficialSocialPlatform } from '../utils/socialChannels.ts';
 import { scrollToSection } from '../utils/navigation.ts';
-
-const AdminEditorLauncher = lazy(() =>
-  import('./editor/AdminEditorLauncher.tsx').then((m) => ({ default: m.AdminEditorLauncher }))
-);
 
 interface FooterProps {
   onNavigatePrivacy?: () => void;
@@ -55,7 +51,7 @@ export const Footer: React.FC<FooterProps> = ({
   onNavigatePrivacy,
   onNavigateSection,
 }) => {
-  const { siteData, canUseEditor } = useSiteContent();
+  const { siteData } = useSiteContent();
   const device = useEffectiveDevice();
   const config = siteData.config;
   const navLinks = siteData.navLinks;
@@ -239,12 +235,6 @@ export const Footer: React.FC<FooterProps> = ({
             >
               Privacy Notice
             </a>
-
-            {canUseEditor && (
-              <Suspense fallback={null}>
-                <AdminEditorLauncher />
-              </Suspense>
-            )}
           </div>
         </div>
       </div>

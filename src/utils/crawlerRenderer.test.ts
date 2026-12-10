@@ -455,7 +455,7 @@ test('injectPrerenderedPrivacyHtml and applyAdminNoIndexMeta emit accurate canon
   assert.ok(privacyCanonical.includes('<meta name="robots" content="index, follow" />'));
 
   const adminHtml = applyAdminNoIndexMeta(withCanonical);
-  assert.ok(adminHtml.includes('<meta name="robots" content="noindex, nofollow" />'));
+  assert.ok(adminHtml.includes('<meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />'));
   assert.equal(adminHtml.includes('rel="canonical"'), false);
   assert.ok(adminHtml.includes('<title>Private CMS Admin | SGS AI Marketing</title>'));
 });

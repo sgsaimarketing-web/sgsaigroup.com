@@ -4,14 +4,37 @@
  * avoids page reloads, and prevents competing browser scroll-smooth overrides.
  */
 
-export type SupportedRoute = '/' | '/privacy' | '/admin';
+export type AdminRoute =
+  | '/admin'
+  | '/admin/dashboard'
+  | '/admin/content'
+  | '/admin/portfolio'
+  | '/admin/showreel'
+  | '/admin/media';
+
+export type SupportedRoute = '/' | '/privacy' | AdminRoute;
+
+const ADMIN_ROUTE_SET = new Set<string>([
+  '/admin',
+  '/admin/dashboard',
+  '/admin/content',
+  '/admin/portfolio',
+  '/admin/showreel',
+  '/admin/media',
+]);
+
+export function isAdminRoutePath(pathname?: string): boolean {
+  const clean = (pathname || '/').replace(/\/+$/, '') || '/';
+  return clean === '/admin' || clean.startsWith('/admin/');
+}
 
 const SECTION_TOP_TARGETS = new Set(['home', 'top', '#home', '#top', '']);
 
 export function normalizeAppRoute(pathname?: string): SupportedRoute {
   const clean = (pathname || '/').replace(/\/+$/, '') || '/';
   if (clean === '/privacy') return '/privacy';
-  if (clean === '/admin') return '/admin';
+  if (ADMIN_ROUTE_SET.has(clean)) return clean as AdminRoute;
+  if (clean.startsWith('/admin/')) return '/admin/dashboard';
   return '/';
 }
 

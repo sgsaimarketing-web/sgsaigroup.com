@@ -578,13 +578,16 @@ test('Private Website Content & Design Editor stays strictly hidden from anonymo
   const launcherModule = await import('../components/editor/AdminEditorLauncher.tsx');
   const loginModule = await import('../components/editor/AdminLoginModal.tsx');
 
-  // Footer source must never embed editor launcher copy or login modal markup directly
+  // Footer source must NEVER embed editor launcher, Sliders icon, or login modal markup
   assert.equal(footerSrc.includes('Private Website Content & Design Editor'), false);
   assert.equal(footerSrc.includes('PasscodeModal'), false);
-  assert.ok(footerSrc.includes('canUseEditor'));
+  assert.equal(footerSrc.includes('AdminEditorLauncher'), false);
+  assert.equal(footerSrc.includes('Sliders'), false);
+  assert.equal(footerSrc.includes('canUseEditor'), false);
 
-  // Ctrl+Shift+E handler in ContentContext must guard cleanly with `if (!canUseEditor) return;`
+  // Ctrl+Shift+E handler in ContentContext must guard cleanly with `if (!canUseEditor) return;` AND restrict to /admin
   assert.ok(contentCtxSrc.includes('if (!canUseEditor) return;'));
+  assert.ok(contentCtxSrc.includes("if (cleanPath !== '/admin') return;"));
 
   // Lazy-loaded admin components fail closed when rendered under anonymous context
   const launcherHtml = renderToStaticMarkup(
@@ -605,11 +608,13 @@ test('Private Website Content & Design Editor stays strictly hidden from anonymo
   );
   assert.equal(modalHtml, '');
 
-  // ShowreelModal removes inline CMS upload/forms into lazy ShowreelAdminManager which fails closed when anonymous
+  // ShowreelModal is strictly a public player with zero CMS admin/upload/input imports
   const showreelModalSrc = readFileSync(resolve(process.cwd(), 'src/components/ShowreelModal.tsx'), 'utf8');
   assert.equal(showreelModalSrc.includes('uploadCmsMediaFile'), false);
+  assert.equal(showreelModalSrc.includes('ShowreelAdminManager'), false);
   assert.equal(showreelModalSrc.includes('<input'), false);
   assert.equal(showreelModalSrc.includes('Add Videos to Showreel'), false);
+  assert.equal(showreelModalSrc.includes('Add Video'), false);
 
   const showreelAdminModule = await import('../components/editor/ShowreelAdminManager.tsx');
   const showreelAdminHtml = renderToStaticMarkup(
@@ -629,6 +634,66 @@ test('Private Website Content & Design Editor stays strictly hidden from anonymo
   // Query parameters (?edit=, ?editor=, ?cms=) must never open CMS modal or unlock editor mode
   assert.equal(/\?\s*(edit|editor|cms)/i.test(contentCtxSrc), false);
   assert.equal(contentCtxSrc.includes('isAuthorizedRef.current'), true);
+
+  // Admin navigation routes normalize cleanly while public routes stay pure
+  const { isAdminRoutePath, normalizeAppRoute } = await import('./navigation.ts');
+  assert.equal(isAdminRoutePath('/'), false);
+  assert.equal(isAdminRoutePath('/privacy'), false);
+  assert.equal(isAdminRoutePath('/admin'), true);
+  assert.equal(isAdminRoutePath('/admin/dashboard'), true);
+  assert.equal(normalizeAppRoute('/admin'), '/admin');
+  assert.equal(normalizeAppRoute('/admin/dashboard'), '/admin/dashboard');
+  assert.equal(normalizeAppRoute('/admin/content'), '/admin/content');
+  assert.equal(normalizeAppRoute('/admin/portfolio'), '/admin/portfolio');
+  assert.equal(normalizeAppRoute('/admin/showreel'), '/admin/showreel');
+  assert.equal(normalizeAppRoute('/admin/media'), '/admin/media');
+  assert.equal(normalizeAppRoute('/admin/unknown-subpage'), '/admin/dashboard');
+
+  // AdminLoginPage renders dedicated WordPress-style login page without public sections or CMS panels
+  const { AdminLoginPage } = await import('../admin/AdminLoginPage.tsx');
+  const loginHtml = renderToStaticMarkup(
+    React.createElement(
+      ContentProvider,
+      null,
+      React.createElement(AdminLoginPage, {
+        onSuccessRedirect: () => {},
+        onReturnToPublicSite: () => {},
+      })
+    )
+  );
+  assert.ok(loginHtml.includes('SECURE WEBSITE ADMINISTRATION'));
+  assert.ok(loginHtml.includes('SGS AI Marketing CMS'));
+  assert.ok(loginHtml.includes('Sign in with your authorised administrator account.'));
+  assert.ok(loginHtml.includes('Sign In to CMS'));
+  assert.ok(loginHtml.includes('Return to Public Website'));
+  assert.ok(loginHtml.includes('aria-label="Show password"'));
+  assert.equal(loginHtml.includes('Published Portfolio Entries'), false);
+  assert.equal(loginHtml.includes('WE BUILD BRANDS'), false);
+
+  // ProtectedAdminRoute fails closed when unauthenticated and never renders protected children
+  const { ProtectedAdminRoute } = await import('../auth/ProtectedAdminRoute.tsx');
+  const protectedHtml = renderToStaticMarkup(
+    React.createElement(
+      ContentProvider,
+      null,
+      React.createElement(ProtectedAdminRoute, {
+        currentRoute: '/admin/dashboard',
+        onRedirectToLogin: () => {},
+        onNavigateHome: () => {},
+        children: React.createElement('div', null, 'SECRET_CMS_DASHBOARD_CHILDREN'),
+      })
+    )
+  );
+  assert.equal(protectedHtml.includes('SECRET_CMS_DASHBOARD_CHILDREN'), false);
+
+  // PublicWebsite & App cleanly separate public bundle from lazy AdminPortalRouter
+  const appSrc = readFileSync(resolve(process.cwd(), 'src/App.tsx'), 'utf8');
+  const publicSiteSrc = readFileSync(resolve(process.cwd(), 'src/public/PublicWebsite.tsx'), 'utf8');
+  assert.ok(appSrc.includes("import('./admin/AdminPortalRouter.tsx')"));
+  assert.equal(publicSiteSrc.includes('EditorToolbar'), false);
+  assert.equal(publicSiteSrc.includes('EditorDrawer'), false);
+  assert.equal(publicSiteSrc.includes('AdminLoginPage'), false);
+  assert.equal(publicSiteSrc.includes('AdminPortalRouter'), false);
 
   // Strict media upload allowlist and security rejections
   const { validateMediaUploadFile } = await import('../lib/mediaUpload.ts');
