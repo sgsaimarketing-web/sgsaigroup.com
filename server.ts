@@ -44,6 +44,7 @@ const ENV_CMS_PASSCODE = (process.env.CMS_PASSCODE || '').trim();
 const SESSION_SECRET =
   (process.env.CMS_SESSION_SECRET || '').trim() || crypto.randomBytes(32).toString('hex');
 const SESSION_TTL_MS = 1000 * 60 * 60 * 12; // 12 hours
+const LOCAL_SETUP_TOKEN = (process.env.CMS_LOCAL_SETUP_TOKEN || '').trim();
 const MAX_IMAGE_UPLOAD_BYTES = 15 * 1024 * 1024; // 15 MB limit for images
 const MAX_VIDEO_UPLOAD_BYTES = 50 * 1024 * 1024; // 50 MB limit for videos
 const ALLOWED_IMAGE_UPLOAD_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.avif']);
@@ -920,6 +921,34 @@ app.get('/api/auth/status', (req: Request, res: Response) => {
 });
 
 app.post('/api/auth/setup', (req: Request, res: Response) => {
+  const remoteAddress = req.socket.remoteAddress || '';
+  const isLoopback =
+    remoteAddress === '127.0.0.1' ||
+    remoteAddress === '::1' ||
+    remoteAddress === '::ffff:127.0.0.1';
+  const suppliedSetupToken =
+    typeof req.headers['x-cms-setup-token'] === 'string'
+      ? req.headers['x-cms-setup-token'].trim()
+      : '';
+  const hasValidSetupToken =
+    LOCAL_SETUP_TOKEN.length >= 24 &&
+    suppliedSetupToken.length === LOCAL_SETUP_TOKEN.length &&
+    crypto.timingSafeEqual(
+      Buffer.from(suppliedSetupToken, 'utf8'),
+      Buffer.from(LOCAL_SETUP_TOKEN, 'utf8')
+    );
+
+  // Never allow an arbitrary remote visitor to claim an unconfigured CMS.
+  // Local development may initialise directly; any remote recovery requires
+  // an explicit high-entropy one-time token supplied by the operator.
+  if (!isLoopback && !hasValidSetupToken) {
+    res.status(403).json({
+      success: false,
+      error: 'Initial CMS setup is restricted to localhost or an authorised recovery token.',
+    });
+    return;
+  }
+
   const currentMode = getServerAuthMode();
   if (currentMode !== 'setup_required') {
     res.status(409).json({
