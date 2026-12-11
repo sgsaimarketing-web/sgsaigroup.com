@@ -160,6 +160,10 @@ export const NiraeAi: React.FC<NiraeAiProps> = ({
             Practical systems that help teams organise operational information and act with greater clarity.
           </p>
 
+          <p className="mt-2 type-meta text-[#94A3B8]">
+            Designed around Malaysian operational and compliance workflows.
+          </p>
+
           <p className="mt-4 type-label text-white/95 tracking-[0.01em] border-l-2 border-[#2563EB] pl-3.5">
             Observe. Organise. Act.
           </p>

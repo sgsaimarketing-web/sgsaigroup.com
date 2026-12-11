@@ -74,13 +74,6 @@ const NIRAE_EARLY_ACCESS_TEMPLATE =
 const COMPLIMENTARY_AUDIT_TEMPLATE =
   'I would like to request the Complimentary 2-Page Brand & Digital Presence Audit. Business name: [add name]. Website or social page: [add link].';
 
-const ENGAGEMENT_SCOPES = [
-  'Start & Build',
-  'Grow & Scale',
-  'Transform & Lead',
-  'Advisory / Not Sure Yet',
-];
-
 export const Contact: React.FC<ContactProps> = ({
   preselectedObjective,
   preselectedPathway,
@@ -832,6 +825,24 @@ export const Contact: React.FC<ContactProps> = ({
                 {brandAudit.description}
               </p>
 
+              {brandAudit.deliverables && brandAudit.deliverables.length > 0 && (
+                <ul
+                  className="mt-5 grid gap-3 sm:grid-cols-3"
+                  aria-label="What the complimentary audit includes"
+                >
+                  {brandAudit.deliverables.slice(0, 3).map((item) => (
+                    <li
+                      key={`${item.num}-${item.title}`}
+                      className="rounded-md border border-white/10 bg-white/[0.04] p-4"
+                    >
+                      <span className="type-meta font-semibold text-[#38BDF8]">{item.num}</span>
+                      <p className="mt-1 type-label text-white">{item.title}</p>
+                      <p className="mt-1 type-meta text-[#94A3B8]">{item.description}</p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+
               <p className="mt-3 type-meta text-[#94A3B8]">
                 {brandAudit.qualificationNote}
               </p>
@@ -1211,11 +1222,7 @@ export const Contact: React.FC<ContactProps> = ({
                       )}
                     </div>
 
-                    <div
-                      className={`contact-form-grid grid ${
-                        device === 'mobile' ? 'grid-cols-1' : 'grid-cols-1 min-[641px]:grid-cols-2'
-                      } gap-3.5 min-w-0`}
-                    >
+                    <div className="contact-form-grid grid grid-cols-1 gap-3.5 min-w-0">
                       <div className="min-w-0 w-full">
                         <label htmlFor="email" className="block type-label text-[#101318]">
                           Work Email *
@@ -1303,24 +1310,6 @@ export const Contact: React.FC<ContactProps> = ({
                         </select>
                       </div>
 
-                      <div className="min-w-0 w-full">
-                        <label htmlFor="engagementPathway" className="block type-label text-[#101318]">
-                          Engagement Scope <span className="text-[#64748B] font-normal">(Optional)</span>
-                        </label>
-                        <select
-                          id="engagementPathway"
-                          value={formData.engagementPathway}
-                          onChange={(e) => setFormData({ ...formData, engagementPathway: e.target.value })}
-                          className="mt-1.5 w-full min-w-0 max-w-full box-border rounded-md border border-black/[0.12] bg-[#F8FAFC] px-4 py-3 min-h-[46px] type-control text-[#101318] focus:border-[#2563EB] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#2563EB]"
-                        >
-                          <option value="">Select business stage</option>
-                          {ENGAGEMENT_SCOPES.map((scope) => (
-                            <option key={scope} value={scope}>
-                              {scope}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
                     </div>
 
                     <div className="min-w-0 w-full">
