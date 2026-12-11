@@ -86,8 +86,8 @@ test('expertise section contains headline progression and all 6 core capabilitie
       'Brand Strategy & Creative',
       'Digital Marketing',
       'Content & Media Production',
-      'AI Applications & Engineering',
-      'Business Process Automation',
+      'Business Applications & AI Engineering',
+      'Workflow Automation',
       'Websites & Digital Experiences',
     ]
   );
@@ -198,7 +198,7 @@ test('selected work has 5 domain categories and 14 factual case study dossiers',
 
 test('contact section preserves verified direct communication links', () => {
   assert.equal(CONTACT_CONTENT.details[0].value, '+60 11-3944 0907');
-  assert.equal(CONTACT_CONTENT.details[0].subtext, 'Founder · AI Business Solutions Consultant');
+  assert.equal(CONTACT_CONTENT.details[0].subtext, 'Founder · Strategy & AI Solutions');
   assert.equal(CONTACT_CONTENT.details[0].subtext?.includes('Executive Director'), false);
   assert.equal(CONTACT_CONTENT.details[1].value, '+60 17-270 8575');
   assert.equal(CONTACT_CONTENT.details[2].value, 'marketing@sgsaigroup.com');

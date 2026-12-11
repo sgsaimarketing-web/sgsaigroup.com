@@ -445,19 +445,19 @@ export const WHO_WE_ARE_CONTENT: WhoWeAreContent = {
       "id": "Start & Build",
       "title": "START & BUILD",
       "audience": "New Ventures · Specialist Brands",
-      "summary": "Establish a credible brand, digital presence and sales foundation."
+      "summary": "Establish your brand and digital foundation."
     },
     {
       "id": "Grow & Scale",
       "title": "GROW & SCALE",
       "audience": "SMEs · Regional Brands",
-      "summary": "Strengthen campaigns, content, commerce and customer acquisition."
+      "summary": "Strengthen campaigns, commerce and enquiries."
     },
     {
       "id": "Transform & Lead",
       "title": "TRANSFORM & LEAD",
       "audience": "Operations · Growing Organisations",
-      "summary": "Improve operations through custom systems, automation and NIRAE technology."
+      "summary": "Improve operations through systems and automation."
     }
   ]
 };
@@ -541,14 +541,14 @@ export const EXPERTISE_CONTENT: ExpertiseContent = {
     },
     {
       "num": "04",
-      "title": "AI Applications & Engineering",
-      "description": "Custom applications, internal tools and dashboards built around real workflows.",
+      "title": "Business Applications & AI Engineering",
+      "description": "Custom portals, dashboards and intelligent tools designed around real workflows.",
       "iconName": "cpu"
     },
     {
       "num": "05",
-      "title": "Business Process Automation",
-      "description": "Automated reporting, data entry and file handling that reduce repetitive work.",
+      "title": "Workflow Automation",
+      "description": "Automated reporting, document handling and routine processes that reduce repetitive work.",
       "iconName": "settings"
     },
     {
@@ -1722,7 +1722,7 @@ export const CONTACT_CONTENT: ContactContent = {
     {
       "label": "Phone & WhatsApp · TK",
       "value": "+60 11-3944 0907",
-      "subtext": "Founder · AI Business Solutions Consultant",
+      "subtext": "Founder · Strategy & AI Solutions",
       "href": "tel:+601139440907",
       "type": "tel"
     },
@@ -1752,8 +1752,24 @@ export const CONTACT_CONTENT: ContactContent = {
   "brandAudit": {
     "eyebrow": "COMPLIMENTARY REVIEW",
     "headline": "Start with a clearer view.",
-    "description": "Request a complimentary two-page Brand & Digital Presence Audit highlighting priority gaps and practical next steps.",
-    "deliverables": [],
+    "description": "Receive a focused two-page Brand & Digital Presence Audit covering three priority gaps, practical improvements and recommended next steps.",
+    "deliverables": [
+      {
+        "num": "01",
+        "title": "Priority gaps",
+        "description": "The three issues most likely to weaken clarity, credibility or conversion."
+      },
+      {
+        "num": "02",
+        "title": "Practical improvements",
+        "description": "Focused changes suited to your current business stage and resources."
+      },
+      {
+        "num": "03",
+        "title": "Recommended next steps",
+        "description": "A clear sequence for improving your brand and digital presence."
+      }
+    ],
     "ctaLabel": "Request Complimentary Audit",
     "qualificationNote": "Available to selected Malaysian SMEs and growing brands. No obligation."
   }

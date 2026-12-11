@@ -538,7 +538,7 @@ describe('Contact Form Direct Routing & Media CMS Verification', () => {
     assert.strictEqual(hydratedDefault.contact.brandAudit?.eyebrow, 'COMPLIMENTARY REVIEW');
     assert.strictEqual(hydratedDefault.contact.brandAudit?.headline, 'Start with a clearer view.');
     assert.strictEqual(hydratedDefault.contact.brandAudit?.ctaLabel, 'Request Complimentary Audit');
-    assert.strictEqual(hydratedDefault.contact.brandAudit?.deliverables?.length ?? 0, 0);
+    assert.strictEqual(hydratedDefault.contact.brandAudit?.deliverables?.length ?? 0, 3);
 
     const hydratedLegacyUpgrade = hydrateSiteData({
       hero: {
