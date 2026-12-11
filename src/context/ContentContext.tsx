@@ -137,6 +137,7 @@ const LEGACY_SEO_DESCRIPTIONS = new Set([
 ]);
 const LEGACY_CONTACT_SUBTEXTS = new Set([
   'AI Business Solutions Consultant · Executive Director',
+  'Founder · AI Business Solutions Consultant',
 ]);
 const LEGACY_FOOTER_TAGLINES = new Set([
   'Strategy-led. Human-led. AI-powered. Driven by NIRA™ — SGS AI Group’s commercial AI media engine.',
@@ -186,6 +187,14 @@ const LEGACY_EXPERTISE_CAPABILITY_TITLES_V11 = [
   'Custom Applications',
   'Workflow Automation',
   'Compliance Systems',
+];
+const LEGACY_EXPERTISE_CAPABILITY_TITLES_V12 = [
+  'Brand Strategy & Creative',
+  'Digital Marketing',
+  'Content & Media Production',
+  'AI Applications & Engineering',
+  'Business Process Automation',
+  'Websites & Digital Experiences',
 ];
 const LEGACY_EXPERTISE_CAPABILITY_DESCS_V10 = new Set([
   'Brand positioning, visual identity and campaign systems designed to improve recognition, consistency and commercial relevance.',
@@ -1117,6 +1126,10 @@ export function hydrateSiteData(
       incomingExpertise.capabilities.every(
         (cap, idx) => cap.title?.trim() === LEGACY_EXPERTISE_CAPABILITY_TITLES_V11[idx]
       )) ||
+      (incomingExpertise.capabilities.length === LEGACY_EXPERTISE_CAPABILITY_TITLES_V12.length &&
+        incomingExpertise.capabilities.every(
+          (cap, idx) => cap.title?.trim() === LEGACY_EXPERTISE_CAPABILITY_TITLES_V12[idx]
+        )) ||
       (incomingExpertise.capabilities.length === DEFAULT_SITE_DATA.expertise.capabilities.length &&
         incomingExpertise.capabilities.every((cap) =>
           LEGACY_EXPERTISE_CAPABILITY_DESCS_V10.has(cap.description?.trim() || '')
@@ -1192,7 +1205,7 @@ export function hydrateSiteData(
         ...detail,
         value: isLegacyVal ? OFFICIAL_PUBLIC_EMAIL : detail.value,
         href: isLegacyHref ? `mailto:${OFFICIAL_PUBLIC_EMAIL}` : detail.href,
-        subtext: isLegacySubtext ? 'Founder · AI Business Solutions Consultant' : detail.subtext,
+        subtext: isLegacySubtext ? DEFAULT_SITE_DATA.contact.details[0]?.subtext : detail.subtext,
       };
     });
   }
@@ -1222,6 +1235,9 @@ export function hydrateSiteData(
   const isV11AuditDesc =
     incomingAuditDesc ===
     'Request a complimentary two-page Brand & Digital Presence Audit. We will review how your business currently appears, identify priority gaps and outline practical next steps.';
+  const isV12AuditDesc =
+    incomingAuditDesc ===
+    'Request a complimentary two-page Brand & Digital Presence Audit highlighting priority gaps and practical next steps.';
   const incomingAuditCta = incomingAudit?.ctaLabel?.trim();
   const isV11AuditCta = incomingAuditCta === 'Request My Complimentary Audit';
 
@@ -1230,10 +1246,10 @@ export function hydrateSiteData(
     : {
         eyebrow: cleanAuditText(incomingAudit?.eyebrow, defaultBrandAudit.eyebrow, 100),
         headline: cleanAuditText(incomingAudit?.headline, defaultBrandAudit.headline, 180),
-        description: isV11AuditDesc
+        description: isV11AuditDesc || isV12AuditDesc
           ? defaultBrandAudit.description
           : cleanAuditText(incomingAudit?.description, defaultBrandAudit.description, 500),
-        deliverables: Array.isArray(incomingAudit?.deliverables)
+        deliverables: Array.isArray(incomingAudit?.deliverables) && incomingAudit.deliverables.length > 0
           ? incomingAudit.deliverables
           : defaultBrandAudit.deliverables,
         ctaLabel: isV11AuditCta
