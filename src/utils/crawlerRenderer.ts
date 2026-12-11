@@ -522,6 +522,14 @@ export function hydrateCrawlerSiteData(raw: unknown): SiteData {
     'Workflow Automation',
     'Compliance Systems',
   ];
+  const LEGACY_V12_EXPERTISE_TITLES = [
+    'Brand Strategy & Creative',
+    'Digital Marketing',
+    'Content & Media Production',
+    'AI Applications & Engineering',
+    'Business Process Automation',
+    'Websites & Digital Experiences',
+  ];
   const LEGACY_V10_EXPERTISE_DESCS = new Set([
     'Brand positioning, visual identity and campaign systems designed to improve recognition, consistency and commercial relevance.',
     'Targeted social content, paid campaigns and conversion journeys focused on meaningful enquiries and measurable business outcomes.',
@@ -548,6 +556,8 @@ export function hydrateCrawlerSiteData(raw: unknown): SiteData {
   const isUntouchedV11Caps =
     (rawCapabilities.length === LEGACY_V11_EXPERTISE_TITLES.length &&
       rawCapabilities.every((cap, idx) => cap.title === LEGACY_V11_EXPERTISE_TITLES[idx])) ||
+    (rawCapabilities.length === LEGACY_V12_EXPERTISE_TITLES.length &&
+      rawCapabilities.every((cap, idx) => cap.title === LEGACY_V12_EXPERTISE_TITLES[idx])) ||
     (rawCapabilities.length === EXPERTISE_CONTENT.capabilities.length &&
       rawCapabilities.every((cap) => LEGACY_V10_EXPERTISE_DESCS.has(cap.description)));
   const capabilities = isUntouchedV11Caps ? EXPERTISE_CONTENT.capabilities : rawCapabilities;
@@ -1010,8 +1020,9 @@ export function hydrateCrawlerSiteData(raw: unknown): SiteData {
             const isLegacyHref = safeHref.toLowerCase() === 'mailto:sgsaimarketing@gmail.com';
             const rawSubtext = typeof detail.subtext === 'string' ? detail.subtext.trim() : fallbackDetail?.subtext;
             const upgradedSubtext =
-              rawSubtext === 'AI Business Solutions Consultant · Executive Director'
-                ? 'Founder · AI Business Solutions Consultant'
+              rawSubtext === 'AI Business Solutions Consultant · Executive Director' ||
+              rawSubtext === 'Founder · AI Business Solutions Consultant'
+                ? CONTACT_CONTENT.details[0]?.subtext
                 : rawSubtext;
             return {
               label: asNonEmptyString(detail.label, fallbackDetail?.label || ''),
@@ -1091,10 +1102,23 @@ export function hydrateCrawlerSiteData(raw: unknown): SiteData {
           headline: asNonEmptyString(rawBrandAudit.headline, DEFAULT_BRAND_AUDIT_CONTENT.headline),
           description:
             rawBrandAuditDesc ===
-            'Request a complimentary two-page Brand & Digital Presence Audit. We will review how your business currently appears, identify priority gaps and outline practical next steps.'
+              'Request a complimentary two-page Brand & Digital Presence Audit. We will review how your business currently appears, identify priority gaps and outline practical next steps.' ||
+            rawBrandAuditDesc ===
+              'Request a complimentary two-page Brand & Digital Presence Audit highlighting priority gaps and practical next steps.'
               ? DEFAULT_BRAND_AUDIT_CONTENT.description
               : rawBrandAuditDesc,
-          deliverables: Array.isArray(rawBrandAudit.deliverables) ? [] : DEFAULT_BRAND_AUDIT_CONTENT.deliverables,
+          deliverables:
+            Array.isArray(rawBrandAudit.deliverables) && rawBrandAudit.deliverables.length > 0
+              ? rawBrandAudit.deliverables
+                  .filter(isPlainObject)
+                  .slice(0, 3)
+                  .map((item, idx) => ({
+                    num: asNonEmptyString(item.num, String(idx + 1).padStart(2, '0')),
+                    title: asNonEmptyString(item.title, ''),
+                    description: asNonEmptyString(item.description, ''),
+                  }))
+                  .filter((item) => item.title && item.description)
+              : DEFAULT_BRAND_AUDIT_CONTENT.deliverables,
           ctaLabel:
             rawBrandAuditCta === 'Request My Complimentary Audit'
               ? DEFAULT_BRAND_AUDIT_CONTENT.ctaLabel
@@ -1310,6 +1334,17 @@ export function renderCrawlerSemanticHtml(data: SiteData): string {
     })
     .join('\n          ');
 
+  const auditDeliverablesHtml = (data.contact.brandAudit?.deliverables || [])
+    .slice(0, 3)
+    .map(
+      (item) => `<li class="rounded-lg border border-white/10 bg-white/5 p-4">
+                <p class="text-xs font-semibold text-sky-400">${escapeHtml(item.num)}</p>
+                <p class="mt-1 text-sm font-semibold text-white">${escapeHtml(item.title)}</p>
+                <p class="mt-1 text-xs leading-relaxed text-slate-400">${escapeHtml(item.description)}</p>
+              </li>`
+    )
+    .join('\n              ');
+
   const primaryCtaHref = sanitizePublicUrl(data.hero.primaryCta.href, { allowHash: true }) || '#our-work';
   const secondaryCtaHref = sanitizePublicUrl(data.hero.secondaryCta.href, { allowHash: true }) || '#showreel';
 
@@ -1388,6 +1423,7 @@ export function renderCrawlerSemanticHtml(data: SiteData): string {
             <p class="text-xs font-semibold uppercase tracking-[0.2em] text-sky-400 mb-3">NIRAE AI · TECHNOLOGY BY ${escapeHtml(data.config.brandName.trim().toUpperCase())}</p>
             <h2 class="text-3xl md:text-5xl font-extrabold tracking-tight mb-4">Intelligence that brings business into focus.</h2>
             <p class="text-lg text-slate-300 max-w-3xl mb-3 leading-relaxed">Practical systems that help teams organise operational information and act with greater clarity.</p>
+            <p class="text-sm text-slate-400 max-w-3xl mb-3 leading-relaxed">Designed around Malaysian operational and compliance workflows.</p>
             <p class="text-sm font-semibold text-white/90 mb-8">Observe. Organise. Act.</p>
             <div class="flex flex-wrap gap-3 mb-10">
               <a href="#our-work" class="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white">Explore NIRAE Systems</a>
@@ -1433,6 +1469,7 @@ export function renderCrawlerSemanticHtml(data: SiteData): string {
               <h3 class="text-2xl md:text-3xl font-extrabold text-white mb-2">${escapeHtml(COMPLIMENTARY_AUDIT_PUBLIC_NAME)}</h3>
               <p class="text-base font-semibold text-white/95 mb-2">${escapeHtml(data.contact.brandAudit?.headline || DEFAULT_BRAND_AUDIT_CONTENT.headline)}</p>
               <p class="text-slate-300 text-sm leading-relaxed max-w-3xl mb-3">${escapeHtml(data.contact.brandAudit?.description || DEFAULT_BRAND_AUDIT_CONTENT.description)}</p>
+              ${auditDeliverablesHtml ? `<ul class="grid gap-3 md:grid-cols-3 my-5">${auditDeliverablesHtml}</ul>` : ''}
               <p class="text-xs text-slate-400">${escapeHtml(data.contact.brandAudit?.qualificationNote || DEFAULT_BRAND_AUDIT_CONTENT.qualificationNote)}</p>
             </div>
             <div class="grid lg:grid-cols-12 gap-10">

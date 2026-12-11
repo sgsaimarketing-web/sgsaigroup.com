@@ -23,8 +23,24 @@ export const DEFAULT_BRAND_AUDIT_CONTENT: BrandAuditConfig = {
   eyebrow: 'COMPLIMENTARY REVIEW',
   headline: 'Start with a clearer view.',
   description:
-    'Request a complimentary two-page Brand & Digital Presence Audit highlighting priority gaps and practical next steps.',
-  deliverables: [],
+    'Receive a focused two-page Brand & Digital Presence Audit covering three priority gaps, practical improvements and recommended next steps.',
+  deliverables: [
+    {
+      num: '01',
+      title: 'Priority gaps',
+      description: 'The three issues most likely to weaken clarity, credibility or conversion.',
+    },
+    {
+      num: '02',
+      title: 'Practical improvements',
+      description: 'Focused changes suited to your current business stage and resources.',
+    },
+    {
+      num: '03',
+      title: 'Recommended next steps',
+      description: 'A clear sequence for improving your brand and digital presence.',
+    },
+  ],
   ctaLabel: 'Request Complimentary Audit',
   qualificationNote: 'Available to selected Malaysian SMEs and growing brands. No obligation.',
 };

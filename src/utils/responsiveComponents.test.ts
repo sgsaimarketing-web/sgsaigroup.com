@@ -42,6 +42,25 @@ test('Expertise removes repeated per-card CTAs, preserves accessible cards, and 
   assert.ok(html.includes('aria-label="Expertise section actions"'));
 });
 
+test('production responses enforce a restrictive Content Security Policy and remote fallback CMS setup cannot be claimed anonymously', () => {
+  const workerSrc = readFileSync(resolve(process.cwd(), 'worker.ts'), 'utf8');
+  const staticHeaders = readFileSync(resolve(process.cwd(), 'public/_headers'), 'utf8');
+  const serverSrc = readFileSync(resolve(process.cwd(), 'server.ts'), 'utf8');
+
+  for (const source of [workerSrc, staticHeaders]) {
+    assert.ok(source.includes('Content-Security-Policy'));
+    assert.ok(source.includes("default-src 'self'"));
+    assert.ok(source.includes("object-src 'none'"));
+    assert.ok(source.includes("frame-ancestors 'self'"));
+    assert.ok(source.includes('https://challenges.cloudflare.com'));
+    assert.ok(source.includes('https://*.supabase.co'));
+  }
+
+  assert.ok(serverSrc.includes('CMS_LOCAL_SETUP_TOKEN'));
+  assert.ok(serverSrc.includes('Initial CMS setup is restricted to localhost'));
+  assert.ok(serverSrc.includes('if (!isLoopback && !hasValidSetupToken)'));
+});
+
 test('Contact form enforces single-column <= 640px layout, full-width min-w-0/box-border controls, and >= 44px touch targets', () => {
   const html = renderToStaticMarkup(
     React.createElement(
@@ -55,7 +74,7 @@ test('Contact form enforces single-column <= 640px layout, full-width min-w-0/bo
   assert.equal(html.includes('sm:grid-cols-2'), false);
   assert.ok(html.includes('contact-channel-grid'));
   assert.ok(html.includes('contact-form-grid'));
-  assert.ok(html.includes('min-[641px]:grid-cols-2'));
+  assert.ok(html.includes('grid grid-cols-1 gap-3.5'));
 
   // Channel buttons stack full-width on mobile with >=44px touch target
   assert.ok(html.includes('WhatsApp Enquiry'));
@@ -63,10 +82,11 @@ test('Contact form enforces single-column <= 640px layout, full-width min-w-0/bo
   assert.ok(html.includes('contact-form-channel-btn w-full min-w-0 box-border'));
   assert.ok(html.includes('min-h-[44px]'));
 
-  // All 6 fields present with full-width, min-w-0, max-w-full, box-border, and touch target heights
-  for (const id of ['name', 'email', 'phoneOrWhatsapp', 'service', 'engagementPathway', 'message']) {
+  // The five essential fields remain; optional engagement scope was removed to reduce friction.
+  for (const id of ['name', 'email', 'phoneOrWhatsapp', 'service', 'message']) {
     assert.ok(html.includes(`id="${id}"`), `Missing field #${id}`);
   }
+  assert.equal(html.includes('id="engagementPathway"'), false);
   assert.ok(html.includes('min-h-[46px]'));
   assert.ok(html.includes('min-h-[96px]'));
   assert.ok(html.includes('min-h-[48px]'));
@@ -219,7 +239,7 @@ test('Typography system eliminates font-black, font-mono counters, sub-12px copy
     React.createElement(ContentProvider, null, React.createElement(Contact, {}))
   );
   assert.equal(contactHtml.includes('sm:text-sm'), false);
-  for (const fieldId of ['name', 'email', 'phoneOrWhatsapp', 'service', 'engagementPathway', 'message']) {
+  for (const fieldId of ['name', 'email', 'phoneOrWhatsapp', 'service', 'message']) {
     const fieldMatch = contactHtml.match(new RegExp(`<[^>]+id="${fieldId}"[^>]*>`));
     assert.ok(fieldMatch?.[0], `Expected rendered control #${fieldId}`);
     assert.ok(fieldMatch[0].includes('type-control'), `Control #${fieldId} must use type-control (1rem)`);
@@ -457,16 +477,17 @@ test('Contact renders restrained Complimentary Brand & Digital Audit card cleanl
     React.createElement(ContentProvider, null, React.createElement(Contact, {}))
   );
 
-  // Restrained audit offer card copy inside #contact without 2 deliverable boxes
+  // Restrained audit offer card with three concrete deliverables.
   assert.ok(defaultHtml.includes('COMPLIMENTARY REVIEW'));
   assert.ok(defaultHtml.includes('Start with a clearer view.'));
   assert.ok(
     defaultHtml.includes(
-      'Request a complimentary two-page Brand &amp; Digital Presence Audit highlighting priority gaps and practical next steps.'
+      'Receive a focused two-page Brand &amp; Digital Presence Audit covering three priority gaps, practical improvements and recommended next steps.'
     )
   );
-  assert.equal(defaultHtml.includes('DELIVERABLE 01'), false);
-  assert.equal(defaultHtml.includes('DELIVERABLE 02'), false);
+  assert.ok(defaultHtml.includes('Priority gaps'));
+  assert.ok(defaultHtml.includes('Practical improvements'));
+  assert.ok(defaultHtml.includes('Recommended next steps'));
   assert.ok(defaultHtml.includes('href="#contact-enquiry-form"'));
   assert.ok(defaultHtml.includes('Request Complimentary Audit'));
   assert.ok(defaultHtml.includes('Available to selected Malaysian SMEs and growing brands. No obligation.'));
@@ -495,7 +516,7 @@ test('Contact renders restrained Complimentary Brand & Digital Audit card cleanl
   assert.ok(defaultHtml.includes('+60 17-270 8575'));
   assert.ok(defaultHtml.includes('marketing@sgsaigroup.com'));
 
-  // When Complimentary Brand & Digital Audit is active, #service selects it, #engagementPathway defaults to Advisory / Not Sure Yet, and unified #message brief updates label/CTA
+  // When the audit is active, #service selects it and the unified brief updates label/CTA.
   const auditActiveHtml = renderToStaticMarkup(
     React.createElement(
       ContentProvider,
@@ -512,11 +533,7 @@ test('Contact renders restrained Complimentary Brand & Digital Audit card cleanl
       '<option value="Complimentary Brand &amp; Digital Audit" selected="">Complimentary Brand &amp; Digital Audit</option>'
     )
   );
-  assert.ok(
-    auditActiveHtml.includes(
-      '<option value="Advisory / Not Sure Yet" selected="">Advisory / Not Sure Yet</option>'
-    )
-  );
+  assert.equal(auditActiveHtml.includes('id="engagementPathway"'), false);
   assert.ok(auditActiveHtml.includes('id="message"'));
   assert.ok(auditActiveHtml.includes('Business, Website &amp; Social Links *'));
   assert.ok(auditActiveHtml.includes('Submit Audit Request'));
