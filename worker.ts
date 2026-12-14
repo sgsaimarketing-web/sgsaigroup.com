@@ -4,10 +4,12 @@ import {
   applyAdminNoIndexMeta,
   hydrateCrawlerSiteData,
   injectPrerenderedPrivacyHtml,
+  injectPrerenderedGrowthHtml,
   injectPrerenderedRootHtml,
   renderLlmsMarkdown,
   renderSitemapXml,
 } from './src/utils/crawlerRenderer.ts';
+import { getCaseStudySlug, getGrowthPage } from './src/data/growthPages.ts';
 import {
   computeSubmissionHash,
   computeSubmissionWindow,
@@ -1010,6 +1012,65 @@ async function handleRetryEnquiryNotification(
   );
 }
 
+async function handleAdminDiagnostics(
+  request: Request,
+  env: WorkerEnv,
+  origin: string
+): Promise<Response> {
+  const serviceRoleKey = env.SUPABASE_SERVICE_ROLE_KEY?.trim() || '';
+  const supabaseOrigin = await resolveServiceSupabaseOrigin(env, origin);
+  const publicCfg = await resolvePublicSupabaseConfig(env, origin);
+
+  if (!supabaseOrigin || !serviceRoleKey || !publicCfg?.anonKey) {
+    return jsonResponse(
+      { success: false, error: 'Production Supabase server configuration is incomplete.' },
+      503
+    );
+  }
+
+  const adminEmail = await verifyAdminBearerFromWorker(
+    request,
+    supabaseOrigin,
+    serviceRoleKey,
+    publicCfg.anonKey
+  );
+  if (!adminEmail) {
+    return jsonResponse({ success: false, error: 'Unauthorized: CMS admin token required.' }, 401);
+  }
+
+  let enquiryStoreReachable = false;
+  try {
+    const tableRes = await fetch(`${supabaseOrigin}/rest/v1/contact_enquiries?select=id&limit=1`, {
+      method: 'GET',
+      headers: {
+        apikey: serviceRoleKey,
+        Authorization: `Bearer ${serviceRoleKey}`,
+        Accept: 'application/json',
+      },
+    });
+    enquiryStoreReachable = tableRes.ok;
+  } catch {
+    enquiryStoreReachable = false;
+  }
+
+  const rawGtmId = (env.VITE_GTM_CONTAINER_ID || env.GTM_CONTAINER_ID || '').trim();
+  return jsonResponse({
+    success: true,
+    checkedAt: new Date().toISOString(),
+    checks: {
+      supabasePublic: Boolean(publicCfg.url && publicCfg.anonKey),
+      supabaseServer: Boolean(supabaseOrigin && serviceRoleKey),
+      enquiryStore: enquiryStoreReachable,
+      turnstile: Boolean(
+        (env.VITE_TURNSTILE_SITE_KEY || env.TURNSTILE_SITE_KEY || '').trim() &&
+        env.TURNSTILE_SECRET_KEY?.trim()
+      ),
+      resend: Boolean(env.RESEND_API_KEY?.trim() && env.ENQUIRY_NOTIFY_EMAIL?.trim()),
+      gtmEnvironment: /^GTM-[A-Z0-9]{5,12}$/i.test(rawGtmId),
+    },
+  }, 200);
+}
+
 export default {
   async fetch(request: Request, env: WorkerEnv, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
@@ -1074,6 +1135,16 @@ export default {
       );
     }
 
+    if (pathname === '/api/admin/diagnostics') {
+      if (method === 'GET') {
+        return handleAdminDiagnostics(request, env, url.origin);
+      }
+      return jsonResponse(
+        { success: false, code: 'METHOD_NOT_ALLOWED', error: 'Method not allowed.' },
+        405
+      );
+    }
+
     const isPotentialIndexNow =
       /^\/[a-zA-Z0-9_-]{8,128}\.txt$/.test(pathname) &&
       pathname !== '/robots.txt' &&
@@ -1094,12 +1165,14 @@ export default {
     }
 
     const isAdminRoute = pathname === '/admin' || pathname.startsWith('/admin/');
+    const isGrowthRoute = Boolean(getGrowthPage(pathname) || getCaseStudySlug(pathname));
 
     const isHandledRoute =
       pathname === '/' ||
       pathname === '/index.html' ||
       pathname === '/privacy' ||
       pathname === '/privacy/' ||
+      isGrowthRoute ||
       isAdminRoute ||
       pathname === '/llms.txt' ||
       pathname === '/sitemap.xml';
@@ -1164,6 +1237,28 @@ export default {
         method,
         isCmsAdminUrl
       );
+    } else if (isGrowthRoute) {
+      const templateHtml = await fetchTemplateIndexHtml(env, url.origin);
+      const { siteData } = await loadLiveSiteContent(env, url.origin, templateHtml);
+      const caseSlug = getCaseStudySlug(normalizedPath);
+      if (caseSlug && !siteData.caseStudies.some((study) => study.id === caseSlug)) {
+        response = buildResponse(
+          'Not found',
+          404,
+          'text/plain; charset=utf-8',
+          'public, max-age=60',
+          method
+        );
+      } else {
+        const renderedHtml = injectPrerenderedGrowthHtml(templateHtml, siteData, normalizedPath);
+        response = buildResponse(
+          renderedHtml,
+          200,
+          'text/html; charset=utf-8',
+          'public, max-age=60, stale-while-revalidate=300',
+          method
+        );
+      }
     } else if (isAdminRoute) {
       const templateHtml = await fetchTemplateIndexHtml(env, url.origin);
       const renderedHtml = applyAdminNoIndexMeta(templateHtml);
