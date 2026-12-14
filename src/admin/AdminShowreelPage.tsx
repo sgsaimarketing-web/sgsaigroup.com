@@ -1,12 +1,21 @@
 import React, { useMemo, useState } from 'react';
-import { Eye, EyeOff, Film, ArrowUp, ArrowDown, Trash2 } from 'lucide-react';
+import { Eye, EyeOff, Film, ArrowUp, ArrowDown, Trash2, Upload, RefreshCw } from 'lucide-react';
 import { useSiteContent } from '../context/ContentContext.tsx';
 import { ShowreelAdminManager } from '../components/editor/ShowreelAdminManager.tsx';
+import {
+  IMAGE_FILE_INPUT_ACCEPT,
+  uploadCmsMediaFile,
+  uploadDataUrlAsset,
+  validateMediaUploadFile,
+} from '../lib/mediaUpload.ts';
+import { processMediaUpload } from '../utils/mediaCompressor.ts';
 import { isImageAssetUrl, isVideoAssetUrl } from '../utils/responsiveMedia.ts';
 
 export const AdminShowreelPage: React.FC = () => {
-  const { siteData, updateHero } = useSiteContent();
+  const { siteData, updateHero, getCmsAuthHeaders } = useSiteContent();
   const [selectedPreviewIndex, setSelectedPreviewIndex] = useState(0);
+  const [uploadingPosterId, setUploadingPosterId] = useState<string | null>(null);
+  const [trackError, setTrackError] = useState<string | null>(null);
 
   const manualVideos = useMemo(
     () => (Array.isArray(siteData.hero.showreelVideos) ? siteData.hero.showreelVideos : []),
@@ -104,6 +113,45 @@ export const AdminShowreelPage: React.FC = () => {
     setSelectedPreviewIndex(0);
   };
 
+  const handleUploadTrackPoster = async (
+    id: string,
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setTrackError(null);
+    setUploadingPosterId(id);
+    try {
+      const preflight = validateMediaUploadFile(file, {
+        fileName: file.name,
+        folder: 'posters',
+        contentType: file.type,
+      });
+      let uploaded;
+      try {
+        const compressed = await processMediaUpload(file, 1600, 1600, 0.84);
+        uploaded = await uploadDataUrlAsset(compressed.dataUrl, {
+          fileName: `showreel-poster-${file.name.replace(/\.[^.]+$/, '')}.webp`,
+          folder: 'posters',
+          authHeaders: getCmsAuthHeaders(),
+        });
+      } catch {
+        uploaded = await uploadCmsMediaFile(file, {
+          fileName: file.name,
+          folder: 'posters',
+          contentType: file.type || preflight.contentType,
+          authHeaders: getCmsAuthHeaders(),
+        });
+      }
+      handleUpdateField(id, { posterUrl: uploaded.url });
+    } catch (err: unknown) {
+      setTrackError(err instanceof Error ? err.message : 'Unable to upload track poster.');
+    } finally {
+      setUploadingPosterId(null);
+      e.target.value = '';
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="border-b border-white/10 pb-5">
@@ -114,7 +162,7 @@ export const AdminShowreelPage: React.FC = () => {
           Showreel Management
         </h1>
         <p className="mt-1.5 text-sm text-[#94A3B8]">
-          Upload MP4/WebM/MOV showreel videos, edit playlist titles and cover posters, reorder custom tracks, and control public visibility. Existing reels remain intact.
+          Upload MP4, M4V, MOV, WebM, MKV, AVI, or OGV showreel videos (up to 500MB), edit playlist titles and cover posters, reorder custom tracks, and control public visibility. Existing reels remain intact.
         </p>
       </div>
 
@@ -177,6 +225,14 @@ export const AdminShowreelPage: React.FC = () => {
           <h2 className="text-base font-bold text-white">
             Custom Showreel Tracks ({manualVideos.length})
           </h2>
+          {trackError && (
+            <div
+              role="alert"
+              className="rounded-md border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-200"
+            >
+              {trackError}
+            </div>
+          )}
           <div className="space-y-4">
             {manualVideos.map((item, idx) => {
               const isPublished = item.published !== false;
@@ -271,14 +327,38 @@ export const AdminShowreelPage: React.FC = () => {
                     </div>
                     <div>
                       <label className="block text-xs text-[#94A3B8] mb-1">
-                        Poster URL
+                        Poster URL or Upload
                       </label>
-                      <input
-                        type="text"
-                        value={item.posterUrl || ''}
-                        onChange={(e) => handleUpdateField(item.id, { posterUrl: e.target.value })}
-                        className="w-full min-w-0 rounded-md border border-white/15 bg-black/60 px-3 py-2 min-h-[40px] text-sm text-white focus:border-[#2563EB] focus:outline-none"
-                      />
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="text"
+                          value={item.posterUrl || ''}
+                          onChange={(e) => handleUpdateField(item.id, { posterUrl: e.target.value })}
+                          placeholder="/assets/nira-official.webp"
+                          className="flex-1 min-w-0 rounded-md border border-white/15 bg-black/60 px-3 py-2 min-h-[40px] text-sm text-white focus:border-[#2563EB] focus:outline-none"
+                        />
+                        <label
+                          className={`inline-flex items-center justify-center gap-1.5 rounded-md border border-white/15 bg-white/5 hover:bg-white/10 px-3 min-h-[40px] text-xs font-semibold text-white shrink-0 transition ${
+                            uploadingPosterId === item.id ? 'opacity-70 cursor-wait' : 'cursor-pointer'
+                          }`}
+                        >
+                          {uploadingPosterId === item.id ? (
+                            <RefreshCw className="size-3.5 animate-spin" aria-hidden="true" />
+                          ) : (
+                            <Upload className="size-3.5" aria-hidden="true" />
+                          )}
+                          <span>{uploadingPosterId === item.id ? 'Saving...' : 'Upload'}</span>
+                          <input
+                            type="file"
+                            disabled={uploadingPosterId === item.id}
+                            accept={IMAGE_FILE_INPUT_ACCEPT}
+                            onChange={(e) => {
+                              void handleUploadTrackPoster(item.id, e);
+                            }}
+                            className="sr-only"
+                          />
+                        </label>
+                      </div>
                     </div>
                   </div>
                 </div>

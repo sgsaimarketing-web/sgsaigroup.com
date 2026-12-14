@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   X,
   Plus,
@@ -10,7 +10,15 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { useSiteContent } from '../../context/ContentContext.tsx';
-import { uploadCmsMediaFile, validateMediaUploadFile } from '../../lib/mediaUpload.ts';
+import {
+  formatBytesCompact,
+  IMAGE_FILE_INPUT_ACCEPT,
+  uploadCmsMediaFile,
+  uploadDataUrlAsset,
+  validateMediaUploadFile,
+  VIDEO_FILE_INPUT_ACCEPT,
+} from '../../lib/mediaUpload.ts';
+import { processMediaUpload } from '../../utils/mediaCompressor.ts';
 import { isImageAssetUrl, isVideoAssetUrl } from '../../utils/responsiveMedia.ts';
 import type { ShowreelVideoItem } from '../../data/siteContent.ts';
 
@@ -37,31 +45,49 @@ export const ShowreelAdminManager: React.FC<ShowreelAdminManagerProps> = ({
   const [draftVideoUrl, setDraftVideoUrl] = useState('');
   const [draftPosterUrl, setDraftPosterUrl] = useState('');
   const [isUploadingVideo, setIsUploadingVideo] = useState(false);
+  const [isUploadingPoster, setIsUploadingPoster] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<number>(0);
   const [uploadStage, setUploadStage] = useState<string>('');
   const [managerError, setManagerError] = useState<string | null>(null);
   const [managerNotice, setManagerNotice] = useState<string | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
 
   // Strict fail-closed gate: never mount/execute if session expired or not active CMS admin
   if (!canUseEditor || (!isEditorOpen && !allowInAdminPage)) return null;
+
+  const handleCancelUpload = () => {
+    abortRef.current?.abort();
+    abortRef.current = null;
+    setIsUploadingVideo(false);
+    setUploadProgress(0);
+    setUploadStage('');
+    setManagerError('Video upload cancelled.');
+  };
 
   const handleUploadVideoFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
     setManagerError(null);
     setManagerNotice(null);
-    setUploadProgress(0);
-    setUploadStage('');
+    setUploadProgress(5);
+    setUploadStage('Validating video file');
 
+    let preflight;
     try {
-      validateMediaUploadFile(file, {
+      preflight = validateMediaUploadFile(file, {
         fileName: file.name,
         folder: 'videos',
         contentType: file.type,
       });
     } catch (err: unknown) {
       setManagerError(err instanceof Error ? err.message : 'Invalid video file.');
+      setUploadProgress(0);
+      setUploadStage('');
       e.target.value = '';
       return;
     }
@@ -71,8 +97,9 @@ export const ShowreelAdminManager: React.FC<ShowreelAdminManagerProps> = ({
       const result = await uploadCmsMediaFile(file, {
         fileName: file.name,
         folder: 'videos',
-        contentType: file.type,
+        contentType: file.type || preflight.contentType,
         authHeaders: getCmsAuthHeaders(),
+        signal: controller.signal,
         onProgress: (percent, stage) => {
           setUploadProgress(percent);
           setUploadStage(stage);
@@ -85,16 +112,58 @@ export const ShowreelAdminManager: React.FC<ShowreelAdminManagerProps> = ({
           setDraftTitle(cleanName);
         }
       }
+      const sizeLabel = formatBytesCompact(file.size);
       setManagerNotice(
         result.provider === 'supabase'
-          ? 'Video uploaded to Supabase CDN. Enter a label and click Add to Showreel.'
-          : 'Video uploaded to server. Enter a label and click Add to Showreel.'
+          ? `Video (${sizeLabel}) uploaded to Supabase CDN. Enter a label and click Add to Showreel.`
+          : `Video (${sizeLabel}) uploaded to server. Enter a label and click Add to Showreel.`
       );
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Unable to upload video file.';
       setManagerError(msg);
     } finally {
+      if (abortRef.current === controller) {
+        abortRef.current = null;
+      }
       setIsUploadingVideo(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleUploadPosterFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setManagerError(null);
+    setIsUploadingPoster(true);
+    try {
+      const preflight = validateMediaUploadFile(file, {
+        fileName: file.name,
+        folder: 'posters',
+        contentType: file.type,
+      });
+      let uploaded;
+      try {
+        const compressed = await processMediaUpload(file, 1600, 1600, 0.84);
+        uploaded = await uploadDataUrlAsset(compressed.dataUrl, {
+          fileName: `showreel-poster-${file.name.replace(/\.[^.]+$/, '')}.webp`,
+          folder: 'posters',
+          authHeaders: getCmsAuthHeaders(),
+        });
+      } catch {
+        uploaded = await uploadCmsMediaFile(file, {
+          fileName: file.name,
+          folder: 'posters',
+          contentType: file.type || preflight.contentType,
+          authHeaders: getCmsAuthHeaders(),
+        });
+      }
+      setDraftPosterUrl(uploaded.url);
+      setManagerNotice('Poster image uploaded cleanly.');
+    } catch (err: unknown) {
+      setManagerError(err instanceof Error ? err.message : 'Unable to upload poster image.');
+    } finally {
+      setIsUploadingPoster(false);
       e.target.value = '';
     }
   };
@@ -106,11 +175,11 @@ export const ShowreelAdminManager: React.FC<ShowreelAdminManagerProps> = ({
 
     const videoUrl = draftVideoUrl.trim();
     if (!videoUrl) {
-      setManagerError('Please enter a video URL/path or upload an MP4/WebM/MOV file.');
+      setManagerError('Please enter a video URL/path or upload a video file (MP4, MOV, M4V, WebM, MKV, AVI, OGV).');
       return;
     }
     if (!isVideoAssetUrl(videoUrl)) {
-      setManagerError('Please use a valid video asset URL ending in .mp4, .webm, or .mov.');
+      setManagerError('Please use a valid video asset URL ending in .mp4, .m4v, .mov, .webm, .mkv, .avi, or .ogv.');
       return;
     }
     if (existingTrackSrcs.includes(videoUrl)) {
@@ -174,17 +243,19 @@ export const ShowreelAdminManager: React.FC<ShowreelAdminManagerProps> = ({
         <div>
           <h3 className="type-card-title text-white">Add Videos to Showreel</h3>
           <p className="mt-0.5 type-meta text-[#94A3B8]">
-            Manually add video URLs or upload MP4/WebM/MOV files (max 50MB) into your Showreel playlist. Publish via the CMS bar when ready.
+            Manually add video URLs or upload MP4, M4V, MOV, WebM, MKV, AVI, or OGV files (up to 500MB) into your Showreel playlist.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={onCloseManager}
-          aria-label="Close video manager"
-          className="inline-flex items-center justify-center min-h-[40px] min-w-[40px] rounded-md border border-white/10 text-[#94A3B8] hover:text-white hover:border-white/30 cursor-pointer"
-        >
-          <X className="size-4" />
-        </button>
+        {!allowInAdminPage && (
+          <button
+            type="button"
+            onClick={onCloseManager}
+            aria-label="Close video manager"
+            className="inline-flex items-center justify-center min-h-[40px] min-w-[40px] rounded-md border border-white/10 text-[#94A3B8] hover:text-white hover:border-white/30 cursor-pointer"
+          >
+            <X className="size-4" />
+          </button>
+        )}
       </div>
 
       {managerError && (
@@ -223,36 +294,57 @@ export const ShowreelAdminManager: React.FC<ShowreelAdminManagerProps> = ({
               placeholder="/assets/work/my-video.mp4 or https://..."
               className="flex-1 min-w-0 rounded-md border border-white/15 bg-black/60 px-3.5 py-2.5 min-h-[44px] type-control text-white placeholder-[#64748B] focus:border-[#2563EB] focus:outline-none"
             />
-            <label
-              className={`inline-flex items-center justify-center gap-2 rounded-md px-4 py-2.5 min-h-[44px] type-btn text-white shrink-0 transition ${
-                isUploadingVideo
-                  ? 'bg-[#1D4ED8] opacity-80 cursor-wait'
-                  : 'bg-[#2563EB] hover:bg-[#1D4ED8] cursor-pointer'
-              }`}
-            >
-              {isUploadingVideo ? (
-                <RefreshCw className="size-4 animate-spin" />
-              ) : (
-                <Upload className="size-4" />
+            <div className="flex items-center gap-2 shrink-0">
+              <label
+                className={`inline-flex items-center justify-center gap-2 rounded-md px-4 py-2.5 min-h-[44px] type-btn text-white shrink-0 transition ${
+                  isUploadingVideo
+                    ? 'bg-[#1D4ED8] opacity-80 cursor-wait'
+                    : 'bg-[#2563EB] hover:bg-[#1D4ED8] cursor-pointer'
+                }`}
+              >
+                {isUploadingVideo ? (
+                  <RefreshCw className="size-4 animate-spin" />
+                ) : (
+                  <Upload className="size-4" />
+                )}
+                <span>
+                  {isUploadingVideo
+                    ? `Uploading${uploadProgress ? ` ${uploadProgress}%` : '...'}`
+                    : 'Upload Video'}
+                </span>
+                <input
+                  type="file"
+                  disabled={isUploadingVideo}
+                  accept={VIDEO_FILE_INPUT_ACCEPT}
+                  onChange={handleUploadVideoFile}
+                  className="sr-only"
+                />
+              </label>
+              {isUploadingVideo && (
+                <button
+                  type="button"
+                  onClick={handleCancelUpload}
+                  className="inline-flex items-center justify-center rounded-md border border-white/15 bg-white/5 hover:bg-red-500/20 px-3 min-h-[44px] text-xs font-semibold text-white/80 hover:text-red-200 cursor-pointer"
+                >
+                  Cancel
+                </button>
               )}
-              <span>
-                {isUploadingVideo
-                  ? `Uploading${uploadProgress ? ` ${uploadProgress}%` : '...'}`
-                  : 'Upload Video'}
-              </span>
-              <input
-                type="file"
-                disabled={isUploadingVideo}
-                accept=".mp4,.webm,.mov,video/mp4,video/webm,video/quicktime"
-                onChange={handleUploadVideoFile}
-                className="sr-only"
-              />
-            </label>
+            </div>
           </div>
-          {isUploadingVideo && uploadStage && (
-            <p className="mt-1.5 type-meta text-[#38BDF8]">
-              {uploadStage} ({uploadProgress}%)
-            </p>
+          {isUploadingVideo && (
+            <div className="mt-2 space-y-1">
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                <div
+                  className="h-full bg-[#38BDF8] transition-all duration-200"
+                  style={{ width: `${Math.max(6, uploadProgress)}%` }}
+                />
+              </div>
+              {uploadStage && (
+                <p className="type-meta text-[#38BDF8]">
+                  {uploadStage} ({uploadProgress}%)
+                </p>
+              )}
+            </div>
           )}
         </div>
 
@@ -300,22 +392,43 @@ export const ShowreelAdminManager: React.FC<ShowreelAdminManagerProps> = ({
 
         <div>
           <label htmlFor="showreel-add-poster" className="block type-label text-white mb-1.5">
-            Poster Cover URL (Optional)
+            Poster Cover URL or Upload (Optional)
           </label>
-          <input
-            id="showreel-add-poster"
-            type="text"
-            value={draftPosterUrl}
-            onChange={(e) => setDraftPosterUrl(e.target.value)}
-            placeholder="/assets/nira-official.webp"
-            className="w-full min-w-0 rounded-md border border-white/15 bg-black/60 px-3.5 py-2.5 min-h-[44px] type-control text-white placeholder-[#64748B] focus:border-[#2563EB] focus:outline-none"
-          />
+          <div className="flex items-center gap-2">
+            <input
+              id="showreel-add-poster"
+              type="text"
+              value={draftPosterUrl}
+              onChange={(e) => setDraftPosterUrl(e.target.value)}
+              placeholder="/assets/nira-official.webp"
+              className="flex-1 min-w-0 rounded-md border border-white/15 bg-black/60 px-3.5 py-2.5 min-h-[44px] type-control text-white placeholder-[#64748B] focus:border-[#2563EB] focus:outline-none"
+            />
+            <label
+              className={`inline-flex items-center justify-center gap-1.5 rounded-md border border-white/15 bg-white/5 hover:bg-white/10 px-3 min-h-[44px] text-xs font-semibold text-white shrink-0 transition ${
+                isUploadingPoster ? 'opacity-70 cursor-wait' : 'cursor-pointer'
+              }`}
+            >
+              {isUploadingPoster ? (
+                <RefreshCw className="size-3.5 animate-spin" />
+              ) : (
+                <Upload className="size-3.5" />
+              )}
+              <span>{isUploadingPoster ? 'Saving...' : 'Poster'}</span>
+              <input
+                type="file"
+                disabled={isUploadingPoster}
+                accept={IMAGE_FILE_INPUT_ACCEPT}
+                onChange={handleUploadPosterFile}
+                className="sr-only"
+              />
+            </label>
+          </div>
         </div>
 
         <div className="md:col-span-2 flex justify-end pt-1">
           <button
             type="submit"
-            disabled={isUploadingVideo}
+            disabled={isUploadingVideo || isUploadingPoster}
             className="inline-flex items-center justify-center gap-2 rounded-md bg-[#2563EB] hover:bg-[#1D4ED8] px-5 py-2.5 min-h-[44px] type-btn text-white transition-colors cursor-pointer disabled:opacity-60"
           >
             <Plus className="size-4" />

@@ -6,6 +6,16 @@
  * Allows scrubbing through any MP4/WebM video and extracting high-fidelity 9:16 WebP poster covers.
  */
 
+function isCrossOriginMediaUrl(url: string): boolean {
+  if (typeof window === 'undefined') return false;
+  if (!/^https?:\/\//i.test(url)) return false;
+  try {
+    return new URL(url, window.location.origin).origin !== window.location.origin;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Calculates 9:16 cover cropping coordinates for an HTML5 Canvas.
  * Supports passing either a ratio (e.g. 9/16) or (targetWidth, targetHeight).
@@ -51,7 +61,9 @@ export async function captureVideoFrame(
   if (typeof videoSource === 'string') {
     isInternalElement = true;
     video = document.createElement('video');
-    video.crossOrigin = 'anonymous';
+    if (isCrossOriginMediaUrl(videoSource)) {
+      video.crossOrigin = 'anonymous';
+    }
     video.muted = true;
     video.playsInline = true;
     video.preload = 'auto';
@@ -65,7 +77,7 @@ export async function captureVideoFrame(
       };
       video.onerror = () => {
         clearTimeout(timeout);
-        reject(new Error('Failed to load video source for frame capture'));
+        reject(new Error('This video codec cannot be decoded in-browser for frame capture. Upload a custom 9:16 poster image above instead.'));
       };
     });
   } else {
@@ -114,7 +126,13 @@ export async function captureVideoFrame(
   try {
     return canvas.toDataURL('image/webp', 0.85);
   } catch {
-    return canvas.toDataURL('image/jpeg', 0.85);
+    try {
+      return canvas.toDataURL('image/jpeg', 0.85);
+    } catch {
+      throw new Error(
+        'Browser security or video codec blocked frame capture. Upload a 9:16 poster image manually above.'
+      );
+    }
   }
 }
 
@@ -136,7 +154,9 @@ export async function extractFrameGrid(
   if (typeof window === 'undefined') return [];
 
   const video = document.createElement('video');
-  video.crossOrigin = 'anonymous';
+  if (isCrossOriginMediaUrl(videoUrl)) {
+    video.crossOrigin = 'anonymous';
+  }
   video.muted = true;
   video.playsInline = true;
   video.preload = 'auto';
@@ -151,7 +171,7 @@ export async function extractFrameGrid(
       };
       video.onerror = () => {
         clearTimeout(timeout);
-        reject(new Error('Failed to read video for frame grid'));
+        reject(new Error('Browser could not decode this video container for frame extraction.'));
       };
     });
 

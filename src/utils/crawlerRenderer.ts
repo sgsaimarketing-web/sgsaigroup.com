@@ -357,6 +357,7 @@ export function hydrateCrawlerSiteData(raw: unknown): SiteData {
               ...(subtitle ? { subtitle } : {}),
               videoUrl,
               ...(posterUrl ? { posterUrl } : {}),
+              ...(typeof item.published === 'boolean' ? { published: item.published } : {}),
             };
           })
           .filter((item): item is NonNullable<typeof item> => item !== null)

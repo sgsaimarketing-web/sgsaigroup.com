@@ -734,11 +734,63 @@ test('Private Website Content & Design Editor stays strictly hidden from anonymo
   );
   assert.equal(okVideo.kind, 'video');
 
+  // Expanded video formats, codec MIME params, blank/octet-stream MIMEs, uppercase extensions, and 'auto' folder
+  const okMovAuto = validateMediaUploadFile(
+    { size: 120 * 1024 * 1024, type: '' },
+    { fileName: 'Client-Reel.MOV', folder: 'auto' }
+  );
+  assert.equal(okMovAuto.kind, 'video');
+  assert.equal(okMovAuto.resolvedFolder, 'videos');
+  assert.equal(okMovAuto.contentType, 'video/quicktime');
+
+  const okM4vCodec = validateMediaUploadFile(
+    { size: 42 * 1024 * 1024, type: 'video/mp4; codecs="avc1.42E01E, mp4a.40.2"' },
+    { fileName: 'campaign-cut.m4v', folder: 'auto' }
+  );
+  assert.equal(okM4vCodec.kind, 'video');
+  assert.equal(okM4vCodec.resolvedFolder, 'videos');
+
+  const okMkvOctet = validateMediaUploadFile(
+    { size: 320 * 1024 * 1024, type: 'application/octet-stream' },
+    { fileName: 'master-export.mkv', folder: 'videos' }
+  );
+  assert.equal(okMkvOctet.kind, 'video');
+  assert.equal(okMkvOctet.contentType, 'video/x-matroska');
+
+  const okAvi = validateMediaUploadFile(
+    { size: 25 * 1024 * 1024, type: 'video/x-msvideo' },
+    { fileName: 'studio-cut.avi', folder: 'auto' }
+  );
+  assert.equal(okAvi.kind, 'video');
+  assert.equal(okAvi.resolvedFolder, 'videos');
+
+  const okOgv = validateMediaUploadFile(
+    { size: 18 * 1024 * 1024, type: 'video/ogg' },
+    { fileName: 'loop.ogv', folder: 'videos' }
+  );
+  assert.equal(okOgv.kind, 'video');
+
   assert.throws(
     () =>
       validateMediaUploadFile(
         { size: 512, type: 'image/svg+xml' },
-        { fileName: 'xss.svg', folder: 'images' }
+        { fileName: 'xss.svg', folder: 'auto' }
+      ),
+    /Unsupported|Blocked/i
+  );
+  assert.throws(
+    () =>
+      validateMediaUploadFile(
+        { size: 512, type: 'text/html' },
+        { fileName: 'payload.html', folder: 'auto' }
+      ),
+    /Unsupported|Blocked/i
+  );
+  assert.throws(
+    () =>
+      validateMediaUploadFile(
+        { size: 512, type: 'application/javascript' },
+        { fileName: 'script.js', folder: 'auto' }
       ),
     /Unsupported|Blocked/i
   );
@@ -761,10 +813,10 @@ test('Private Website Content & Design Editor stays strictly hidden from anonymo
   assert.throws(
     () =>
       validateMediaUploadFile(
-        { size: 51 * 1024 * 1024, type: 'video/mp4' },
+        { size: 501 * 1024 * 1024, type: 'video/mp4' },
         { fileName: 'too-large.mp4', folder: 'videos' }
       ),
-    /50 MB/i
+    /500 MB/i
   );
   assert.throws(
     () =>

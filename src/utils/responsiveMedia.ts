@@ -69,30 +69,48 @@ export function getAspectRatioClass(aspectRatio?: MediaAspectRatio | string): st
   }
 }
 
+export const SUPPORTED_VIDEO_EXTENSIONS = [
+  '.mp4',
+  '.m4v',
+  '.mov',
+  '.webm',
+  '.ogv',
+  '.ogg',
+  '.mkv',
+  '.avi',
+  '.3gp',
+  '.mpeg',
+  '.mpg',
+] as const;
+
+export const SUPPORTED_IMAGE_EXTENSIONS = [
+  '.jpg',
+  '.jpeg',
+  '.png',
+  '.webp',
+  '.avif',
+  '.gif',
+  '.svg',
+] as const;
+
 export function isVideoAssetUrl(url?: string): boolean {
   if (!url) return false;
-  const clean = url.split('?')[0].toLowerCase();
+  const trimmed = url.trim();
+  const clean = trimmed.split(/[?#]/)[0].toLowerCase();
   return (
-    url.startsWith('data:video/') ||
-    url.startsWith('blob:') ||
-    clean.endsWith('.mp4') ||
-    clean.endsWith('.webm') ||
-    clean.endsWith('.mov')
+    trimmed.toLowerCase().startsWith('data:video/') ||
+    trimmed.toLowerCase().startsWith('blob:') ||
+    SUPPORTED_VIDEO_EXTENSIONS.some((ext) => clean.endsWith(ext))
   );
 }
 
 export function isImageAssetUrl(url?: string): boolean {
   if (!url) return false;
-  const clean = url.split('?')[0].toLowerCase();
+  const trimmed = url.trim();
+  const clean = trimmed.split(/[?#]/)[0].toLowerCase();
   return (
-    url.startsWith('data:image/') ||
-    clean.endsWith('.jpg') ||
-    clean.endsWith('.jpeg') ||
-    clean.endsWith('.png') ||
-    clean.endsWith('.webp') ||
-    clean.endsWith('.avif') ||
-    clean.endsWith('.gif') ||
-    clean.endsWith('.svg')
+    trimmed.toLowerCase().startsWith('data:image/') ||
+    SUPPORTED_IMAGE_EXTENSIONS.some((ext) => clean.endsWith(ext))
   );
 }
 

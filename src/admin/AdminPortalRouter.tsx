@@ -28,9 +28,7 @@ export const AdminPortalRouter: React.FC<AdminPortalRouterProps> = ({
     if (typeof window === 'undefined') return;
     if (currentRoute === '/admin/portfolio') {
       const params = new URLSearchParams(window.location.search);
-      if (params.get('view') === 'case-studies') {
-        setPortfolioView('case-studies');
-      }
+      setPortfolioView(params.get('view') === 'case-studies' ? 'case-studies' : 'work');
     }
   }, [currentRoute]);
 
@@ -48,7 +46,10 @@ export const AdminPortalRouter: React.FC<AdminPortalRouterProps> = ({
     (route: AdminRoute, options?: { view?: AdminNavView }) => {
       if (options?.view === 'case-studies') {
         setPortfolioView('case-studies');
-      } else if (options?.view === 'work') {
+        onNavigateAdmin('/admin/portfolio?view=case-studies' as AdminRoute);
+        return;
+      }
+      if (options?.view === 'work') {
         setPortfolioView('work');
       }
       onNavigateAdmin(route);

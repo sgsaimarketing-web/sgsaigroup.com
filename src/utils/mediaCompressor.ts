@@ -28,14 +28,14 @@ export async function processMediaUpload(
 ): Promise<CompressionResult> {
   const isVideo =
     file.type.startsWith('video/') ||
-    /\.(mp4|webm|mov)$/i.test(file.name);
+    /\.(mp4|m4v|mov|webm|ogv|ogg|mkv|avi|3gp|mpeg|mpg)$/i.test(file.name);
   const originalSizeKb = Math.round(file.size / 1024);
 
   // Video handling: Use native ObjectURL to prevent base64 decoder stalls and black screens
   if (isVideo) {
-    if (file.size > 50 * 1024 * 1024) {
+    if (file.size > 500 * 1024 * 1024) {
       throw new Error(
-        `Video size (${(file.size / (1024 * 1024)).toFixed(1)}MB) exceeds the 50MB limit. Upload an optimized MP4/WebM clip; MOV source files should be transcoded before public use.`
+        `Video size (${(file.size / (1024 * 1024)).toFixed(1)}MB) exceeds 500MB limit. Please upload an optimized MP4/WebM/MOV clip.`
       );
     }
 

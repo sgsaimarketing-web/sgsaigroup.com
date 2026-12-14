@@ -27,8 +27,23 @@ export const VideoThumbnailPicker: React.FC<VideoThumbnailPickerProps> = ({
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
+  const isCrossOrigin = (() => {
+    if (typeof window === 'undefined' || !/^https?:\/\//i.test(videoUrl)) return false;
+    try {
+      return new URL(videoUrl, window.location.origin).origin !== window.location.origin;
+    } catch {
+      return false;
+    }
+  })();
+
+  useEffect(() => {
+    setGridFrames([]);
+    setErrorMessage(null);
+  }, [videoUrl]);
+
   // Update video duration on load
   const handleLoadedMetadata = () => {
+    setErrorMessage(null);
     if (videoRef.current) {
       const d = videoRef.current.duration || 10;
       setDuration(d);
@@ -52,8 +67,16 @@ export const VideoThumbnailPicker: React.FC<VideoThumbnailPickerProps> = ({
     try {
       const frames = await extractFrameGrid(videoUrl, 5, 270, 480);
       setGridFrames(frames);
-    } catch (e) {
-      console.warn('Grid extraction error:', e);
+      if (frames.length === 0) {
+        setErrorMessage(
+          'Browser frame extraction is unavailable for this video codec or origin. Upload a custom 9:16 poster image above instead.'
+        );
+      }
+    } catch (e: any) {
+      setErrorMessage(
+        e?.message ||
+          'Browser frame extraction failed for this codec. Upload a custom 9:16 poster image above instead.'
+      );
     } finally {
       setIsExtracting(false);
     }
@@ -91,7 +114,10 @@ export const VideoThumbnailPicker: React.FC<VideoThumbnailPickerProps> = ({
       setSuccessMessage(`Captured & saved frame at ${formatTime(currentTime)} as 9:16 poster!`);
       setTimeout(() => setSuccessMessage(null), 3500);
     } catch (err: any) {
-      setErrorMessage(err?.message || 'Could not capture & save frame.');
+      setErrorMessage(
+        err?.message ||
+          'Could not capture & save frame. Try uploading a custom 9:16 poster image using the control above.'
+      );
     } finally {
       setIsCapturing(false);
     }
@@ -118,7 +144,7 @@ export const VideoThumbnailPicker: React.FC<VideoThumbnailPickerProps> = ({
   return (
     <div className="rounded-xl border border-white/10 bg-[#12161E] p-3.5 space-y-3">
       {/* Header with Mode Toggles */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
           <Film className="size-4 text-[#38BDF8]" />
           <span className="font-display text-xs font-bold uppercase tracking-wider text-white">
@@ -177,11 +203,16 @@ export const VideoThumbnailPicker: React.FC<VideoThumbnailPickerProps> = ({
             <video
               ref={videoRef}
               src={videoUrl}
-              crossOrigin="anonymous"
+              crossOrigin={isCrossOrigin ? 'anonymous' : undefined}
               muted
               playsInline
-              preload="auto"
+              preload="metadata"
               onLoadedMetadata={handleLoadedMetadata}
+              onError={() =>
+                setErrorMessage(
+                  'This video codec cannot play inline for frame capture. You can still publish the uploaded video and upload a 9:16 poster image above.'
+                )
+              }
               className="h-full w-full object-cover"
             />
             {/* Timestamp Badge */}

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState, Suspense, lazy } from 'react';
+import React, { useMemo, useState, useEffect, Suspense, lazy } from 'react';
 import {
   FolderKanban,
   FileEdit,
@@ -8,12 +8,12 @@ import {
   RotateCcw,
   Download,
   History,
-  ShieldCheck,
-  ExternalLink,
+  CheckCircle2,
 } from 'lucide-react';
-import { useSiteContent, type CmsVersionSummary } from '../context/ContentContext.tsx';
-import { getSupabaseClient } from '../lib/supabase.ts';
+import { useSiteContent, hydrateSiteData } from '../context/ContentContext.tsx';
 import { isImageAssetUrl, isVideoAssetUrl } from '../utils/responsiveMedia.ts';
+import { getSupabaseClient } from '../lib/supabase.ts';
+import type { SiteData } from '../data/contentSerializer.ts';
 import type { AdminRoute } from '../utils/navigation.ts';
 import type { AdminNavView } from './AdminLayout.tsx';
 
@@ -25,6 +25,13 @@ interface AdminDashboardProps {
   onNavigateAdmin: (route: AdminRoute, options?: { view?: AdminNavView }) => void;
 }
 
+interface VersionSnapshotRow {
+  id: number;
+  created_at: string;
+  created_by: string | null;
+  data: Partial<SiteData>;
+}
+
 export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateAdmin }) => {
   const {
     siteData,
@@ -32,50 +39,43 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateAdmin 
     lastSavedAt,
     storageBackend,
     syncWithCodebase,
-    getVersionHistory,
-    restoreVersionAsDraft,
+    importJsonCode,
   } = useSiteContent();
   const [isExportOpen, setIsExportOpen] = useState(false);
-  const [versions, setVersions] = useState<CmsVersionSummary[]>([]);
-  const [versionNotice, setVersionNotice] = useState<string>('');
-  const [restoringVersionId, setRestoringVersionId] = useState<number | null>(null);
-  const [productionChecks, setProductionChecks] = useState<Record<string, boolean> | null>(null);
-  const [productionCheckError, setProductionCheckError] = useState('');
+  const [versions, setVersions] = useState<VersionSnapshotRow[]>([]);
+  const [loadingVersions, setLoadingVersions] = useState(false);
+  const [restoreNotice, setRestoreNotice] = useState<string | null>(null);
 
   useEffect(() => {
     if (storageBackend !== 'supabase') return;
-    void getVersionHistory().then(setVersions);
-  }, [storageBackend, getVersionHistory]);
+    const supabase = getSupabaseClient();
+    if (!supabase) return;
+    let isMounted = true;
+    setLoadingVersions(true);
 
-  useEffect(() => {
-    if (storageBackend !== 'supabase') return;
-    let cancelled = false;
-    void (async () => {
-      const supabase = getSupabaseClient();
-      const { data } = await supabase?.auth.getSession() || { data: { session: null } };
-      const token = data.session?.access_token;
-      if (!token) return;
+    const loadVersions = async () => {
       try {
-        const response = await fetch('/api/admin/diagnostics', {
-          headers: { Authorization: `Bearer ${token}` },
-          cache: 'no-store',
-        });
-        const payload = await response.json() as {
-          checks?: Record<string, boolean>;
-          error?: string;
-        };
-        if (cancelled) return;
-        if (!response.ok || !payload.checks) {
-          setProductionCheckError(payload.error || 'Production diagnostics are unavailable.');
-          return;
+        const { data, error } = await supabase
+          .from('site_content_versions')
+          .select('id, created_at, created_by, data')
+          .order('created_at', { ascending: false })
+          .limit(5);
+        if (!isMounted) return;
+        if (!error && Array.isArray(data)) {
+          setVersions(data as VersionSnapshotRow[]);
         }
-        setProductionChecks(payload.checks);
       } catch {
-        if (!cancelled) setProductionCheckError('Production diagnostics are unavailable.');
+        // ignore history fetch failure
+      } finally {
+        if (isMounted) setLoadingVersions(false);
       }
-    })();
-    return () => { cancelled = true; };
-  }, [storageBackend]);
+    };
+    void loadVersions();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [storageBackend, lastSavedAt]);
 
   const showreelVideoCount = useMemo(() => {
     const urls = new Set<string>();
@@ -142,8 +142,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateAdmin 
       label: 'Draft Changes',
       value: isDraft ? 'Unpublished Draft' : 'In Sync',
       detail: isDraft
-        ? 'Local edits pending live publish'
-        : 'All edits match published baseline',
+        ? 'Private draft saved — click Publish Live to update public visitors'
+        : 'All edits match published live website',
     },
     {
       label: 'Showreel Videos',
@@ -156,7 +156,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateAdmin 
       detail: 'Tracked images, posters, and videos',
     },
     {
-      label: 'Last Published',
+      label: 'Last Saved / Published',
       value: formattedLastPublished,
       detail:
         storageBackend === 'supabase'
@@ -204,6 +204,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateAdmin 
     },
   ];
 
+  const handleRestoreVersionToDraft = (ver: VersionSnapshotRow) => {
+    const hydrated = hydrateSiteData(ver.data);
+    const res = importJsonCode(JSON.stringify(hydrated));
+    if (res.success) {
+      setRestoreNotice(
+        `Loaded snapshot #${ver.id} (${new Date(ver.created_at).toLocaleString()}) into Draft. Review your pages and click Publish Live when ready.`
+      );
+    }
+  };
+
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-white/10 pb-6">
@@ -215,7 +225,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateAdmin 
             Dashboard
           </h1>
           <p className="mt-1.5 text-sm text-[#94A3B8] max-w-2xl">
-            Manage public website copy, portfolio projects, case studies, showreel videos, and media assets for SGS AI Marketing.
+            Manage public website copy, portfolio projects, case studies, showreel videos, and media assets for SGS AI Marketing. Edits auto-save as private drafts until you click Publish Live.
           </p>
         </div>
 
@@ -242,6 +252,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateAdmin 
           </button>
         </div>
       </div>
+
+      {restoreNotice && (
+        <div className="flex items-start gap-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm text-emerald-200">
+          <CheckCircle2 className="size-4 shrink-0 mt-0.5 text-emerald-400" aria-hidden="true" />
+          <p>{restoreNotice}</p>
+        </div>
+      )}
 
       {/* Status Summary Cards */}
       <section aria-label="Website status summary">
@@ -293,89 +310,52 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateAdmin 
         </div>
       </section>
 
+      {/* Publish Version History (Supabase mode) */}
       {storageBackend === 'supabase' && (
-        <section aria-label="Production readiness" className="space-y-4">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="size-4 text-[#38BDF8]" aria-hidden="true" />
-            <h2 className="text-lg font-bold text-white">Production Readiness</h2>
-          </div>
-          <div className="rounded-xl border border-white/10 bg-[#10141D] p-5">
-            {productionChecks ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                {([
-                  ['supabasePublic', 'Supabase public client'],
-                  ['supabaseServer', 'Supabase server access'],
-                  ['enquiryStore', 'Enquiry database'],
-                  ['turnstile', 'Cloudflare Turnstile'],
-                  ['resend', 'Resend notification'],
-                  ['gtmEnvironment', 'GTM environment variable'],
-                ] as Array<[string, string]>).map(([key, label]) => (
-                  <div key={key} className="flex items-center justify-between gap-3 rounded-lg border border-white/10 px-3 py-2.5">
-                    <span className="text-sm text-[#CBD5E1]">{label}</span>
-                    <span className={`text-xs font-bold ${productionChecks[key] ? 'text-emerald-300' : 'text-amber-300'}`}>
-                      {productionChecks[key] ? 'READY' : 'ACTION NEEDED'}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className="text-sm text-[#94A3B8]">{productionCheckError || 'Checking protected production services…'}</p>
-            )}
-            <div className="mt-4 flex flex-wrap gap-3 text-sm">
-              <a href="https://search.google.com/search-console" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-[#93C5FD] hover:text-white">
-                Search Console <ExternalLink className="size-3.5" aria-hidden="true" />
-              </a>
-              <a href="https://analytics.google.com/" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-[#93C5FD] hover:text-white">
-                Google Analytics <ExternalLink className="size-3.5" aria-hidden="true" />
-              </a>
-            </div>
-          </div>
-        </section>
-      )}
-
-      {storageBackend === 'supabase' && (
-        <section aria-label="Publishing rollback history" className="space-y-4">
+        <section aria-label="Publish history" className="space-y-3">
           <div className="flex items-center gap-2">
             <History className="size-4 text-[#38BDF8]" aria-hidden="true" />
-            <h2 className="text-lg font-bold text-white">Rollback History</h2>
+            <h2 className="text-lg font-bold text-white">Recent Live Publishes</h2>
           </div>
-          <div className="rounded-xl border border-white/10 bg-[#10141D] overflow-hidden">
-            {versions.length === 0 ? (
-              <p className="p-5 text-sm text-[#94A3B8]">
-                Rollback snapshots will appear here after the next live publish.
+          <div className="rounded-xl border border-white/10 bg-[#10141D] divide-y divide-white/10">
+            {loadingVersions ? (
+              <p className="p-4 text-xs text-[#94A3B8]">Loading publish snapshots...</p>
+            ) : versions.length === 0 ? (
+              <p className="p-4 text-xs text-[#94A3B8]">
+                No publish snapshots recorded yet. Clicking Publish Live saves a rollback snapshot here.
               </p>
             ) : (
-              <div className="divide-y divide-white/10">
-                {versions.slice(0, 5).map((version) => (
-                  <div key={version.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold text-white">
-                        {new Date(version.createdAt).toLocaleString()}
-                      </p>
-                      <p className="text-xs text-[#94A3B8] truncate">Saved by {version.createdBy}</p>
-                    </div>
-                    <button
-                      type="button"
-                      disabled={restoringVersionId !== null}
-                      onClick={async () => {
-                        setRestoringVersionId(version.id);
-                        const result = await restoreVersionAsDraft(version.id);
-                        setVersionNotice(result.message);
-                        setRestoringVersionId(null);
-                      }}
-                      className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-white/15 px-3.5 py-2 text-sm font-semibold text-white hover:bg-white/10 disabled:opacity-50"
-                    >
-                      <RotateCcw className="size-4" aria-hidden="true" />
-                      {restoringVersionId === version.id ? 'Restoring…' : 'Restore as Draft'}
-                    </button>
+              versions.map((ver) => (
+                <div
+                  key={ver.id}
+                  className="p-4 flex flex-wrap items-center justify-between gap-3 text-sm"
+                >
+                  <div className="min-w-0">
+                    <p className="font-semibold text-white">
+                      Snapshot #{ver.id} ·{' '}
+                      <span className="text-[#94A3B8] font-normal">
+                        {new Date(ver.created_at).toLocaleString()}
+                      </span>
+                    </p>
+                    <p className="text-xs text-[#94A3B8] truncate">
+                      Published by {ver.created_by || 'admin'} ·{' '}
+                      {Array.isArray(ver.data?.caseStudies)
+                        ? `${ver.data.caseStudies.length} portfolio entries`
+                        : 'Full snapshot'}
+                    </p>
                   </div>
-                ))}
-              </div>
+                  <button
+                    type="button"
+                    onClick={() => handleRestoreVersionToDraft(ver)}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 hover:bg-white/10 px-3 py-2 min-h-[44px] text-xs font-medium text-white transition cursor-pointer"
+                  >
+                    <RotateCcw className="size-3.5" aria-hidden="true" />
+                    <span>Restore to Draft</span>
+                  </button>
+                </div>
+              ))
             )}
           </div>
-          {versionNotice && (
-            <p role="status" className="text-sm text-emerald-300">{versionNotice}</p>
-          )}
         </section>
       )}
 

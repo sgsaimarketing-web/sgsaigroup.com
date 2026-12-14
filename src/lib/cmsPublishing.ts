@@ -64,6 +64,12 @@ export async function publishLiveCmsSnapshot(options: {
           message: `Unable to create the required rollback snapshot: ${versionError.message}`,
         };
       }
+
+      // Clear active remote draft now that changes are live
+      await supabase
+        .from('site_content')
+        .delete()
+        .eq('id', SUPABASE_DRAFT_ROW_ID);
     }
 
     const liveResult = await saveLiveToServer(cleanSnapshot);

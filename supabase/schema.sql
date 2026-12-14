@@ -157,21 +157,34 @@ begin
 end
 $$;
 
--- 5. Public CDN Storage Bucket for Images & Videos (50MB max per file)
+-- 5. Public CDN Storage Bucket for Images & Videos (500MB max per file)
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values (
   'cms-media',
   'cms-media',
   true,
-  52428800,
+  524288000,
   array[
     'image/jpeg',
     'image/png',
     'image/webp',
     'image/avif',
     'video/mp4',
+    'video/x-m4v',
+    'video/m4v',
     'video/webm',
-    'video/quicktime'
+    'video/quicktime',
+    'video/ogg',
+    'application/ogg',
+    'video/x-matroska',
+    'video/matroska',
+    'video/x-msvideo',
+    'video/avi',
+    'video/msvideo',
+    'video/3gpp',
+    'video/mpeg',
+    'video/x-mpeg',
+    'application/octet-stream'
   ]
 )
 on conflict (id) do update

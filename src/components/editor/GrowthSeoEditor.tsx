@@ -235,7 +235,7 @@ export const GrowthSeoEditor: React.FC = () => {
           Scripts stay dormant until you enter a valid ID. Zero personal contact details are sent in analytics events.
         </p>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label className="block text-xs text-white/60 mb-1">GA4 Measurement ID</label>
             <input
@@ -258,7 +258,7 @@ export const GrowthSeoEditor: React.FC = () => {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label className="block text-xs text-white/60 mb-1">Google Ads Tag ID</label>
             <input

@@ -13,15 +13,17 @@ export const AdminPortfolioPage: React.FC<AdminPortfolioPageProps> = ({ mode }) 
           Portfolio &amp; Dossiers
         </p>
         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
-          {mode === 'case-studies' ? 'Case Studies' : 'Selected Work'}
+          {mode === 'case-studies' ? 'Case Studies & Dossiers' : 'Selected Work'}
         </h1>
         <p className="mt-1.5 text-sm text-[#94A3B8]">
-          Manage all five portfolio categories, project cards, cover posters, case-study narratives, deliverables, and modal galleries.
+          {mode === 'case-studies'
+            ? 'Edit case-study narratives, challenge/approach copy, deliverables, project facts, and showcase videos across all client profiles.'
+            : 'Manage all five portfolio categories, project cards, cover posters, showcase videos (up to 500 MB), and modal galleries.'}
         </p>
       </div>
 
       <div className="rounded-xl border border-white/10 bg-[#0D1119] p-4 sm:p-6">
-        <SelectedWorkEditor />
+        <SelectedWorkEditor mode={mode} />
       </div>
     </div>
   );

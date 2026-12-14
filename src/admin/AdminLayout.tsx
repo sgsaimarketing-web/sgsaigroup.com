@@ -49,7 +49,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
     isDraft,
     saveStatus,
     saveErrorMessage,
-    saveToServer,
+    saveDraft,
     publishToCodebase,
     deauthorize,
   } = useSiteContent();
@@ -95,9 +95,9 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
     if (isActionBusy) return;
     setIsActionBusy(true);
     try {
-      const res = await saveToServer();
+      const res = await saveDraft();
       if (res.success) {
-        showToast('success', 'Draft saved');
+        showToast('success', 'Draft saved (live site remains unchanged until Publish Live)');
       } else {
         showToast('error', res.message || 'Unable to save draft.');
       }

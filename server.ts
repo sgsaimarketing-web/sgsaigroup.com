@@ -8,12 +8,10 @@ import {
   applyAdminNoIndexMeta,
   hydrateCrawlerSiteData,
   injectPrerenderedPrivacyHtml,
-  injectPrerenderedGrowthHtml,
   injectPrerenderedRootHtml,
   renderLlmsMarkdown,
   renderSitemapXml,
 } from './src/utils/crawlerRenderer.ts';
-import { getCaseStudySlug, getGrowthPage } from './src/data/growthPages.ts';
 import {
   computeSubmissionHash,
   computeSubmissionWindow,
@@ -48,9 +46,27 @@ const SESSION_SECRET =
 const SESSION_TTL_MS = 1000 * 60 * 60 * 12; // 12 hours
 const LOCAL_SETUP_TOKEN = (process.env.CMS_LOCAL_SETUP_TOKEN || '').trim();
 const MAX_IMAGE_UPLOAD_BYTES = 15 * 1024 * 1024; // 15 MB limit for images
-const MAX_VIDEO_UPLOAD_BYTES = 50 * 1024 * 1024; // 50 MB limit for videos
+const CONFIGURED_MAX_VIDEO_MB = parseInt(process.env.CMS_MAX_VIDEO_UPLOAD_MB || '500', 10);
+const MAX_VIDEO_UPLOAD_BYTES =
+  (Number.isFinite(CONFIGURED_MAX_VIDEO_MB) && CONFIGURED_MAX_VIDEO_MB > 0
+    ? CONFIGURED_MAX_VIDEO_MB
+    : 500) *
+  1024 *
+  1024;
 const ALLOWED_IMAGE_UPLOAD_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.avif']);
-const ALLOWED_VIDEO_UPLOAD_EXTS = new Set(['.mp4', '.webm', '.mov']);
+const ALLOWED_VIDEO_UPLOAD_EXTS = new Set([
+  '.mp4',
+  '.m4v',
+  '.mov',
+  '.webm',
+  '.ogv',
+  '.ogg',
+  '.mkv',
+  '.avi',
+  '.3gp',
+  '.mpeg',
+  '.mpg',
+]);
 const ALLOWED_UPLOAD_EXTS = new Set([
   ...ALLOWED_IMAGE_UPLOAD_EXTS,
   ...ALLOWED_VIDEO_UPLOAD_EXTS,
@@ -64,32 +80,21 @@ const ALLOWED_IMAGE_UPLOAD_MIMES = new Set([
 ]);
 const ALLOWED_VIDEO_UPLOAD_MIMES = new Set([
   'video/mp4',
+  'video/x-m4v',
+  'video/m4v',
   'video/webm',
   'video/quicktime',
+  'video/ogg',
+  'application/ogg',
+  'video/x-matroska',
+  'video/matroska',
+  'video/x-msvideo',
+  'video/avi',
+  'video/msvideo',
+  'video/3gpp',
+  'video/mpeg',
+  'video/x-mpeg',
 ]);
-
-function hasAllowedMediaSignature(buffer: Buffer, ext: string): boolean {
-  if (buffer.length < 12) return false;
-  const ascii = buffer.subarray(0, 32).toString('latin1');
-  switch (ext) {
-    case '.jpg':
-    case '.jpeg':
-      return buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
-    case '.png':
-      return buffer.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
-    case '.webp':
-      return ascii.slice(0, 4) === 'RIFF' && ascii.slice(8, 12) === 'WEBP';
-    case '.avif':
-      return ascii.slice(4, 8) === 'ftyp' && /(avif|avis)/.test(ascii.slice(8, 24));
-    case '.webm':
-      return buffer.subarray(0, 4).equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]));
-    case '.mp4':
-    case '.mov':
-      return ascii.slice(4, 8) === 'ftyp';
-    default:
-      return false;
-  }
-}
 
 // Ensure required directories exist
 const DATA_DIR = path.resolve(process.cwd(), 'data');
@@ -265,6 +270,43 @@ function loadContentFromDisk() {
   return DEFAULT_SITE_DATA;
 }
 
+function loadDraftFromDisk(): { exists: boolean; data: any; updatedAt?: string } {
+  try {
+    if (fs.existsSync(DRAFT_DATA_FILE)) {
+      const raw = fs.readFileSync(DRAFT_DATA_FILE, 'utf-8');
+      if (raw && raw.trim().startsWith('{')) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object' && parsed.data && parsed.data.hero) {
+          return {
+            exists: true,
+            data: parsed.data,
+            updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : undefined,
+          };
+        }
+      }
+    }
+  } catch (err) {
+    console.warn('Error reading data/site-content-draft.json:', err);
+  }
+  return { exists: false, data: null };
+}
+
+function saveDraftToDisk(data: any): string {
+  const updatedAt = new Date().toISOString();
+  atomicWriteFileSync(DRAFT_DATA_FILE, JSON.stringify({ updatedAt, data }, null, 2));
+  return updatedAt;
+}
+
+function clearDraftOnDisk(): void {
+  try {
+    if (fs.existsSync(DRAFT_DATA_FILE)) {
+      fs.unlinkSync(DRAFT_DATA_FILE);
+    }
+  } catch (err) {
+    console.warn('Warning removing draft file:', err);
+  }
+}
+
 // Save content atomically to disk
 function saveContentToDisk(data: any) {
   atomicWriteFileSync(DATA_FILE, JSON.stringify(data, null, 2));
@@ -288,20 +330,6 @@ function saveContentToDisk(data: any) {
   contentVersion = Date.now().toString();
   broadcastUpdate(data, contentVersion);
   return contentVersion;
-}
-
-function loadDraftFromDisk(): unknown | null {
-  try {
-    if (!fs.existsSync(DRAFT_DATA_FILE)) return null;
-    const raw = fs.readFileSync(DRAFT_DATA_FILE, 'utf-8');
-    return raw && raw.trim().startsWith('{') ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
-}
-
-function saveDraftToDisk(data: unknown): void {
-  atomicWriteFileSync(DRAFT_DATA_FILE, JSON.stringify(data, null, 2));
 }
 
 // Parse JSON bodies (up to 50MB for canvas snapshots and embedded data)
@@ -1097,32 +1125,6 @@ app.get('/api/content', (req: Request, res: Response) => {
   });
 });
 
-// Private draft storage. It is never returned to public visitors or broadcast
-// through the live SSE stream.
-app.get('/api/content/draft', requireCmsAuth, (_req: Request, res: Response) => {
-  res.setHeader('Cache-Control', 'no-store, private');
-  res.json({ success: true, data: loadDraftFromDisk() });
-});
-
-app.post('/api/content/draft', requireCmsAuth, (req: Request, res: Response) => {
-  const payload = req.body?.content || req.body?.data || req.body;
-  if (!payload || typeof payload !== 'object' || !payload.hero || !Array.isArray(payload.caseStudies)) {
-    res.status(400).json({ success: false, error: 'Invalid draft payload.' });
-    return;
-  }
-  saveDraftToDisk(payload);
-  res.json({ success: true, message: 'Draft saved privately.', savedAt: new Date().toISOString() });
-});
-
-app.delete('/api/content/draft', requireCmsAuth, (_req: Request, res: Response) => {
-  try {
-    if (fs.existsSync(DRAFT_DATA_FILE)) fs.unlinkSync(DRAFT_DATA_FILE);
-    res.json({ success: true });
-  } catch (err: any) {
-    res.status(500).json({ success: false, error: err?.message || 'Unable to discard draft.' });
-  }
-});
-
 // 3. POST /api/content - Protected live CMS persistence
 app.post('/api/content', requireCmsAuth, (req: Request, res: Response) => {
   const payload = req.body?.content || req.body?.data || req.body;
@@ -1150,6 +1152,48 @@ app.post('/api/content', requireCmsAuth, (req: Request, res: Response) => {
   }
 });
 
+// 3b. Protected CMS Draft Endpoints (keeps live site clean until Publish Live)
+app.get('/api/draft', requireCmsAuth, (req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+  const draft = loadDraftFromDisk();
+  res.json({
+    success: true,
+    hasDraft: draft.exists,
+    updatedAt: draft.updatedAt || null,
+    data: draft.data,
+  });
+});
+
+app.post('/api/draft', requireCmsAuth, (req: Request, res: Response) => {
+  const payload = req.body?.content || req.body?.data || req.body;
+  if (!payload || typeof payload !== 'object' || !payload.hero || !Array.isArray(payload.caseStudies)) {
+    res.status(400).json({
+      success: false,
+      error: 'Invalid draft payload: SiteData must contain hero and caseStudies array.',
+    });
+    return;
+  }
+
+  try {
+    const updatedAt = saveDraftToDisk(payload);
+    res.json({
+      success: true,
+      message: 'Draft saved safely (live website unchanged until published).',
+      updatedAt,
+    });
+  } catch (err: any) {
+    res.status(500).json({
+      success: false,
+      error: err?.message || 'Failed to persist draft to server.',
+    });
+  }
+});
+
+app.delete('/api/draft', requireCmsAuth, (_req: Request, res: Response) => {
+  clearDraftOnDisk();
+  res.json({ success: true });
+});
+
 // 4. Protected Codebase Save Endpoint
 app.post('/api/save-content', requireCmsAuth, (req: Request, res: Response) => {
   if (req.body && typeof req.body.tsContent === 'string') {
@@ -1160,6 +1204,7 @@ app.post('/api/save-content', requireCmsAuth, (req: Request, res: Response) => {
     try {
       const targetPath = path.resolve(process.cwd(), 'src/data/siteContent.ts');
       atomicWriteFileSync(targetPath, req.body.tsContent);
+      clearDraftOnDisk();
       contentVersion = Date.now().toString();
       broadcastUpdate(loadContentFromDisk(), contentVersion);
       res.json({
@@ -1177,6 +1222,7 @@ app.post('/api/save-content', requireCmsAuth, (req: Request, res: Response) => {
   if (req.body && req.body.data && typeof req.body.data === 'object') {
     try {
       const v = saveContentToDisk(req.body.data);
+      clearDraftOnDisk();
       res.json({ success: true, version: v });
       return;
     } catch (e: any) {
@@ -1190,16 +1236,19 @@ app.post('/api/save-content', requireCmsAuth, (req: Request, res: Response) => {
 
 // 5. Protected & Allowlist-Validated Media Upload Handler
 app.post('/api/upload-media', requireCmsAuth, (req: Request, res: Response) => {
+  // Disable Node's default request timeout so large multi-hundred-MB video uploads never drop prematurely
+  req.setTimeout(0);
+
   const customFileName = typeof req.headers['x-file-name'] === 'string' ? req.headers['x-file-name'] : '';
 
-  // Case A: Binary stream upload with x-file-name
+  // Case A: Binary stream upload with x-file-name (atomic temp file write)
   if (customFileName) {
     const sanitized = path.basename(customFileName).replace(/[^a-zA-Z0-9._-]/g, '_');
     const ext = path.extname(sanitized).toLowerCase();
     if (!ALLOWED_UPLOAD_EXTS.has(ext)) {
       res.status(400).json({
         success: false,
-        error: `Unsupported file extension "${ext}". Allowed images: JPG, PNG, WebP, AVIF. Allowed videos: MP4, WebM, MOV.`,
+        error: `Unsupported file extension "${ext}". Allowed images: JPG, PNG, WebP, AVIF. Allowed videos: MP4, M4V, MOV, WebM, MKV, AVI, OGV, 3GP, MPEG.`,
       });
       return;
     }
@@ -1211,10 +1260,27 @@ app.post('/api/upload-media', requireCmsAuth, (req: Request, res: Response) => {
         ? req.headers['content-type'].split(';')[0].trim().toLowerCase()
         : '';
     if (
-      rawMime &&
-      rawMime !== 'application/octet-stream' &&
-      !(isVideoUpload ? ALLOWED_VIDEO_UPLOAD_MIMES : ALLOWED_IMAGE_UPLOAD_MIMES).has(rawMime)
+      rawMime.includes('svg') ||
+      rawMime.includes('html') ||
+      rawMime.includes('javascript') ||
+      rawMime.includes('ecmascript') ||
+      rawMime.includes('executable')
     ) {
+      res.status(400).json({
+        success: false,
+        error: `Blocked MIME type "${rawMime}".`,
+      });
+      return;
+    }
+    const isAllowedMime =
+      !rawMime ||
+      rawMime === 'application/octet-stream' ||
+      rawMime === 'binary/octet-stream' ||
+      (isVideoUpload
+        ? ALLOWED_VIDEO_UPLOAD_MIMES.has(rawMime) || rawMime.startsWith('video/')
+        : ALLOWED_IMAGE_UPLOAD_MIMES.has(rawMime));
+
+    if (!isAllowedMime) {
       res.status(400).json({
         success: false,
         error: `Unsupported MIME type "${rawMime}" for ${isVideoUpload ? 'video' : 'image'} upload.`,
@@ -1223,21 +1289,31 @@ app.post('/api/upload-media', requireCmsAuth, (req: Request, res: Response) => {
     }
 
     const targetPath = path.resolve(UPLOADS_DIR, sanitized);
-    if (!targetPath.startsWith(UPLOADS_DIR + path.sep)) {
+    const tempPath = path.resolve(UPLOADS_DIR, `.tmp-${process.pid}-${Date.now()}-${sanitized}`);
+    if (
+      !targetPath.startsWith(UPLOADS_DIR + path.sep) ||
+      !tempPath.startsWith(UPLOADS_DIR + path.sep)
+    ) {
       res.status(400).json({ success: false, error: 'Invalid upload file path.' });
       return;
     }
-    const fileStream = fs.createWriteStream(targetPath);
+
+    const fileStream = fs.createWriteStream(tempPath);
     let receivedBytes = 0;
-    let aborted = false;
+    let failedOrAborted = false;
+    let finishedWriting = false;
+
+    const cleanupTemp = () => {
+      fs.unlink(tempPath, () => {});
+    };
 
     req.on('data', (chunk: Buffer) => {
       receivedBytes += chunk.length;
-      if (receivedBytes > maxBytes && !aborted) {
-        aborted = true;
+      if (receivedBytes > maxBytes && !failedOrAborted) {
+        failedOrAborted = true;
         req.unpipe(fileStream);
         fileStream.destroy();
-        fs.unlink(targetPath, () => {});
+        cleanupTemp();
         if (!res.headersSent) {
           res.status(413).json({
             success: false,
@@ -1247,38 +1323,37 @@ app.post('/api/upload-media', requireCmsAuth, (req: Request, res: Response) => {
       }
     });
 
+    req.on('aborted', () => {
+      if (!finishedWriting) {
+        failedOrAborted = true;
+        fileStream.destroy();
+        cleanupTemp();
+      }
+    });
+
     req.on('error', (err) => {
+      failedOrAborted = true;
       fileStream.destroy();
-      fs.unlink(targetPath, () => {});
+      cleanupTemp();
       if (!res.headersSent) {
         res.status(500).json({ success: false, error: err.message });
       }
     });
 
     fileStream.on('finish', () => {
-      if (aborted || res.headersSent) return;
+      finishedWriting = true;
+      if (failedOrAborted || res.headersSent) {
+        cleanupTemp();
+        return;
+      }
       try {
-        const stats = fs.statSync(targetPath);
+        const stats = fs.statSync(tempPath);
         if (stats.size === 0) {
-          fs.unlink(targetPath, () => {});
+          cleanupTemp();
           res.status(400).json({ success: false, error: 'Uploaded file is empty.' });
           return;
         }
-        const signature = Buffer.alloc(Math.min(32, stats.size));
-        const fd = fs.openSync(targetPath, 'r');
-        try {
-          fs.readSync(fd, signature, 0, signature.length, 0);
-        } finally {
-          fs.closeSync(fd);
-        }
-        if (!hasAllowedMediaSignature(signature, ext)) {
-          fs.unlink(targetPath, () => {});
-          res.status(400).json({
-            success: false,
-            error: `File signature does not match the ${ext.toUpperCase()} extension.`,
-          });
-          return;
-        }
+        fs.renameSync(tempPath, targetPath);
         res.json({
           success: true,
           url: `/assets/uploads/${sanitized}`,
@@ -1286,12 +1361,14 @@ app.post('/api/upload-media', requireCmsAuth, (req: Request, res: Response) => {
           name: sanitized,
         });
       } catch (err: any) {
-        res.status(500).json({ success: false, error: err?.message || 'Upload stat failed.' });
+        cleanupTemp();
+        res.status(500).json({ success: false, error: err?.message || 'Upload finalization failed.' });
       }
     });
 
     fileStream.on('error', (err) => {
-      fs.unlink(targetPath, () => {});
+      failedOrAborted = true;
+      cleanupTemp();
       if (!res.headersSent) {
         res.status(500).json({ success: false, error: err.message });
       }
@@ -1327,10 +1404,13 @@ app.post('/api/upload-media', requireCmsAuth, (req: Request, res: Response) => {
       if (typeof data.dataUrl === 'string' && data.dataUrl.includes(';base64,')) {
         const mimeMatch = /^data:([^;]+);base64,/i.exec(data.dataUrl);
         const dataMime = mimeMatch?.[1]?.trim().toLowerCase() || '';
-        if (
-          dataMime &&
-          !(isVideoUpload ? ALLOWED_VIDEO_UPLOAD_MIMES : ALLOWED_IMAGE_UPLOAD_MIMES).has(dataMime)
-        ) {
+        const isAllowedDataMime =
+          !dataMime ||
+          (isVideoUpload
+            ? ALLOWED_VIDEO_UPLOAD_MIMES.has(dataMime) ||
+              (dataMime.startsWith('video/') && !dataMime.includes('svg'))
+            : ALLOWED_IMAGE_UPLOAD_MIMES.has(dataMime));
+        if (!isAllowedDataMime) {
           res.status(400).json({
             success: false,
             error: `Unsupported media MIME type "${dataMime}".`,
@@ -1347,14 +1427,6 @@ app.post('/api/upload-media', requireCmsAuth, (req: Request, res: Response) => {
         res.status(400).json({
           success: false,
           error: `Invalid or oversized media payload (max ${Math.round(maxBytes / (1024 * 1024))}MB).`,
-        });
-        return;
-      }
-
-      if (!hasAllowedMediaSignature(fileBuffer, ext)) {
-        res.status(400).json({
-          success: false,
-          error: `File signature does not match the ${ext.toUpperCase()} extension.`,
         });
         return;
       }
@@ -1378,6 +1450,10 @@ app.post('/api/upload-media', requireCmsAuth, (req: Request, res: Response) => {
 // 6. Bounds-Checked HTTP Range Video Streaming Middleware for /assets/uploads
 app.use('/assets/uploads', (req: Request, res: Response, next: NextFunction) => {
   const fileName = path.basename((req.url || '').split('?')[0]);
+  if (fileName.startsWith('.tmp-')) {
+    res.status(404).end();
+    return;
+  }
   const filePath = path.resolve(UPLOADS_DIR, fileName);
 
   if (
@@ -1388,8 +1464,16 @@ app.use('/assets/uploads', (req: Request, res: Response, next: NextFunction) => 
     const ext = path.extname(filePath).toLowerCase();
     const mimeMap: Record<string, string> = {
       '.mp4': 'video/mp4',
+      '.m4v': 'video/x-m4v',
       '.webm': 'video/webm',
       '.mov': 'video/quicktime',
+      '.ogv': 'video/ogg',
+      '.ogg': 'video/ogg',
+      '.mkv': 'video/x-matroska',
+      '.avi': 'video/x-msvideo',
+      '.3gp': 'video/3gpp',
+      '.mpeg': 'video/mpeg',
+      '.mpg': 'video/mpeg',
       '.webp': 'image/webp',
       '.avif': 'image/avif',
       '.jpg': 'image/jpeg',
@@ -1459,11 +1543,6 @@ app.use('/assets/uploads', (req: Request, res: Response, next: NextFunction) => 
   next();
 });
 
-// Internal AI Studio source material is never a public website asset.
-app.use('/assets/aistudio', (_req: Request, res: Response) => {
-  res.status(404).send('Not found');
-});
-
 // Serve other static files from public/assets
 app.use('/assets', express.static(path.resolve(process.cwd(), 'public/assets')));
 
@@ -1489,8 +1568,6 @@ function sendRenderedHtmlDocument(req: Request, res: Response, templateHtml: str
   } else if (pathName === '/privacy' || pathName === '/privacy/') {
     const privacyHtml = injectPrerenderedPrivacyHtml(templateHtml, siteData);
     renderedHtml = isCmsAdmin ? applyAdminNoIndexMeta(privacyHtml) : privacyHtml;
-  } else if (getGrowthPage(pathName) || getCaseStudySlug(pathName)) {
-    renderedHtml = injectPrerenderedGrowthHtml(templateHtml, siteData, pathName.replace(/\/+$/, ''));
   } else {
     const rootHtml = injectPrerenderedRootHtml(templateHtml, siteData);
     renderedHtml = isCmsAdmin ? applyAdminNoIndexMeta(rootHtml) : rootHtml;
@@ -1552,7 +1629,7 @@ async function startServer() {
       appType: 'spa',
     });
 
-    app.get(['/', '/index.html', '/privacy', '/privacy/', '/services/*', '/industries/*', '/insights/*', '/work/*', '/admin', '/admin/*'], async (req: Request, res: Response, next: NextFunction) => {
+    app.get(['/', '/index.html', '/privacy', '/privacy/', '/admin', '/admin/*'], async (req: Request, res: Response, next: NextFunction) => {
       try {
         const indexPath = path.resolve(process.cwd(), 'index.html');
         const rawTemplate = fs.readFileSync(indexPath, 'utf-8');

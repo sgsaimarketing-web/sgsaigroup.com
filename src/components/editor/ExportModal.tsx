@@ -112,7 +112,6 @@ export const ExportModal: React.FC<ExportModalProps> = ({ isOpen, onClose }) => 
   const handlePublish = async () => {
     setIsPublishing(true);
     setPublishResult(null);
-    saveDraft();
     const result = await publishToCodebase();
     setIsPublishing(false);
     setPublishResult(result);

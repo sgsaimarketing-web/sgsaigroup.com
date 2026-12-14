@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useSiteContent } from '../../context/ContentContext.tsx';
 import { MediaControl } from './MediaControl.tsx';
 import { DeviceLayoutControl } from './DeviceLayoutControl.tsx';
@@ -17,6 +17,8 @@ import {
   ArrowLeft,
   AlertTriangle,
   ShieldCheck,
+  Search,
+  Star,
 } from 'lucide-react';
 import {
   CASE_STUDIES,
@@ -38,11 +40,14 @@ import { isImageAssetUrl } from '../../utils/responsiveMedia.ts';
 
 type ProjectSubTab = 'media' | 'story' | 'dossier';
 
-export const SelectedWorkEditor: React.FC = () => {
+interface SelectedWorkEditorProps {
+  mode?: 'work' | 'case-studies';
+}
+
+export const SelectedWorkEditor: React.FC<SelectedWorkEditorProps> = ({ mode = 'work' }) => {
   const {
     siteData,
     updateConfig,
-    updateWorkCategories,
     updateCaseStudies,
     updateSingleCaseStudy,
     addCaseStudy,
@@ -56,11 +61,33 @@ export const SelectedWorkEditor: React.FC = () => {
     domainCategories[0]?.id || 'brand-campaigns'
   );
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
-  const [projectSubTab, setProjectSubTab] = useState<ProjectSubTab>('media');
+  const [projectSubTab, setProjectSubTab] = useState<ProjectSubTab>(
+    mode === 'case-studies' ? 'story' : 'media'
+  );
+  const [searchQuery, setSearchQuery] = useState('');
+  const [quickFilter, setQuickFilter] = useState<'all' | 'video' | 'featured' | 'needs-media'>('all');
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
   const [editorNotice, setEditorNotice] = useState<string | null>(null);
 
-  const filteredProjects = siteData.caseStudies.filter((p) => p.categoryId === activeCatId);
+  const filteredProjects = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const base = q
+      ? siteData.caseStudies
+      : siteData.caseStudies.filter((p) => p.categoryId === activeCatId);
+    return base.filter((proj) => {
+      if (quickFilter === 'video' && !proj.hasVideo) return false;
+      if (quickFilter === 'featured' && !proj.featured) return false;
+      if (quickFilter === 'needs-media' && getResolvedCardCoverUrl(proj)) return false;
+      if (!q) return true;
+      return (
+        proj.title.toLowerCase().includes(q) ||
+        proj.sector.toLowerCase().includes(q) ||
+        proj.categoryLabel.toLowerCase().includes(q) ||
+        proj.tags.some((t) => t.toLowerCase().includes(q))
+      );
+    });
+  }, [siteData.caseStudies, activeCatId, searchQuery, quickFilter]);
+
   const activeProject = siteData.caseStudies.find((p) => p.id === selectedProjectId);
 
   // Gallery Helpers for active project
@@ -256,28 +283,31 @@ export const SelectedWorkEditor: React.FC = () => {
         <div className="flex items-center justify-between mb-2.5">
           <h3 className="font-display text-xs font-bold uppercase tracking-wider text-white flex items-center gap-1.5">
             <FolderKanban className="size-3.5 text-[#2563EB]" />
-            <span>05 · Selected Work Manager</span>
+            <span>
+              {mode === 'case-studies' ? 'Case Studies & Dossiers' : '05 · Selected Work Manager'}
+            </span>
           </h3>
           <span className="text-[10px] text-[#94A3B8] font-mono">
             {siteData.caseStudies.length} Projects Total
           </span>
         </div>
 
-        <div className="grid grid-cols-2 gap-1.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5">
           {domainCategories.map((cat) => {
             const count = siteData.caseStudies.filter((p) => p.categoryId === cat.id).length;
-            const isSelected = activeCatId === cat.id;
+            const isSelected = activeCatId === cat.id && !searchQuery.trim();
             return (
               <button
                 key={cat.id}
                 type="button"
                 onClick={() => {
                   setActiveCatId(cat.id);
+                  setSearchQuery('');
                   setSelectedProjectId(null);
                   setDeleteConfirmId(null);
                   setEditorNotice(null);
                 }}
-                className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition cursor-pointer ${
+                className={`flex items-center justify-between px-2.5 py-2 rounded-lg text-[11px] font-semibold transition cursor-pointer ${
                   isSelected
                     ? 'bg-[#2563EB] text-white shadow-sm'
                     : 'bg-black/30 text-white/60 hover:bg-white/5 hover:text-white'
@@ -333,14 +363,55 @@ export const SelectedWorkEditor: React.FC = () => {
             );
           })()}
 
-          <div className="flex items-center justify-between">
+          {/* Search & Quick Filters */}
+          <div className="flex flex-col sm:flex-row gap-2 sm:items-center justify-between">
+            <div className="relative flex-1 min-w-0 max-w-sm">
+              <Search className="size-3.5 text-[#94A3B8] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search across all client profiles..."
+                aria-label="Search client projects"
+                className="w-full rounded-lg border border-white/10 bg-[#161B22] pl-8 pr-3 py-2 min-h-[38px] text-xs text-white placeholder-white/35 focus:border-[#2563EB] focus:outline-none"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1">
+              {(
+                [
+                  { id: 'all', label: 'All' },
+                  { id: 'video', label: 'Video' },
+                  { id: 'featured', label: 'Featured' },
+                  { id: 'needs-media', label: 'Missing Cover' },
+                ] as const
+              ).map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setQuickFilter(f.id)}
+                  className={`rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition cursor-pointer ${
+                    quickFilter === f.id
+                      ? 'bg-[#2563EB] text-white'
+                      : 'bg-[#161B22] text-white/60 hover:text-white border border-white/10'
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h4 className="text-xs font-bold uppercase tracking-wider text-[#94A3B8]">
-              {siteData.workCategories.find((c) => c.id === activeCatId)?.label} ({filteredProjects.length})
+              {searchQuery.trim()
+                ? `Search Results (${filteredProjects.length})`
+                : `${siteData.workCategories.find((c) => c.id === activeCatId)?.label || 'Projects'} (${filteredProjects.length})`}
             </h4>
             <button
               type="button"
               onClick={handleAddNewProject}
-              className="flex items-center gap-1 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] px-2.5 py-1 text-xs font-semibold text-white shadow-sm transition cursor-pointer"
+              className="flex items-center gap-1 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition cursor-pointer"
             >
               <Plus className="size-3.5" />
               Add Project
@@ -348,121 +419,153 @@ export const SelectedWorkEditor: React.FC = () => {
           </div>
 
           <div className="space-y-2.5">
-            {filteredProjects.map((proj, idx) => {
-              const listCoverUrl = getResolvedCardCoverUrl(proj);
-              return (
-                <div
-                  key={proj.id}
-                  className="flex items-center justify-between gap-2.5 rounded-xl border border-white/10 bg-[#161B22] p-2.5 hover:border-white/20 transition"
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    {listCoverUrl ? (
-                      <img
-                        src={listCoverUrl}
-                        alt=""
-                        className="size-12 rounded-lg object-cover border border-white/10 shrink-0 bg-black/40"
-                      />
-                    ) : (
-                      <div className="size-12 rounded-lg border border-white/10 shrink-0 bg-[#0B0E14] flex items-center justify-center font-mono text-[9px] font-bold text-[#F97316]">
-                        COVER
-                      </div>
-                    )}
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="font-mono text-[11px] font-bold text-[#2563EB]">
-                          0{idx + 1}
-                        </span>
-                        <span className="text-[9px] uppercase font-mono px-1.5 py-0.2 rounded bg-white/5 text-[#94A3B8] truncate max-w-[110px]">
-                          {resolvePublicStatusLabel(proj)}
-                        </span>
-                        {proj.hasVideo && (
-                          <span className="flex items-center gap-0.5 text-[9px] text-emerald-400 bg-emerald-500/10 px-1.5 py-0.2 rounded font-mono shrink-0">
-                            <Video className="size-2.5" /> Video
+            {filteredProjects.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-white/15 bg-[#161B22]/60 p-6 text-center text-xs text-[#94A3B8]">
+                No client profiles match your current filter.
+              </div>
+            ) : (
+              filteredProjects.map((proj, idx) => {
+                const listCoverUrl = getResolvedCardCoverUrl(proj);
+                const hasCompleteDossier = Boolean(
+                  proj.challenge?.trim() &&
+                    proj.approach?.trim() &&
+                    proj.execution?.trim() &&
+                    proj.outcome?.trim()
+                );
+                const isSearchActive = Boolean(searchQuery.trim());
+                return (
+                  <div
+                    key={proj.id}
+                    className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 rounded-xl border border-white/10 bg-[#161B22] p-2.5 hover:border-white/20 transition"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                      {listCoverUrl ? (
+                        <img
+                          src={listCoverUrl}
+                          alt=""
+                          className="size-12 rounded-lg object-cover border border-white/10 shrink-0 bg-black/40"
+                        />
+                      ) : (
+                        <div className="size-12 rounded-lg border border-white/10 shrink-0 bg-[#0B0E14] flex items-center justify-center font-mono text-[9px] font-bold text-[#F97316]">
+                          COVER
+                        </div>
+                      )}
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="font-mono text-[11px] font-bold text-[#2563EB]">
+                            {idx + 1 < 10 ? `0${idx + 1}` : idx + 1}
                           </span>
+                          <span className="text-[9px] uppercase font-mono px-1.5 py-0.2 rounded bg-white/5 text-[#94A3B8] truncate max-w-[110px]">
+                            {resolvePublicStatusLabel(proj)}
+                          </span>
+                          {proj.featured && (
+                            <span className="flex items-center gap-0.5 text-[9px] text-amber-300 bg-amber-500/10 px-1.5 py-0.2 rounded font-mono shrink-0">
+                              <Star className="size-2.5" /> Featured
+                            </span>
+                          )}
+                          {proj.hasVideo && (
+                            <span className="flex items-center gap-0.5 text-[9px] text-emerald-400 bg-emerald-500/10 px-1.5 py-0.2 rounded font-mono shrink-0">
+                              <Video className="size-2.5" /> Video
+                            </span>
+                          )}
+                          {hasCompleteDossier && (
+                            <span className="hidden sm:inline-flex items-center gap-0.5 text-[9px] text-[#38BDF8] bg-[#2563EB]/15 px-1.5 py-0.2 rounded font-mono shrink-0">
+                              Dossier Ready
+                            </span>
+                          )}
+                        </div>
+                        <p className="font-bold text-white text-xs truncate mt-0.5">
+                          {proj.title}
+                        </p>
+                        {isSearchActive && (
+                          <p className="text-[10px] text-[#94A3B8] truncate">
+                            {proj.categoryLabel}
+                          </p>
                         )}
                       </div>
-                      <p className="font-bold text-white text-xs truncate mt-0.5">
-                        {proj.title}
-                      </p>
                     </div>
-                  </div>
 
-                <div className="flex items-center gap-1 shrink-0">
-                  <button
-                    type="button"
-                    title="Move Up"
-                    disabled={idx === 0}
-                    onClick={() => moveProject(idx, 'up')}
-                    className="p-1 rounded bg-white/5 hover:bg-white/10 text-white/60 hover:text-white disabled:opacity-20 cursor-pointer"
-                  >
-                    <ArrowUp className="size-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    title="Move Down"
-                    disabled={idx === filteredProjects.length - 1}
-                    onClick={() => moveProject(idx, 'down')}
-                    className="p-1 rounded bg-white/5 hover:bg-white/10 text-white/60 hover:text-white disabled:opacity-20 cursor-pointer"
-                  >
-                    <ArrowDown className="size-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    title="Duplicate Project"
-                    onClick={() => duplicateCaseStudy(proj.id)}
-                    className="p-1 rounded bg-white/5 hover:bg-white/10 text-white/60 hover:text-white cursor-pointer"
-                  >
-                    <Copy className="size-3.5" />
-                  </button>
+                    <div className="flex items-center gap-1 shrink-0 ml-auto">
+                      {!isSearchActive && quickFilter === 'all' && (
+                        <>
+                          <button
+                            type="button"
+                            title="Move Up"
+                            disabled={idx === 0}
+                            onClick={() => moveProject(idx, 'up')}
+                            className="p-1.5 rounded bg-white/5 hover:bg-white/10 text-white/60 hover:text-white disabled:opacity-20 cursor-pointer"
+                          >
+                            <ArrowUp className="size-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            title="Move Down"
+                            disabled={idx === filteredProjects.length - 1}
+                            onClick={() => moveProject(idx, 'down')}
+                            className="p-1.5 rounded bg-white/5 hover:bg-white/10 text-white/60 hover:text-white disabled:opacity-20 cursor-pointer"
+                          >
+                            <ArrowDown className="size-3.5" />
+                          </button>
+                        </>
+                      )}
+                      <button
+                        type="button"
+                        title="Duplicate Project"
+                        onClick={() => duplicateCaseStudy(proj.id)}
+                        className="p-1.5 rounded bg-white/5 hover:bg-white/10 text-white/60 hover:text-white cursor-pointer"
+                      >
+                        <Copy className="size-3.5" />
+                      </button>
 
-                  {deleteConfirmId === proj.id ? (
-                    <div className="flex items-center gap-1 bg-red-950/80 border border-red-500/40 rounded px-1.5 py-0.5">
-                      <span className="text-[10px] text-red-300">Delete?</span>
+                      {deleteConfirmId === proj.id ? (
+                        <div className="flex items-center gap-1 bg-red-950/80 border border-red-500/40 rounded px-1.5 py-0.5">
+                          <span className="text-[10px] text-red-300">Delete?</span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              deleteCaseStudy(proj.id);
+                              setDeleteConfirmId(null);
+                            }}
+                            className="text-[10px] bg-red-600 hover:bg-red-500 text-white font-bold px-1.5 py-0.5 rounded cursor-pointer"
+                          >
+                            Yes
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setDeleteConfirmId(null)}
+                            className="text-[10px] text-white/60 hover:text-white px-1 cursor-pointer"
+                          >
+                            No
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          title="Delete Project"
+                          onClick={() => setDeleteConfirmId(proj.id)}
+                          className="p-1.5 rounded bg-red-500/10 hover:bg-red-500/20 text-red-400 hover:text-red-300 cursor-pointer"
+                        >
+                          <Trash2 className="size-3.5" />
+                        </button>
+                      )}
+
                       <button
                         type="button"
                         onClick={() => {
-                          deleteCaseStudy(proj.id);
+                          setSelectedProjectId(proj.id);
+                          setProjectSubTab(mode === 'case-studies' ? 'story' : 'media');
                           setDeleteConfirmId(null);
+                          setEditorNotice(null);
                         }}
-                        className="text-[10px] bg-red-600 hover:bg-red-500 text-white font-bold px-1.5 py-0.5 rounded cursor-pointer"
+                        className="flex items-center gap-1 rounded bg-[#2563EB] hover:bg-[#1D4ED8] px-3 py-1.5 text-xs font-semibold text-white ml-1 cursor-pointer"
                       >
-                        Yes
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setDeleteConfirmId(null)}
-                        className="text-[10px] text-white/60 hover:text-white px-1 cursor-pointer"
-                      >
-                        No
+                        Edit
                       </button>
                     </div>
-                  ) : (
-                    <button
-                      type="button"
-                      title="Delete Project"
-                      onClick={() => setDeleteConfirmId(proj.id)}
-                      className="p-1 rounded bg-red-500/10 hover:bg-red-500/20 text-red-400 hover:text-red-300 cursor-pointer"
-                    >
-                      <Trash2 className="size-3.5" />
-                    </button>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedProjectId(proj.id);
-                      setProjectSubTab('media');
-                      setDeleteConfirmId(null);
-                      setEditorNotice(null);
-                    }}
-                    className="flex items-center gap-1 rounded bg-[#2563EB] hover:bg-[#1D4ED8] px-2.5 py-1 text-xs font-semibold text-white ml-1 cursor-pointer"
-                  >
-                    Edit
-                  </button>
                   </div>
-                </div>
-              );
-            })}
+                );
+              })
+            )}
           </div>
         </div>
       ) : (
@@ -552,23 +655,20 @@ export const SelectedWorkEditor: React.FC = () => {
               />
 
               {/* 2. Video Playback Badge & Switch */}
-              <div className="rounded-xl border border-white/10 bg-[#161B22] p-3 flex items-center justify-between">
+              <div className="rounded-xl border border-white/10 bg-[#161B22] p-3 flex items-center justify-between gap-3">
                 <div>
                   <span className="font-semibold text-white text-xs block">Video Playback Badge</span>
                   <span className="text-[11px] text-white/50">
                     Shows center play badge on 9:16 cards and opens video stream in theater modal
                   </span>
                 </div>
-                <label className="flex items-center gap-2 cursor-pointer text-xs text-white">
+                <label className="flex items-center gap-2 cursor-pointer text-xs text-white shrink-0">
                   <input
                     type="checkbox"
                     checked={!!activeProject.hasVideo}
                     onChange={(e) =>
                       updateSingleCaseStudy(activeProject.id, {
                         hasVideo: e.target.checked,
-                        videoUrl: e.target.checked
-                          ? activeProject.videoUrl || '/assets/nira-loop.mp4'
-                          : activeProject.videoUrl,
                       })
                     }
                     className="size-4 rounded border-white/20 bg-black/50 text-[#2563EB] focus:ring-0 cursor-pointer"
@@ -580,12 +680,12 @@ export const SelectedWorkEditor: React.FC = () => {
               {/* 3. Dedicated Project Showcase Video Stream */}
               {activeProject.hasVideo && (
                 <div className="space-y-2 rounded-xl border border-[#2563EB]/40 bg-[#161B22] p-3">
-                  <div className="flex items-center justify-between pb-1">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
                     <span className="text-xs font-bold uppercase tracking-wider text-[#38BDF8] flex items-center gap-1.5">
                       <Video className="size-3.5" />
-                      Showcase Video Stream (9:16 MP4 / WebM)
+                      Showcase Video Stream (MP4, MOV, M4V, WebM, MKV · up to 500MB)
                     </span>
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
                       <button
                         type="button"
                         onClick={() =>
@@ -610,12 +710,26 @@ export const SelectedWorkEditor: React.FC = () => {
                       >
                         SGS Reel
                       </button>
+                      {activeProject.videoUrl && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateSingleCaseStudy(activeProject.id, {
+                              videoUrl: '',
+                              hasVideo: false,
+                            })
+                          }
+                          className="px-2 py-1 rounded bg-red-500/15 hover:bg-red-500/30 text-[10px] text-red-300 font-medium transition cursor-pointer"
+                        >
+                          Remove Video
+                        </button>
+                      )}
                     </div>
                   </div>
 
                   <MediaControl
                     label="Showcase Video File or URL"
-                    url={activeProject.videoUrl || '/assets/nira-loop.mp4'}
+                    url={activeProject.videoUrl || ''}
                     mediaType="video"
                     fit="cover"
                     focalPoint="center"
@@ -623,39 +737,50 @@ export const SelectedWorkEditor: React.FC = () => {
                     posterUrl={activeProject.posterUrl || activeProject.coverImage}
                     allowVideo={true}
                     onVideoFileSelect={async (file) => {
-                      // Store offline IndexedDB backup without overwriting permanent cloud/server URL
-                      await saveProjectVideoBlob(activeProject.id, file).catch(() => {});
+                      // Skip cloning huge >20MB video files into browser IndexedDB memory
+                      if (file.size <= 20 * 1024 * 1024) {
+                        await saveProjectVideoBlob(activeProject.id, file).catch(() => {});
+                      }
                     }}
-                    onChange={(patch) => {
+                    onPosterChange={(posterUrl) =>
                       updateSingleCaseStudy(activeProject.id, {
-                        videoUrl: patch.url || activeProject.videoUrl || '/assets/nira-loop.mp4',
-                        hasVideo: true,
+                        posterUrl,
+                        coverImage: posterUrl || activeProject.coverImage,
+                      })
+                    }
+                    onChange={(patch) => {
+                      const nextUrl = patch.url !== undefined ? patch.url : activeProject.videoUrl || '';
+                      updateSingleCaseStudy(activeProject.id, {
+                        videoUrl: nextUrl,
+                        hasVideo: patch.url === '' ? false : true,
                       });
                     }}
                   />
 
                   {/* Interactive Video Frame Grabber & Thumbnail Picker */}
-                  <div className="pt-2">
-                    <VideoThumbnailPicker
-                      videoUrl={activeProject.videoUrl || '/assets/nira-loop.mp4'}
-                      currentPosterUrl={activeProject.posterUrl || activeProject.coverImage}
-                      onSelectPoster={(posterDataUrl) => {
-                        const currentGall = getProjectGallery(activeProject);
-                        const updatedGall = currentGall.map((item, idx) => {
-                          if (idx === 0 && (item.type === 'video' || activeProject.hasVideo)) {
-                            return { ...item, poster: posterDataUrl };
-                          }
-                          return item;
-                        });
-                        updateSingleCaseStudy(activeProject.id, {
-                          posterUrl: posterDataUrl,
-                          coverImage: posterDataUrl,
-                          gallery: updatedGall,
-                          thumbnails: updatedGall.map((g) => (g.type === 'video' ? (g.poster || g.url) : g.url)),
-                        });
-                      }}
-                    />
-                  </div>
+                  {activeProject.videoUrl && (
+                    <div className="pt-2">
+                      <VideoThumbnailPicker
+                        videoUrl={activeProject.videoUrl}
+                        currentPosterUrl={activeProject.posterUrl || activeProject.coverImage}
+                        onSelectPoster={(posterDataUrl) => {
+                          const currentGall = getProjectGallery(activeProject);
+                          const updatedGall = currentGall.map((item, idx) => {
+                            if (idx === 0 && (item.type === 'video' || activeProject.hasVideo)) {
+                              return { ...item, poster: posterDataUrl };
+                            }
+                            return item;
+                          });
+                          updateSingleCaseStudy(activeProject.id, {
+                            posterUrl: posterDataUrl,
+                            coverImage: posterDataUrl,
+                            gallery: updatedGall,
+                            thumbnails: updatedGall.map((g) => (g.type === 'video' ? (g.poster || g.url) : g.url)),
+                          });
+                        }}
+                      />
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -924,7 +1049,7 @@ export const SelectedWorkEditor: React.FC = () => {
                   Project Identity & Overview
                 </h4>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs text-white/60 mb-1">Project Title</label>
                     <input
@@ -950,7 +1075,7 @@ export const SelectedWorkEditor: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs text-white/60 mb-1">Domain Category</label>
                     <select
@@ -1105,7 +1230,7 @@ export const SelectedWorkEditor: React.FC = () => {
                 <h4 className="font-display font-bold text-white text-xs uppercase tracking-wider">
                   Project Facts (Modal Sidebar)
                 </h4>
-                <div className="grid grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   {(
                     [
                       { key: 'client', label: 'Client', placeholder: 'e.g. Biho Food' },

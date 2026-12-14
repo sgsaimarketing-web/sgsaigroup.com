@@ -9,6 +9,7 @@
 
 import {
   getSupabaseClient,
+  getSupabaseConfig,
   isSupabaseConfigured,
   SUPABASE_MEDIA_BUCKET,
 } from './supabase.ts';
@@ -31,7 +32,10 @@ export interface CmsStoredMediaObject {
 }
 
 export const MAX_IMAGE_UPLOAD_BYTES = 15 * 1024 * 1024; // 15 MB
-export const MAX_VIDEO_UPLOAD_BYTES = 50 * 1024 * 1024; // 50 MB
+export const MAX_VIDEO_UPLOAD_BYTES = 500 * 1024 * 1024; // 500 MB
+export const TUS_CHUNK_SIZE_BYTES = 6 * 1024 * 1024; // 6 MB chunk size required by Supabase Storage TUS
+
+export type MediaUploadFolder = 'images' | 'videos' | 'posters';
 
 export const ALLOWED_IMAGE_EXTENSIONS = new Set([
   '.jpg',
@@ -43,9 +47,22 @@ export const ALLOWED_IMAGE_EXTENSIONS = new Set([
 
 export const ALLOWED_VIDEO_EXTENSIONS = new Set([
   '.mp4',
-  '.webm',
+  '.m4v',
   '.mov',
+  '.webm',
+  '.ogv',
+  '.ogg',
+  '.mkv',
+  '.avi',
+  '.3gp',
+  '.mpeg',
+  '.mpg',
 ]);
+
+export const VIDEO_FILE_INPUT_ACCEPT =
+  '.mp4,.m4v,.mov,.webm,.ogv,.ogg,.mkv,.avi,.3gp,.mpeg,.mpg,video/*';
+export const IMAGE_FILE_INPUT_ACCEPT = '.jpg,.jpeg,.png,.webp,.avif,image/jpeg,image/png,image/webp,image/avif';
+export const MEDIA_FILE_INPUT_ACCEPT = `${IMAGE_FILE_INPUT_ACCEPT},${VIDEO_FILE_INPUT_ACCEPT}`;
 
 const ALLOWED_IMAGE_MIMES = new Set([
   'image/jpeg',
@@ -57,8 +74,20 @@ const ALLOWED_IMAGE_MIMES = new Set([
 
 const ALLOWED_VIDEO_MIMES = new Set([
   'video/mp4',
+  'video/x-m4v',
+  'video/m4v',
   'video/webm',
   'video/quicktime',
+  'video/ogg',
+  'application/ogg',
+  'video/x-matroska',
+  'video/matroska',
+  'video/x-msvideo',
+  'video/avi',
+  'video/msvideo',
+  'video/3gpp',
+  'video/mpeg',
+  'video/x-mpeg',
 ]);
 
 const UNSAFE_OR_BLOCKED_EXTENSIONS = new Set([
@@ -74,6 +103,9 @@ const UNSAFE_OR_BLOCKED_EXTENSIONS = new Set([
   '.tsx',
   '.jsx',
   '.php',
+  '.py',
+  '.rb',
+  '.pl',
   '.sh',
   '.bash',
   '.bat',
@@ -87,25 +119,56 @@ const UNSAFE_OR_BLOCKED_EXTENSIONS = new Set([
   '.app',
   '.apk',
   '.jar',
+  '.wasm',
+  '.swf',
   '.zip',
   '.tar',
   '.gz',
+  '.7z',
+  '.rar',
 ]);
 
 export interface MediaValidationResult {
   ok: true;
   kind: 'image' | 'video';
+  resolvedFolder: MediaUploadFolder;
   safeName: string;
   ext: string;
   contentType: string;
   sizeBytes: number;
 }
 
+export function inferMediaKindFromFile(
+  file: Pick<Blob, 'type'>,
+  fileName?: string
+): 'image' | 'video' | 'unknown' {
+  const rawBase = (fileName || '').split(/[\\/]/).pop() || '';
+  const dotIdx = rawBase.lastIndexOf('.');
+  const ext = dotIdx >= 0 ? rawBase.slice(dotIdx).toLowerCase() : '';
+  if (ALLOWED_VIDEO_EXTENSIONS.has(ext)) return 'video';
+  if (ALLOWED_IMAGE_EXTENSIONS.has(ext)) return 'image';
+
+  const mimeBase = (file.type || '').split(';')[0].trim().toLowerCase();
+  if (mimeBase.startsWith('video/') && !mimeBase.includes('svg')) return 'video';
+  if (ALLOWED_IMAGE_MIMES.has(mimeBase)) return 'image';
+  return 'unknown';
+}
+
+export function formatBytesCompact(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
+  if (bytes < 1024) return `${bytes} B`;
+  const kb = bytes / 1024;
+  if (kb < 1024) return `${Math.round(kb)} KB`;
+  const mb = kb / 1024;
+  if (mb < 1024) return `${mb.toFixed(1)} MB`;
+  return `${(mb / 1024).toFixed(2)} GB`;
+}
+
 export function validateMediaUploadFile(
   file: Pick<Blob, 'size' | 'type'>,
   options: {
     fileName: string;
-    folder?: 'images' | 'videos' | 'posters';
+    folder?: MediaUploadFolder | 'auto';
     contentType?: string;
   }
 ): MediaValidationResult {
@@ -117,21 +180,23 @@ export function validateMediaUploadFile(
 
   if (!cleaned || !ext) {
     throw new Error(
-      'File must include a supported extension (.jpg, .png, .webp, .avif for images; .mp4, .webm, .mov for videos).'
+      'File must include a supported extension (.jpg, .png, .webp, .avif for images; .mp4, .m4v, .mov, .webm, .mkv, .avi, .ogv for videos).'
     );
   }
 
   if (UNSAFE_OR_BLOCKED_EXTENSIONS.has(ext)) {
     throw new Error(
-      `Unsupported or unsafe file type "${ext}". Upload raster images (JPG, PNG, WebP, AVIF) or videos (MP4, WebM, MOV) only.`
+      `Unsupported or unsafe file type "${ext}". Upload raster images (JPG, PNG, WebP, AVIF) or videos (MP4, MOV, M4V, WebM, MKV, AVI, OGV) only.`
     );
   }
 
-  const explicitMime = (options.contentType || file.type || '').trim().toLowerCase();
+  const rawExplicitMime = (options.contentType || file.type || '').trim().toLowerCase();
+  const explicitMime = rawExplicitMime.split(';')[0].trim();
   if (
     explicitMime.includes('svg') ||
     explicitMime.includes('html') ||
     explicitMime.includes('javascript') ||
+    explicitMime.includes('ecmascript') ||
     explicitMime.includes('executable') ||
     explicitMime.includes('x-msdownload')
   ) {
@@ -145,12 +210,14 @@ export function validateMediaUploadFile(
 
   if (!isImageExt && !isVideoExt) {
     throw new Error(
-      `Unsupported file extension "${ext}". Allowed images: JPG, PNG, WebP, AVIF. Allowed videos: MP4, WebM, MOV.`
+      `Unsupported file extension "${ext}". Allowed images: JPG, PNG, WebP, AVIF. Allowed videos: MP4, M4V, MOV, WebM, MKV, AVI, OGV, 3GP, MPEG.`
     );
   }
 
   if (folder === 'videos' && !isVideoExt) {
-    throw new Error('Video uploads only accept .mp4, .webm, or .mov files.');
+    throw new Error(
+      'Video uploads accept .mp4, .m4v, .mov, .webm, .mkv, .avi, .ogv, .3gp, or .mpeg files.'
+    );
   }
   if ((folder === 'images' || folder === 'posters') && !isImageExt) {
     throw new Error('Image uploads only accept .jpg, .jpeg, .png, .webp, or .avif files.');
@@ -158,9 +225,16 @@ export function validateMediaUploadFile(
 
   const kind: 'image' | 'video' = isVideoExt ? 'video' : 'image';
 
-  if (explicitMime && explicitMime !== 'application/octet-stream') {
-    const validMimeSet = kind === 'video' ? ALLOWED_VIDEO_MIMES : ALLOWED_IMAGE_MIMES;
-    if (!validMimeSet.has(explicitMime)) {
+  if (
+    explicitMime &&
+    explicitMime !== 'application/octet-stream' &&
+    explicitMime !== 'binary/octet-stream'
+  ) {
+    const validMime =
+      kind === 'video'
+        ? ALLOWED_VIDEO_MIMES.has(explicitMime) || explicitMime.startsWith('video/')
+        : ALLOWED_IMAGE_MIMES.has(explicitMime);
+    if (!validMime) {
       throw new Error(
         `File MIME type "${explicitMime}" does not match allowed ${kind} formats.`
       );
@@ -181,9 +255,13 @@ export function validateMediaUploadFile(
   }
 
   const contentType = guessContentType(ext, explicitMime);
+  const resolvedFolder: MediaUploadFolder =
+    kind === 'video' ? 'videos' : folder === 'posters' ? 'posters' : 'images';
+
   return {
     ok: true,
     kind,
+    resolvedFolder,
     safeName: cleaned,
     ext,
     contentType,
@@ -238,21 +316,40 @@ export async function validateMediaFileSignature(
 }
 
 function guessContentType(ext: string, explicitType?: string): string {
-  const lowerMime = (explicitType || '').trim().toLowerCase();
+  const lowerMime = (explicitType || '').split(';')[0].trim().toLowerCase();
   if (
     lowerMime &&
     lowerMime !== 'application/octet-stream' &&
-    (ALLOWED_IMAGE_MIMES.has(lowerMime) || ALLOWED_VIDEO_MIMES.has(lowerMime))
+    lowerMime !== 'binary/octet-stream' &&
+    (ALLOWED_IMAGE_MIMES.has(lowerMime) ||
+      ALLOWED_VIDEO_MIMES.has(lowerMime) ||
+      lowerMime.startsWith('video/'))
   ) {
-    return lowerMime === 'image/jpg' ? 'image/jpeg' : lowerMime;
+    if (lowerMime === 'image/jpg') return 'image/jpeg';
+    if (lowerMime === 'video/m4v') return 'video/x-m4v';
+    return lowerMime;
   }
   switch (ext.toLowerCase()) {
     case '.mp4':
       return 'video/mp4';
+    case '.m4v':
+      return 'video/x-m4v';
     case '.webm':
       return 'video/webm';
     case '.mov':
       return 'video/quicktime';
+    case '.ogv':
+    case '.ogg':
+      return 'video/ogg';
+    case '.mkv':
+      return 'video/x-matroska';
+    case '.avi':
+      return 'video/x-msvideo';
+    case '.3gp':
+      return 'video/3gpp';
+    case '.mpeg':
+    case '.mpg':
+      return 'video/mpeg';
     case '.webp':
       return 'image/webp';
     case '.avif':
@@ -283,30 +380,253 @@ export function dataUrlToBlob(dataUrl: string): Blob {
   return new Blob([bytes], { type: mime });
 }
 
+function encodeBase64Utf8(value: string): string {
+  const bytes = new TextEncoder().encode(value);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 1) {
+    bin += String.fromCharCode(bytes[i]);
+  }
+  return btoa(bin);
+}
+
+function formatSupabaseUploadErrorMessage(rawMessage: string, fileSizeBytes: number): string {
+  const msg = (rawMessage || '').trim();
+  const sizeMb = (fileSizeBytes / (1024 * 1024)).toFixed(1);
+  if (
+    /payload too large|maximum allowed size|413|entity too large|object exceeded/i.test(msg)
+  ) {
+    return (
+      `Video (${sizeMb} MB) exceeded your Supabase project's Storage file-size cap. ` +
+      'Run the updated supabase/schema.sql in SQL Editor and verify Supabase Dashboard -> Storage -> Settings -> Global file size limit ' +
+      '(note: Supabase Free tier caps single files at 50 MB).'
+    );
+  }
+  if (/mime type|not supported|invalid content type/i.test(msg)) {
+    return (
+      `Supabase Storage bucket rejected this file MIME type (${msg}). ` +
+      'Re-run supabase/schema.sql in Supabase SQL Editor to allow expanded video formats in cms-media.'
+    );
+  }
+  return `Supabase upload failed: ${msg || 'Unknown storage error'}`;
+}
+
+function sendXhrChunk(options: {
+  method: 'PATCH' | 'POST';
+  url: string;
+  headers: Record<string, string>;
+  body: Blob;
+  signal?: AbortSignal;
+  onProgress?: (loaded: number) => void;
+}): Promise<{ status: number; responseText: string; location?: string | null }> {
+  return new Promise((resolve, reject) => {
+    if (options.signal?.aborted) {
+      reject(new DOMException('Upload cancelled.', 'AbortError'));
+      return;
+    }
+
+    const xhr = new XMLHttpRequest();
+    let settled = false;
+
+    const onAbortSignal = () => {
+      if (!settled) {
+        settled = true;
+        xhr.abort();
+        reject(new DOMException('Upload cancelled.', 'AbortError'));
+      }
+    };
+
+    options.signal?.addEventListener('abort', onAbortSignal, { once: true });
+
+    xhr.open(options.method, options.url, true);
+    xhr.timeout = 10 * 60 * 1000; // 10 minutes per chunk / upload request
+
+    for (const [k, v] of Object.entries(options.headers)) {
+      xhr.setRequestHeader(k, v);
+    }
+
+    xhr.upload.onprogress = (evt) => {
+      if (evt.lengthComputable && options.onProgress) {
+        options.onProgress(evt.loaded);
+      }
+    };
+
+    xhr.onload = () => {
+      options.signal?.removeEventListener('abort', onAbortSignal);
+      if (settled) return;
+      settled = true;
+      resolve({
+        status: xhr.status,
+        responseText: xhr.responseText || '',
+        location: xhr.getResponseHeader('Location'),
+      });
+    };
+
+    xhr.onerror = () => {
+      options.signal?.removeEventListener('abort', onAbortSignal);
+      if (settled) return;
+      settled = true;
+      reject(new Error('Network connection interrupted during upload.'));
+    };
+
+    xhr.ontimeout = () => {
+      options.signal?.removeEventListener('abort', onAbortSignal);
+      if (settled) return;
+      settled = true;
+      reject(new Error('Upload timed out while waiting for server response.'));
+    };
+
+    xhr.send(options.body);
+  });
+}
+
+async function uploadToSupabaseTusResumable(options: {
+  supabaseUrl: string;
+  anonKey: string;
+  accessToken: string;
+  bucket: string;
+  storagePath: string;
+  contentType: string;
+  file: Blob;
+  signal?: AbortSignal;
+  onProgress?: (percent: number, stage: string) => void;
+}): Promise<void> {
+  const { supabaseUrl, anonKey, accessToken, bucket, storagePath, contentType, file, signal } =
+    options;
+  const endpoint = `${supabaseUrl}/storage/v1/upload/resumable`;
+  const metadata = [
+    `bucketName ${encodeBase64Utf8(bucket)}`,
+    `objectName ${encodeBase64Utf8(storagePath)}`,
+    `contentType ${encodeBase64Utf8(contentType)}`,
+    `cacheControl ${encodeBase64Utf8('31536000')}`,
+  ].join(',');
+
+  options.onProgress?.(12, 'Initializing resumable upload');
+
+  const initRes = await fetch(endpoint, {
+    method: 'POST',
+    signal,
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      ...(anonKey ? { apikey: anonKey } : {}),
+      'Tus-Resumable': '1.0.0',
+      'Upload-Length': String(file.size),
+      'x-upsert': 'false',
+      'Upload-Metadata': metadata,
+    },
+  });
+
+  if (!initRes.ok) {
+    const errText = await initRes.text().catch(() => '');
+    const err = new Error(errText || `HTTP ${initRes.status}`) as Error & { status?: number };
+    err.status = initRes.status;
+    throw err;
+  }
+
+  const rawLocation = initRes.headers.get('Location') || '';
+  if (!rawLocation) {
+    const err = new Error('Missing TUS upload location header') as Error & { status?: number };
+    err.status = 502;
+    throw err;
+  }
+
+  const uploadUrl = rawLocation.startsWith('http')
+    ? rawLocation
+    : new URL(rawLocation, supabaseUrl).href;
+
+  let offset = 0;
+  while (offset < file.size) {
+    if (signal?.aborted) {
+      throw new DOMException('Upload cancelled.', 'AbortError');
+    }
+
+    const end = Math.min(offset + TUS_CHUNK_SIZE_BYTES, file.size);
+    const chunk = file.slice(offset, end);
+    let chunkUploaded = false;
+    let lastChunkErr: Error | null = null;
+
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try {
+        const patchRes = await sendXhrChunk({
+          method: 'PATCH',
+          url: uploadUrl,
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            ...(anonKey ? { apikey: anonKey } : {}),
+            'Tus-Resumable': '1.0.0',
+            'Upload-Offset': String(offset),
+            'Content-Type': 'application/offset+octet-stream',
+          },
+          body: chunk,
+          signal,
+          onProgress: (loadedBytes) => {
+            const totalLoaded = Math.min(file.size, offset + loadedBytes);
+            const pct = Math.min(96, Math.max(15, Math.round((totalLoaded / file.size) * 84) + 12));
+            options.onProgress?.(
+              pct,
+              `Uploading ${formatBytesCompact(totalLoaded)} / ${formatBytesCompact(file.size)}`
+            );
+          },
+        });
+
+        if (patchRes.status >= 200 && patchRes.status < 300) {
+          chunkUploaded = true;
+          break;
+        }
+        const err = new Error(patchRes.responseText || `HTTP ${patchRes.status}`) as Error & {
+          status?: number;
+        };
+        err.status = patchRes.status;
+        if (patchRes.status >= 400 && patchRes.status < 500 && patchRes.status !== 409) {
+          throw err;
+        }
+        lastChunkErr = err;
+      } catch (err: any) {
+        if (err?.name === 'AbortError' || err?.status === 413 || err?.status === 415) {
+          throw err;
+        }
+        lastChunkErr = err;
+      }
+      await new Promise((r) => setTimeout(r, 600 * (attempt + 1)));
+    }
+
+    if (!chunkUploaded) {
+      throw lastChunkErr || new Error('Failed to upload video chunk.');
+    }
+
+    offset = end;
+  }
+}
+
 /**
- * Uploads a validated binary File or Blob permanently to Supabase Storage (or local Express fallback).
+ * Uploads a validated binary File or Blob permanently to Supabase Storage (with TUS resumable chunks for large files)
+ * or local Express (/api/upload-media) with real byte-level XHR progress and abort support.
  */
 export async function uploadCmsMediaFile(
   file: Blob,
   options: {
     fileName: string;
-    folder?: 'images' | 'videos' | 'posters';
+    folder?: MediaUploadFolder | 'auto';
     contentType?: string;
     authHeaders?: Record<string, string>;
+    signal?: AbortSignal;
     onProgress?: (percent: number, stage: string) => void;
   }
 ): Promise<MediaUploadResult> {
-  const folder = options.folder || 'images';
+  if (options.signal?.aborted) {
+    throw new DOMException('Upload cancelled.', 'AbortError');
+  }
+
   const validated = validateMediaUploadFile(file, {
     fileName: options.fileName,
-    folder,
+    folder: options.folder || 'auto',
     contentType: options.contentType || file.type,
   });
   await validateMediaFileSignature(file, validated);
 
+  const targetFolder = validated.resolvedFolder;
   const uniqueName = `${Date.now()}-${validated.safeName}`;
   const contentType = validated.contentType;
-  options.onProgress?.(10, 'Validating file');
+  options.onProgress?.(8, 'Validating file');
 
   // 1. Primary Cloud Path: Supabase Storage CDN
   if (isSupabaseConfigured()) {
@@ -329,21 +649,57 @@ export async function uploadCmsMediaFile(
       );
     }
 
-    options.onProgress?.(35, 'Uploading to Supabase Storage');
-    const storagePath = `${folder}/${uniqueName}`;
-    const { error: uploadError } = await supabase.storage
-      .from(SUPABASE_MEDIA_BUCKET)
-      .upload(storagePath, file, {
-        contentType,
-        cacheControl: '31536000',
-        upsert: false,
-      });
+    const storagePath = `${targetFolder}/${uniqueName}`;
+    const { url: supabaseOrigin, anonKey } = getSupabaseConfig();
 
-    if (uploadError) {
-      throw new Error(`Supabase upload failed: ${uploadError.message}`);
+    const shouldUseTus =
+      file.size > TUS_CHUNK_SIZE_BYTES && Boolean(supabaseOrigin && sessionData.session.access_token);
+
+    let uploadedViaTus = false;
+    if (shouldUseTus) {
+      try {
+        await uploadToSupabaseTusResumable({
+          supabaseUrl: supabaseOrigin,
+          anonKey,
+          accessToken: sessionData.session.access_token,
+          bucket: SUPABASE_MEDIA_BUCKET,
+          storagePath,
+          contentType,
+          file,
+          signal: options.signal,
+          onProgress: options.onProgress,
+        });
+        uploadedViaTus = true;
+      } catch (tusErr: any) {
+        if (tusErr?.name === 'AbortError') {
+          throw new Error('Upload cancelled.');
+        }
+        // Only fall back to standard upload if endpoint is unavailable (404/405/501)
+        if (![404, 405, 501].includes(Number(tusErr?.status))) {
+          throw new Error(formatSupabaseUploadErrorMessage(tusErr?.message || '', file.size));
+        }
+      }
     }
 
-    options.onProgress?.(85, 'Resolving public CDN URL');
+    if (!uploadedViaTus) {
+      if (options.signal?.aborted) {
+        throw new Error('Upload cancelled.');
+      }
+      options.onProgress?.(30, `Uploading ${formatBytesCompact(file.size)} to Supabase Storage`);
+      const { error: uploadError } = await supabase.storage
+        .from(SUPABASE_MEDIA_BUCKET)
+        .upload(storagePath, file, {
+          contentType,
+          cacheControl: '31536000',
+          upsert: false,
+        });
+
+      if (uploadError) {
+        throw new Error(formatSupabaseUploadErrorMessage(uploadError.message, file.size));
+      }
+    }
+
+    options.onProgress?.(98, 'Resolving public CDN URL');
     const { data: publicData } = supabase.storage
       .from(SUPABASE_MEDIA_BUCKET)
       .getPublicUrl(storagePath);
@@ -361,55 +717,61 @@ export async function uploadCmsMediaFile(
     };
   }
 
-  // 2. Local Express Server Fallback (/api/upload-media)
-  const controller = new AbortController();
-  const timeoutMs = folder === 'videos' ? 120000 : 25000;
-  const abortTimer = setTimeout(() => controller.abort(), timeoutMs);
-
+  // 2. Local Express Server Fallback (/api/upload-media) via XMLHttpRequest for live progress + abort
   try {
-    options.onProgress?.(35, 'Uploading to media server');
-    const res = await fetch('/api/upload-media', {
+    options.onProgress?.(12, `Uploading ${formatBytesCompact(file.size)} to media server`);
+    const result = await sendXhrChunk({
       method: 'POST',
+      url: '/api/upload-media',
       headers: {
         'x-file-name': uniqueName,
+        'x-upload-folder': targetFolder,
         'content-type': contentType,
         ...(options.authHeaders || {}),
       },
       body: file,
-      signal: controller.signal,
+      signal: options.signal,
+      onProgress: (loaded) => {
+        const pct = Math.min(97, Math.max(12, Math.round((loaded / file.size) * 85) + 12));
+        options.onProgress?.(
+          pct,
+          `Uploading ${formatBytesCompact(loaded)} / ${formatBytesCompact(file.size)}`
+        );
+      },
     });
-    clearTimeout(abortTimer);
 
-    if (!res.ok) {
-      const errJson = await res.json().catch(() => null);
+    let errJson: { error?: string; url?: string } | null = null;
+    try {
+      errJson = JSON.parse(result.responseText);
+    } catch {
+      errJson = null;
+    }
+
+    if (result.status < 200 || result.status >= 300) {
       throw new Error(
         errJson?.error ||
-          (res.status === 401
+          (result.status === 401
             ? 'Unauthorized: CMS administrator sign-in required.'
-            : res.status === 404
+            : result.status === 404
             ? 'Static host detected. Connect Supabase in Settings to persist uploaded media.'
-            : `Upload failed (HTTP ${res.status}).`)
+            : `Upload failed (HTTP ${result.status}).`)
       );
     }
 
-    const json = await res.json();
-    if (!json?.url) {
+    if (!errJson?.url) {
       throw new Error('Server upload returned no asset URL.');
     }
 
     options.onProgress?.(100, 'Upload complete');
     return {
-      url: json.url,
+      url: errJson.url,
       provider: 'server',
       sizeBytes: file.size,
-      storagePath: json.url,
+      storagePath: errJson.url,
     };
   } catch (err: any) {
-    clearTimeout(abortTimer);
     if (err?.name === 'AbortError') {
-      throw new Error(
-        'Upload timed out. Please try a smaller compressed file or verify network connection.'
-      );
+      throw new Error('Upload cancelled.');
     }
     throw err;
   }
@@ -476,6 +838,7 @@ export async function uploadDataUrlAsset(
     fileName: string;
     folder?: 'images' | 'posters';
     authHeaders?: Record<string, string>;
+    signal?: AbortSignal;
     onProgress?: (percent: number, stage: string) => void;
   }
 ): Promise<MediaUploadResult> {
@@ -485,6 +848,7 @@ export async function uploadDataUrlAsset(
     folder: options.folder || 'images',
     contentType: blob.type || 'image/webp',
     authHeaders: options.authHeaders,
+    signal: options.signal,
     onProgress: options.onProgress,
   });
 }

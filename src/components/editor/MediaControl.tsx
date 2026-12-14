@@ -1,5 +1,18 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Upload, Image, Video, RefreshCw, Sparkles, AlertCircle, Monitor, Tablet, Smartphone, Layers, RotateCcw } from 'lucide-react';
+import {
+  Upload,
+  Image,
+  Video,
+  RefreshCw,
+  Sparkles,
+  AlertCircle,
+  Monitor,
+  Tablet,
+  Smartphone,
+  Layers,
+  RotateCcw,
+  X,
+} from 'lucide-react';
 import { processMediaUpload, CompressionResult } from '../../utils/mediaCompressor.ts';
 import type {
   DeviceBreakpoint,
@@ -19,6 +32,9 @@ import {
   mapPreviewDeviceToBreakpoint,
 } from '../../utils/responsiveMedia.ts';
 import {
+  formatBytesCompact,
+  IMAGE_FILE_INPUT_ACCEPT,
+  MEDIA_FILE_INPUT_ACCEPT,
   uploadCmsMediaFile,
   uploadDataUrlAsset,
   validateMediaUploadFile,
@@ -96,6 +112,8 @@ export const MediaControl: React.FC<MediaControlProps> = ({
   const [showPresets, setShowPresets] = useState(false);
   const [isCompressing, setIsCompressing] = useState(false);
   const [compressingLabel, setCompressingLabel] = useState('Uploading...');
+  const [uploadPercent, setUploadPercent] = useState<number>(0);
+  const [uploadStage, setUploadStage] = useState<string>('');
   const [isPosterCompressing, setIsPosterCompressing] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [compressionBadge, setCompressionBadge] = useState<string | null>(null);
@@ -103,9 +121,13 @@ export const MediaControl: React.FC<MediaControlProps> = ({
   const [editingTarget, setEditingTarget] = useState<'base' | DeviceBreakpoint>('base');
 
   const localBlobUrlRef = useRef<string | null>(null);
+  const uploadAbortRef = useRef<AbortController | null>(null);
+  const posterAbortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     return () => {
+      uploadAbortRef.current?.abort();
+      posterAbortRef.current?.abort();
       if (localBlobUrlRef.current) {
         try {
           URL.revokeObjectURL(localBlobUrlRef.current);
@@ -183,17 +205,41 @@ export const MediaControl: React.FC<MediaControlProps> = ({
     : normalizedFallbackType;
   const preservedImageKind: GalleryMediaKind = mediaType === 'video' ? 'image' : mediaType;
 
+  const handleCancelUpload = () => {
+    uploadAbortRef.current?.abort();
+    uploadAbortRef.current = null;
+    setIsCompressing(false);
+    setUploadPercent(0);
+    setUploadStage('');
+    setCompressionBadge(null);
+    setUploadError('Upload cancelled.');
+  };
+
+  const handleCancelPosterUpload = () => {
+    posterAbortRef.current?.abort();
+    posterAbortRef.current = null;
+    setIsPosterCompressing(false);
+  };
+
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    uploadAbortRef.current?.abort();
+    const controller = new AbortController();
+    uploadAbortRef.current = controller;
+
     setIsCompressing(true);
+    setUploadPercent(5);
+    setUploadStage('Validating file');
+    setCompressingLabel('Validating...');
     setUploadError(null);
     setCompressionBadge(null);
 
     try {
       const preflight = validateMediaUploadFile(file, {
         fileName: file.name,
+        folder: allowVideo ? 'auto' : 'images',
         contentType: file.type,
       });
 
@@ -201,9 +247,9 @@ export const MediaControl: React.FC<MediaControlProps> = ({
         if (!allowVideo) {
           throw new Error('This media slot only accepts image files (JPG, PNG, WebP, AVIF).');
         }
-        const sizeKb = Math.round(file.size / 1024);
+        const sizeLabel = formatBytesCompact(file.size);
         setCompressingLabel('Uploading Video...');
-        setCompressionBadge(`Uploading (${sizeKb}KB)...`);
+        setCompressionBadge(`Uploading (${sizeLabel})...`);
 
         if (onVideoFileSelect) {
           onVideoFileSelect(file);
@@ -214,7 +260,10 @@ export const MediaControl: React.FC<MediaControlProps> = ({
           folder: 'videos',
           contentType: file.type || preflight.contentType,
           authHeaders: getCmsAuthHeaders(),
-          onProgress: (percent) => {
+          signal: controller.signal,
+          onProgress: (percent, stage) => {
+            setUploadPercent(percent);
+            setUploadStage(stage);
             setCompressingLabel(`Uploading ${percent}%`);
           },
         });
@@ -235,24 +284,33 @@ export const MediaControl: React.FC<MediaControlProps> = ({
 
         setCompressionBadge(
           result.provider === 'supabase'
-            ? `✓ Saved to Supabase CDN (${sizeKb}KB)`
-            : `✓ Saved to Server (${sizeKb}KB)`
+            ? `✓ Saved to Supabase CDN (${sizeLabel})`
+            : `✓ Saved to Server (${sizeLabel})`
         );
       } else {
         setCompressingLabel('Optimizing Image...');
+        setUploadStage('Optimizing image');
         let uploaded;
-        let finalSizeKb = Math.round(file.size / 1024);
+        let finalSizeLabel = formatBytesCompact(file.size);
         try {
           const result: CompressionResult = await processMediaUpload(file, 1600, 1600, 0.82);
-          finalSizeKb = result.compressedSizeKb;
+          finalSizeLabel = `${result.compressedSizeKb} KB`;
           setCompressingLabel('Uploading Image...');
           uploaded = await uploadDataUrlAsset(result.dataUrl, {
             fileName: `img-${file.name.replace(/\.[^.]+$/, '')}.webp`,
             folder: 'images',
             authHeaders: getCmsAuthHeaders(),
-            onProgress: (percent) => setCompressingLabel(`Uploading ${percent}%`),
+            signal: controller.signal,
+            onProgress: (percent, stage) => {
+              setUploadPercent(percent);
+              setUploadStage(stage);
+              setCompressingLabel(`Uploading ${percent}%`);
+            },
           });
-        } catch {
+        } catch (optErr: any) {
+          if (optErr?.name === 'AbortError' || optErr?.message === 'Upload cancelled.') {
+            throw optErr;
+          }
           // Direct validated binary upload fallback (e.g. for AVIF if browser canvas decode fails)
           setCompressingLabel('Uploading Image...');
           uploaded = await uploadCmsMediaFile(file, {
@@ -260,7 +318,12 @@ export const MediaControl: React.FC<MediaControlProps> = ({
             folder: 'images',
             contentType: file.type || preflight.contentType,
             authHeaders: getCmsAuthHeaders(),
-            onProgress: (percent) => setCompressingLabel(`Uploading ${percent}%`),
+            signal: controller.signal,
+            onProgress: (percent, stage) => {
+              setUploadPercent(percent);
+              setUploadStage(stage);
+              setCompressingLabel(`Uploading ${percent}%`);
+            },
           });
         }
 
@@ -271,15 +334,20 @@ export const MediaControl: React.FC<MediaControlProps> = ({
 
         setCompressionBadge(
           uploaded.provider === 'supabase'
-            ? `✓ Saved to Supabase CDN (${finalSizeKb}KB)`
-            : `✓ Saved to Server (${finalSizeKb}KB)`
+            ? `✓ Saved to Supabase CDN (${finalSizeLabel})`
+            : `✓ Saved to Server (${finalSizeLabel})`
         );
       }
     } catch (err: any) {
       setCompressionBadge(null);
       setUploadError(err?.message || 'Failed to upload media permanently.');
     } finally {
+      if (uploadAbortRef.current === controller) {
+        uploadAbortRef.current = null;
+      }
       setIsCompressing(false);
+      setUploadPercent(0);
+      setUploadStage('');
       e.target.value = '';
     }
   };
@@ -288,30 +356,54 @@ export const MediaControl: React.FC<MediaControlProps> = ({
     const file = e.target.files?.[0];
     if (!file || !onPosterChange) return;
 
+    posterAbortRef.current?.abort();
+    const controller = new AbortController();
+    posterAbortRef.current = controller;
+
     setIsPosterCompressing(true);
     setUploadError(null);
 
     try {
-      validateMediaUploadFile(file, {
+      const preflight = validateMediaUploadFile(file, {
         fileName: file.name,
         folder: 'posters',
         contentType: file.type,
       });
-      const result: CompressionResult = await processMediaUpload(file, 1080, 1920, 0.82);
-      const uploaded = await uploadDataUrlAsset(result.dataUrl, {
-        fileName: `poster-${file.name.replace(/\.[^.]+$/, '')}.webp`,
-        folder: 'posters',
-        authHeaders: getCmsAuthHeaders(),
-      });
+      let uploaded;
+      let sizeLabel = formatBytesCompact(file.size);
+      try {
+        const result: CompressionResult = await processMediaUpload(file, 1080, 1920, 0.82);
+        sizeLabel = `${result.compressedSizeKb} KB`;
+        uploaded = await uploadDataUrlAsset(result.dataUrl, {
+          fileName: `poster-${file.name.replace(/\.[^.]+$/, '')}.webp`,
+          folder: 'posters',
+          authHeaders: getCmsAuthHeaders(),
+          signal: controller.signal,
+        });
+      } catch (optErr: any) {
+        if (optErr?.name === 'AbortError' || optErr?.message === 'Upload cancelled.') {
+          throw optErr;
+        }
+        uploaded = await uploadCmsMediaFile(file, {
+          fileName: file.name,
+          folder: 'posters',
+          contentType: file.type || preflight.contentType,
+          authHeaders: getCmsAuthHeaders(),
+          signal: controller.signal,
+        });
+      }
       onPosterChange(uploaded.url);
       setCompressionBadge(
         uploaded.provider === 'supabase'
-          ? `✓ Poster Saved to Supabase CDN (${result.compressedSizeKb}KB)`
-          : `✓ Poster Saved to Server (${result.compressedSizeKb}KB)`
+          ? `✓ Poster Saved to Supabase CDN (${sizeLabel})`
+          : `✓ Poster Saved to Server (${sizeLabel})`
       );
     } catch (err: any) {
       setUploadError(err?.message || 'Failed to upload 9:16 poster cover.');
     } finally {
+      if (posterAbortRef.current === controller) {
+        posterAbortRef.current = null;
+      }
       setIsPosterCompressing(false);
       e.target.value = '';
     }
@@ -440,34 +532,57 @@ export const MediaControl: React.FC<MediaControlProps> = ({
 
       {/* URL or Upload Input */}
       <div className="grid gap-2 mb-3">
-        <div className="flex items-center gap-2">
-          <input
-            type="text"
-            value={url}
-            onChange={(e) => {
-              const val = e.target.value;
-              const isImg = isImageAssetUrl(val);
-              const isVid = isVideoAssetUrl(val);
-              onChange({
-                url: val,
-                type: isImg ? preservedImageKind : isVid ? 'video' : mediaType,
-              });
-            }}
-            placeholder="Asset path or URL (e.g. /assets/work/photo.jpg)"
-            className="flex-1 rounded-lg border border-white/10 bg-black/50 px-3 py-1.5 text-xs text-white placeholder-white/30 focus:border-[#2563EB] focus:outline-none"
-          />
-          <div className="flex items-center gap-1.5">
-            <label className={`cursor-pointer flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition ${isCompressing ? 'bg-blue-700 opacity-90 cursor-wait' : 'bg-[#2563EB] hover:bg-[#1D4ED8]'}`}>
-              {isCompressing ? <RefreshCw className="size-3.5 animate-spin" /> : <Upload className="size-3.5" />}
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
+          <div className="relative flex-1 min-w-[180px] flex items-center">
+            <input
+              type="text"
+              value={url}
+              onChange={(e) => {
+                const val = e.target.value;
+                const isImg = isImageAssetUrl(val);
+                const isVid = isVideoAssetUrl(val);
+                onChange({
+                  url: val,
+                  type: isImg ? preservedImageKind : isVid ? 'video' : mediaType,
+                });
+              }}
+              placeholder={
+                allowVideo
+                  ? 'Asset URL or upload file (MP4, MOV, M4V, WebM, MKV · JPG, PNG, WebP)'
+                  : 'Asset path or URL (e.g. /assets/work/photo.webp)'
+              }
+              className="w-full rounded-lg border border-white/10 bg-black/50 pl-3 pr-8 py-2 min-h-[38px] text-xs text-white placeholder-white/30 focus:border-[#2563EB] focus:outline-none"
+            />
+            {url && !isCompressing && (
+              <button
+                type="button"
+                onClick={() => onChange({ url: '' })}
+                aria-label={`Clear ${label}`}
+                title="Clear URL"
+                className="absolute right-2 rounded p-0.5 text-white/40 hover:text-white hover:bg-white/10 cursor-pointer"
+              >
+                <X className="size-3.5" />
+              </button>
+            )}
+          </div>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <label
+              className={`flex items-center gap-1.5 rounded-lg px-3 py-2 min-h-[38px] text-xs font-semibold text-white shadow-sm transition ${
+                isCompressing
+                  ? 'bg-blue-700 opacity-90 cursor-wait'
+                  : 'bg-[#2563EB] hover:bg-[#1D4ED8] cursor-pointer'
+              }`}
+            >
+              {isCompressing ? (
+                <RefreshCw className="size-3.5 animate-spin" />
+              ) : (
+                <Upload className="size-3.5" />
+              )}
               <span>{isCompressing ? compressingLabel : 'Upload'}</span>
               <input
                 type="file"
                 disabled={isCompressing}
-                accept={
-                  allowVideo
-                    ? '.jpg,.jpeg,.png,.webp,.avif,.mp4,.webm,.mov,image/jpeg,image/png,image/webp,image/avif,video/mp4,video/webm,video/quicktime'
-                    : '.jpg,.jpeg,.png,.webp,.avif,image/jpeg,image/png,image/webp,image/avif'
-                }
+                accept={allowVideo ? MEDIA_FILE_INPUT_ACCEPT : IMAGE_FILE_INPUT_ACCEPT}
                 onChange={handleFileUpload}
                 className="sr-only"
               />
@@ -475,15 +590,31 @@ export const MediaControl: React.FC<MediaControlProps> = ({
             {isCompressing && (
               <button
                 type="button"
-                onClick={() => setIsCompressing(false)}
-                className="text-[10px] text-white/60 hover:text-white underline cursor-pointer px-1 py-1"
-                title="Cancel or reset upload button"
+                onClick={handleCancelUpload}
+                className="rounded-lg border border-white/15 bg-white/5 hover:bg-red-500/20 px-2.5 py-2 min-h-[38px] text-[11px] font-semibold text-white/80 hover:text-red-200 cursor-pointer"
+                title="Cancel active upload"
               >
-                Reset
+                Cancel
               </button>
             )}
           </div>
         </div>
+
+        {isCompressing && (
+          <div className="space-y-1 pt-0.5">
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+              <div
+                className="h-full bg-[#38BDF8] transition-all duration-200"
+                style={{ width: `${Math.max(8, uploadPercent)}%` }}
+              />
+            </div>
+            {uploadStage && (
+              <p className="text-[10px] font-mono text-[#38BDF8]">
+                {uploadStage} ({uploadPercent}%)
+              </p>
+            )}
+          </div>
+        )}
 
         {/* Dedicated 9:16 Poster Cover input for Video to prevent black screen */}
         {resolvedMediaType === 'video' && onPosterChange && (
@@ -495,22 +626,32 @@ export const MediaControl: React.FC<MediaControlProps> = ({
               </span>
               <span className="text-[10px] text-[#38BDF8] font-mono">Prevents Black Screens</span>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
               <input
                 type="text"
                 value={posterUrl || ''}
                 onChange={(e) => onPosterChange(e.target.value)}
-                placeholder="Poster image URL (e.g. /assets/work/nelson-trading.png)"
-                className="flex-1 rounded border border-white/10 bg-black/60 px-2.5 py-1 text-xs text-white focus:outline-none"
+                placeholder="Poster image URL (e.g. /assets/work/nelson-trading.webp)"
+                className="flex-1 min-w-[160px] rounded border border-white/10 bg-black/60 px-2.5 py-1.5 min-h-[34px] text-xs text-white focus:outline-none"
               />
-              <div className="flex items-center gap-1">
-                <label className={`cursor-pointer flex items-center gap-1 rounded px-2.5 py-1 text-xs font-semibold text-white transition ${isPosterCompressing ? 'bg-blue-800 cursor-wait' : 'bg-[#2563EB] hover:bg-[#1D4ED8]'}`}>
-                  {isPosterCompressing ? <RefreshCw className="size-3 animate-spin" /> : <Upload className="size-3" />}
-                  <span>{isPosterCompressing ? 'Compressing...' : 'Upload 9:16'}</span>
+              <div className="flex items-center gap-1 shrink-0">
+                <label
+                  className={`flex items-center gap-1 rounded px-2.5 py-1.5 min-h-[34px] text-xs font-semibold text-white transition ${
+                    isPosterCompressing
+                      ? 'bg-blue-800 cursor-wait'
+                      : 'bg-[#2563EB] hover:bg-[#1D4ED8] cursor-pointer'
+                  }`}
+                >
+                  {isPosterCompressing ? (
+                    <RefreshCw className="size-3 animate-spin" />
+                  ) : (
+                    <Upload className="size-3" />
+                  )}
+                  <span>{isPosterCompressing ? 'Saving...' : 'Upload 9:16'}</span>
                   <input
                     type="file"
                     disabled={isPosterCompressing}
-                    accept=".jpg,.jpeg,.png,.webp,.avif,image/jpeg,image/png,image/webp,image/avif"
+                    accept={IMAGE_FILE_INPUT_ACCEPT}
                     onChange={handlePosterUpload}
                     className="sr-only"
                   />
@@ -518,11 +659,11 @@ export const MediaControl: React.FC<MediaControlProps> = ({
                 {isPosterCompressing && (
                   <button
                     type="button"
-                    onClick={() => setIsPosterCompressing(false)}
-                    className="text-[10px] text-white/60 hover:text-white underline cursor-pointer px-1 py-1"
-                    title="Reset poster upload button"
+                    onClick={handleCancelPosterUpload}
+                    className="text-[10px] text-white/70 hover:text-red-300 underline cursor-pointer px-1 py-1"
+                    title="Cancel poster upload"
                   >
-                    Reset
+                    Cancel
                   </button>
                 )}
               </div>
@@ -562,8 +703,8 @@ export const MediaControl: React.FC<MediaControlProps> = ({
 
         {/* Preset Asset Picker */}
         {showPresets && (
-          <div className="grid grid-cols-2 gap-1.5 max-h-36 overflow-y-auto rounded-lg border border-white/10 bg-black/70 p-2 no-scrollbar">
-            {PRESET_ASSETS.map((asset) => (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-36 overflow-y-auto rounded-lg border border-white/10 bg-black/70 p-2 no-scrollbar">
+            {PRESET_ASSETS.filter((asset) => allowVideo || asset.type !== 'video').map((asset) => (
               <button
                 key={asset.url}
                 type="button"
@@ -661,7 +802,7 @@ export const MediaControl: React.FC<MediaControlProps> = ({
       )}
 
       {/* Media Format & Cropping Controls */}
-      <div className="grid grid-cols-3 gap-2 border-t border-white/5 pt-2 text-[11px]">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 border-t border-white/5 pt-2 text-[11px]">
         {/* Aspect Ratio */}
         <div>
           <span className="text-white/50 block mb-1">Aspect Ratio</span>

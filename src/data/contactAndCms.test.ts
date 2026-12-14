@@ -615,4 +615,51 @@ describe('Contact Form Direct Routing & Media CMS Verification', () => {
     assert.strictEqual(hydratedCustom.contact.brandAudit?.headline, 'Custom audit review headline');
     assert.strictEqual(hydratedCustom.contact.brandAudit?.ctaLabel, 'Book Bespoke Review');
   });
+
+  it('recognizes extended video formats with query params and preserves showreelVideos[].published during hydration', async () => {
+    const { isVideoAssetUrl, isImageAssetUrl } = await import('../utils/responsiveMedia.ts');
+
+    for (const url of [
+      '/assets/uploads/demo.mp4',
+      'https://cdn.example.com/media/reel.MOV?token=abc123',
+      'https://cdn.example.com/media/cut.m4v#t=0.5',
+      '/assets/uploads/clip.mkv',
+      '/assets/uploads/clip.avi',
+      '/assets/uploads/clip.ogv',
+      '/assets/uploads/clip.webm',
+    ]) {
+      assert.strictEqual(isVideoAssetUrl(url), true, `Expected video URL to match: ${url}`);
+      assert.strictEqual(isImageAssetUrl(url), false, `Expected video URL not to match image: ${url}`);
+    }
+
+    const hydrated = hydrateSiteData({
+      hero: {
+        eyebrow: 'A NEW WAY OF SEEING BUSINESS',
+        headlineLines: ['WE BUILD BRANDS.', 'WE ENGINE SYSTEMS.', 'WE GROW BUSINESSES.'],
+        supportParagraph: 'Support text',
+        primaryCta: { label: 'Discuss', href: '#contact' },
+        secondaryCta: { label: 'Discover', href: '#nirae-ai' },
+        niraBadge: { title: 'NIRAE AI', subtitle: 'SYSTEM' },
+        showreelVideos: [
+          {
+            id: 'sr-pub',
+            label: 'Published Reel',
+            title: 'Published Reel',
+            videoUrl: '/assets/work/alzara-curry-reel.mp4',
+            published: true,
+          },
+          {
+            id: 'sr-draft',
+            label: 'Draft Reel',
+            title: 'Hidden Draft Reel',
+            videoUrl: '/assets/nira-loop.mp4',
+            published: false,
+          },
+        ],
+      },
+    });
+
+    assert.strictEqual(hydrated.hero.showreelVideos?.[0]?.published, true);
+    assert.strictEqual(hydrated.hero.showreelVideos?.[1]?.published, false);
+  });
 });

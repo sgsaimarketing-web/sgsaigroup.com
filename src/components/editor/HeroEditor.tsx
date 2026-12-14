@@ -123,7 +123,7 @@ export const HeroEditor: React.FC = () => {
         </div>
 
         {/* CTA Buttons */}
-        <div className="grid grid-cols-2 gap-3 mb-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
           <div>
             <label className="block text-xs font-semibold text-[#94A3B8] mb-1">
               Primary CTA Label
@@ -153,7 +153,7 @@ export const HeroEditor: React.FC = () => {
         </div>
 
         {/* NIRAE AI Badge */}
-        <div className="grid grid-cols-2 gap-3 pt-3 border-t border-white/5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 border-t border-white/5">
           <div>
             <label className="block text-xs font-semibold text-[#94A3B8] mb-1">
               NIRAE AI Badge Title
@@ -286,7 +286,7 @@ export const HeroEditor: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <div>
                     <label className="block text-[11px] text-[#94A3B8] mb-1">
                       Switcher Button Label

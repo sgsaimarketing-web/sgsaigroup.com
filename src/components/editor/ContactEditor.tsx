@@ -190,7 +190,7 @@ export const ContactEditor: React.FC = () => {
           Section 06 · Contact & Conversion Copy
         </h3>
 
-        <div className="grid grid-cols-2 gap-3 mb-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
           <div>
             <label className="block text-xs font-semibold text-[#94A3B8] mb-1">
               Index Number
@@ -300,7 +300,7 @@ export const ContactEditor: React.FC = () => {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs text-white/60 mb-1">Channel Label</label>
                 <input
@@ -321,7 +321,7 @@ export const ContactEditor: React.FC = () => {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs text-white/60 mb-1">Role Subtext</label>
                 <input
@@ -373,7 +373,7 @@ export const ContactEditor: React.FC = () => {
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label className="block text-xs text-white/60 mb-1">Recipient Email</label>
             <input
@@ -405,7 +405,7 @@ export const ContactEditor: React.FC = () => {
           Complimentary 2-Page Brand Audit Invitation
         </h4>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label className="block text-xs text-white/60 mb-1">Eyebrow</label>
             <input
@@ -458,7 +458,7 @@ export const ContactEditor: React.FC = () => {
 
         {(brandAudit.deliverables || []).map((item, idx) => (
           <div key={idx} className="rounded-lg border border-white/10 bg-black/30 p-3 space-y-2">
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <div>
                 <label className="block text-[11px] text-white/60 mb-1">Deliverable Label</label>
                 <input

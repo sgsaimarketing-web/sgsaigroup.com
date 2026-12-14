@@ -974,6 +974,7 @@ export function hydrateSiteData(
             ...(subtitle ? { subtitle } : {}),
             videoUrl,
             ...(posterUrl && isImageAssetUrl(posterUrl) ? { posterUrl } : {}),
+            ...(typeof item.published === 'boolean' ? { published: item.published } : {}),
           };
         })
         .filter(
@@ -1318,12 +1319,7 @@ export function hydrateSiteData(
       instagram: sanitizeOfficialSocialUrl(incoming.social?.instagram, 'instagram'),
       youtube: sanitizeOfficialSocialUrl(incoming.social?.youtube, 'youtube'),
     },
-    analytics: {
-      ...ANALYTICS_CONFIG,
-      ...(incoming.analytics || {}),
-      gtmContainerId:
-        incoming.analytics?.gtmContainerId?.trim() || ANALYTICS_CONFIG.gtmContainerId,
-    },
+    analytics: { ...ANALYTICS_CONFIG, ...(incoming.analytics || {}) },
     workCategories: upgradeLegacyWorkCategories(incomingWorkCategories),
     caseStudies: sanitizeCaseStudies(
       upgradeLegacyCaseStudies(incoming.caseStudies, shouldUpgradeLegacyPortfolio),
@@ -1393,12 +1389,6 @@ interface AuthResult {
   error?: string;
 }
 
-export interface CmsVersionSummary {
-  id: number;
-  createdAt: string;
-  createdBy: string;
-}
-
 interface ContentContextType {
   siteData: SiteData;
   storageBackend: StorageBackend;
@@ -1460,7 +1450,7 @@ interface ContentContextType {
   // History & Storage
   undo: () => void;
   redo: () => void;
-  saveDraft: () => void;
+  saveDraft: () => Promise<{ success: boolean; message: string }>;
   saveToServer: () => Promise<{ success: boolean; message: string }>;
   resetToDefaults: () => void;
   discardDraft: () => void;
@@ -1468,8 +1458,6 @@ interface ContentContextType {
   exportJsonCode: () => string;
   importJsonCode: (jsonStr: string) => { success: boolean; error?: string };
   publishToCodebase: () => Promise<{ success: boolean; message: string; bytes?: number }>;
-  getVersionHistory: () => Promise<CmsVersionSummary[]>;
-  restoreVersionAsDraft: (versionId: number) => Promise<{ success: boolean; message: string }>;
   saveProjectVideoBlob: (projectId: string, blob: Blob) => Promise<string>;
   syncWithCodebase: () => void;
 }
@@ -1585,6 +1573,9 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
       return false;
     }
   }, [siteData, publishedBaselineJson]);
+
+  const isDraftRef = useRef<boolean>(isDraft);
+  isDraftRef.current = isDraft;
 
   // Verify whether current Supabase user holds admin role in public.profiles or public.cms_admins
   const verifySupabaseAdminUser = useCallback(
@@ -1940,9 +1931,7 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
     };
   }, [storageBackend, initialCachedPublic]);
 
-  // 1b. Authorized Admin Draft Recovery.
-  // Prefer a dirty local draft, then the private cloud draft, while retaining the
-  // separately hydrated live record as the published comparison baseline.
+  // 1b. Authorized Admin Draft Recovery (local unsaved draft OR remote Supabase/Express draft)
   useEffect(() => {
     if (typeof window === 'undefined' || !isAuthorized) return;
     let isMounted = true;
@@ -1963,11 +1952,12 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
             if (isMounted) {
               setSiteDataState(hydrateSiteData(recovered, getActiveBlobUrlSet()));
               setSaveStatus('saved');
+              return;
             }
-            return;
           }
         }
 
+        // Check authoritative remote draft row/file so drafts sync safely without altering live visitors
         if (storageBackend === 'supabase') {
           const supabase = getSupabaseClient();
           if (supabase) {
@@ -1976,31 +1966,38 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
               .select('data, updated_at')
               .eq('id', SUPABASE_DRAFT_ROW_ID)
               .maybeSingle();
+
             if (!error && draftRow?.data && isMounted) {
-              const draft = hydrateSiteData(draftRow.data as Partial<SiteData>);
-              latestSiteDataRef.current = draft;
-              setSiteDataState(draft);
+              const hydratedDraft = hydrateSiteData(draftRow.data as Partial<SiteData>);
+              setSiteDataState(hydratedDraft);
               setSaveStatus('saved');
               setLastSavedAt(draftRow.updated_at ? new Date(draftRow.updated_at) : new Date());
-              safeSetLocalStorage(DRAFT_DIRTY_FLAG_KEY, 'true');
-              saveToIndexedDB(DRAFT_STORAGE_KEY, draft);
               return;
             }
           }
         } else {
-          const res = await fetch('/api/content/draft', {
-            headers: getCmsAuthHeaders(),
+          const res = await fetch('/api/draft', {
             cache: 'no-store',
+            headers: { ...getCmsAuthHeaders() },
           });
           if (res.ok) {
             const json = await res.json();
-            if (json?.data && isMounted) {
-              const draft = hydrateSiteData(json.data);
-              latestSiteDataRef.current = draft;
-              setSiteDataState(draft);
+            if (json?.hasDraft && json?.data && isMounted) {
+              const hydratedDraft = hydrateSiteData(json.data);
+              setSiteDataState(hydratedDraft);
               setSaveStatus('saved');
-              safeSetLocalStorage(DRAFT_DIRTY_FLAG_KEY, 'true');
-              saveToIndexedDB(DRAFT_STORAGE_KEY, draft);
+              if (json.updatedAt) setLastSavedAt(new Date(json.updatedAt));
+              return;
+            }
+          }
+        }
+
+        if (!hasAuthoritativeRemoteRef.current) {
+          const idbDraft = await loadFromIndexedDB<SiteData>(DRAFT_STORAGE_KEY);
+          if (idbDraft && idbDraft.caseStudies && isMounted) {
+            const recovered = await rehydrateOfflineVideoBlobs(idbDraft);
+            if (isMounted) {
+              setSiteDataState(hydrateSiteData(recovered, getActiveBlobUrlSet()));
             }
           }
         }
@@ -2017,9 +2014,9 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
   }, [
     isAuthorized,
     storageBackend,
-    getCmsAuthHeaders,
     rehydrateOfflineVideoBlobs,
     getActiveBlobUrlSet,
+    getCmsAuthHeaders,
   ]);
 
   // 2. Real-Time Cross-Device Sync (Supabase Realtime or Local Server SSE)
@@ -2046,16 +2043,15 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
             const incomingTs = nextRow.updated_at ? Date.parse(nextRow.updated_at) : Date.now();
             if (
               autoSaveTimerRef.current === null &&
+              !isDraftRef.current &&
               incomingTs > lastLocalEditTimestampRef.current + 2000
             ) {
               const synced = hydrateSiteData(nextRow.data);
               hasAuthoritativeRemoteRef.current = true;
+              latestSiteDataRef.current = synced;
               writePublicLiveCache(synced);
+              setSiteDataState(synced);
               setPublishedBaselineJson(JSON.stringify(synced));
-              if (!isAuthorizedRef.current) {
-                latestSiteDataRef.current = synced;
-                setSiteDataState(synced);
-              }
               setSaveStatus('saved');
               setLastSavedAt(new Date(incomingTs));
             }
@@ -2082,16 +2078,15 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
             const incomingTimestamp = parsed.timestamp || 0;
             if (
               autoSaveTimerRef.current === null &&
+              !isDraftRef.current &&
               incomingTimestamp > lastLocalEditTimestampRef.current + 2000
             ) {
               const synced = hydrateSiteData(parsed.data);
               hasAuthoritativeRemoteRef.current = true;
+              latestSiteDataRef.current = synced;
               writePublicLiveCache(synced);
+              setSiteDataState(synced);
               setPublishedBaselineJson(JSON.stringify(synced));
-              if (!isAuthorizedRef.current) {
-                latestSiteDataRef.current = synced;
-                setSiteDataState(synced);
-              }
               setSaveStatus('saved');
               setLastSavedAt(new Date(incomingTimestamp));
             }
@@ -2111,14 +2106,9 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
     };
   }, [storageBackend]);
 
-  // 3. Authenticated remote persistence with strict draft/live separation.
-  // CMS autosave and "Save Draft" only ever write the private `draft` record.
-  // The public `live` record is changed exclusively by the explicit publish action.
-  const persistToServer = useCallback(
-    async (
-      target: 'draft' | 'live',
-      overrideData?: SiteData
-    ): Promise<{ success: boolean; message: string }> => {
+  // 3. Authoritative Remote Persistence (Supabase Postgres or Local Express)
+  const saveToServer = useCallback(
+    async (overrideData?: SiteData): Promise<{ success: boolean; message: string }> => {
       if (!isAuthorizedRef.current) {
         return { success: false, message: 'Administrator authentication required.' };
       }
@@ -2173,10 +2163,9 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
         lastLocalEditTimestampRef.current = Date.now();
         const nowIso = new Date().toISOString();
-        const rowId = target === 'live' ? SUPABASE_SITE_ROW_ID : SUPABASE_DRAFT_ROW_ID;
         const { error } = await supabase.from('site_content').upsert(
           {
-            id: rowId,
+            id: SUPABASE_SITE_ROW_ID,
             data: cleanSnapshot,
             updated_at: nowIso,
             updated_by: sessionData.session.user?.email || adminEmail || 'admin',
@@ -2196,38 +2185,25 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
         }
 
         lastLocalEditTimestampRef.current = Date.now();
-        if (target === 'live') {
-          hasAuthoritativeRemoteRef.current = true;
-          writePublicLiveCache(cleanSnapshot);
-          setPublishedBaselineJson(JSON.stringify(cleanSnapshot));
-        }
+        hasAuthoritativeRemoteRef.current = true;
+        writePublicLiveCache(cleanSnapshot);
+        setPublishedBaselineJson(JSON.stringify(cleanSnapshot));
         setSaveStatus('saved');
         setLastSavedAt(new Date(nowIso));
-        if (target === 'live') {
-          try {
-            localStorage.removeItem(DRAFT_DIRTY_FLAG_KEY);
-          } catch {
-            // ignore
-          }
-        } else {
-          safeSetLocalStorage(DRAFT_DIRTY_FLAG_KEY, 'true');
+        try {
+          localStorage.removeItem(DRAFT_DIRTY_FLAG_KEY);
+        } catch {
+          // ignore
         }
         safeSetLocalStorage(DRAFT_STORAGE_KEY, JSON.stringify(cleanSnapshot));
         saveToIndexedDB(DRAFT_STORAGE_KEY, cleanSnapshot);
-        return {
-          success: true,
-          message:
-            target === 'live'
-              ? 'Published to the live Supabase record.'
-              : 'Draft saved privately. The public website is unchanged.',
-        };
+        return { success: true, message: 'Saved live to Supabase Postgres' };
       }
 
       // Path B: Local Express Server
       try {
         lastLocalEditTimestampRef.current = Date.now();
-        const endpoint = target === 'live' ? '/api/content' : '/api/content/draft';
-        const res = await fetch(endpoint, {
+        const res = await fetch('/api/content', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -2238,31 +2214,19 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
         if (res.ok) {
           lastLocalEditTimestampRef.current = Date.now();
-          if (target === 'live') {
-            hasAuthoritativeRemoteRef.current = true;
-            writePublicLiveCache(cleanSnapshot);
-            setPublishedBaselineJson(JSON.stringify(cleanSnapshot));
-          }
+          hasAuthoritativeRemoteRef.current = true;
+          writePublicLiveCache(cleanSnapshot);
+          setPublishedBaselineJson(JSON.stringify(cleanSnapshot));
           setSaveStatus('saved');
           setLastSavedAt(new Date());
-          if (target === 'live') {
-            try {
-              localStorage.removeItem(DRAFT_DIRTY_FLAG_KEY);
-            } catch {
-              // ignore
-            }
-          } else {
-            safeSetLocalStorage(DRAFT_DIRTY_FLAG_KEY, 'true');
+          try {
+            localStorage.removeItem(DRAFT_DIRTY_FLAG_KEY);
+          } catch {
+            // ignore
           }
           safeSetLocalStorage(DRAFT_STORAGE_KEY, JSON.stringify(cleanSnapshot));
           saveToIndexedDB(DRAFT_STORAGE_KEY, cleanSnapshot);
-          return {
-            success: true,
-            message:
-              target === 'live'
-                ? 'Published to the local live record.'
-                : 'Draft saved privately. The public website is unchanged.',
-          };
+          return { success: true, message: 'Saved to local Express server' };
         }
 
         const errData = await res.json().catch(() => null);
@@ -2286,14 +2250,107 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
     [storageBackend, adminEmail, getCmsAuthHeaders, verifySupabaseAdminUser]
   );
 
-  const saveToServer = useCallback(
-    (overrideData?: SiteData) => persistToServer('draft', overrideData),
-    [persistToServer]
-  );
+  // 3b. Draft Persistence (saves working draft privately without altering public live visitors)
+  const saveDraftToRemote = useCallback(
+    async (overrideData?: SiteData): Promise<{ success: boolean; message: string }> => {
+      if (!isAuthorizedRef.current) {
+        return { success: false, message: 'Administrator authentication required.' };
+      }
 
-  const saveLiveToServer = useCallback(
-    (overrideData?: SiteData) => persistToServer('live', overrideData),
-    [persistToServer]
+      const rawSnapshot = overrideData || latestSiteDataRef.current;
+      const cleanSnapshot = sanitizeForRemotePersistence(rawSnapshot);
+      setSaveStatus('saving');
+      setSaveErrorMessage(null);
+
+      safeSetLocalStorage(DRAFT_DIRTY_FLAG_KEY, 'true');
+      saveToIndexedDB(DRAFT_STORAGE_KEY, rawSnapshot);
+      safeSetLocalStorage(DRAFT_STORAGE_KEY, JSON.stringify(cleanSnapshot));
+
+      if (storageBackend === 'supabase') {
+        const supabase = getSupabaseClient();
+        if (!supabase) {
+          setSaveStatus('error');
+          setSaveErrorMessage('Supabase client not configured.');
+          return { success: false, message: 'Supabase client not configured.' };
+        }
+
+        const { data: sessionData } = await supabase.auth.getSession();
+        const sessionEmail = sessionData.session?.user?.email || null;
+        const sessionUserId = sessionData.session?.user?.id || null;
+        if (!sessionData.session || (!sessionEmail && !sessionUserId)) {
+          setSaveStatus('error');
+          setSaveErrorMessage('Session expired. Sign in again to save draft.');
+          return { success: false, message: 'Session expired. Please sign in again.' };
+        }
+
+        const nowIso = new Date().toISOString();
+        const { error } = await supabase.from('site_content').upsert(
+          {
+            id: SUPABASE_DRAFT_ROW_ID,
+            data: cleanSnapshot,
+            updated_at: nowIso,
+            updated_by: sessionData.session.user?.email || adminEmail || 'admin',
+          },
+          { onConflict: 'id' }
+        );
+
+        if (error) {
+          const friendlyError =
+            error.code === '42501'
+              ? 'Database permission denied (42501). Run updated supabase/schema.sql in Supabase SQL Editor.'
+              : error.message;
+          setSaveStatus('error');
+          setSaveErrorMessage(friendlyError);
+          return { success: false, message: `Draft save failed: ${friendlyError}` };
+        }
+
+        try {
+          localStorage.removeItem(DRAFT_DIRTY_FLAG_KEY);
+        } catch {
+          // ignore
+        }
+        setSaveStatus('saved');
+        setLastSavedAt(new Date(nowIso));
+        return { success: true, message: 'Draft saved privately (live site unchanged until published)' };
+      }
+
+      try {
+        const res = await fetch('/api/draft', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...getCmsAuthHeaders(),
+          },
+          body: JSON.stringify({ data: cleanSnapshot }),
+        });
+
+        if (res.ok) {
+          try {
+            localStorage.removeItem(DRAFT_DIRTY_FLAG_KEY);
+          } catch {
+            // ignore
+          }
+          setSaveStatus('saved');
+          setLastSavedAt(new Date());
+          return {
+            success: true,
+            message: 'Draft saved privately (live site unchanged until published)',
+          };
+        }
+
+        const errData = await res.json().catch(() => null);
+        const msg = errData?.error || `Draft save failed (HTTP ${res.status})`;
+        setSaveStatus('error');
+        setSaveErrorMessage(msg);
+        return { success: false, message: msg };
+      } catch (err: any) {
+        const msg = err?.message || 'Network error saving draft';
+        setSaveStatus('error');
+        setSaveErrorMessage(msg);
+        return { success: false, message: msg };
+      }
+    },
+    [storageBackend, adminEmail, getCmsAuthHeaders]
   );
 
   const persistSnapshot = useCallback(
@@ -2306,12 +2363,12 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
       safeSetLocalStorage(DRAFT_DIRTY_FLAG_KEY, 'true');
       saveToIndexedDB(DRAFT_STORAGE_KEY, snapshot);
       safeSetLocalStorage(DRAFT_STORAGE_KEY, JSON.stringify(snapshot));
-      saveToServer(snapshot);
+      void saveDraftToRemote(snapshot);
     },
-    [cancelPendingAutoSave, saveToServer]
+    [cancelPendingAutoSave, saveDraftToRemote]
   );
 
-  // 4. State mutation handler with Undo/Redo & Debounced Cloud Auto-Save
+  // 4. State mutation handler with Undo/Redo & Debounced Private Draft Auto-Save
   const pushState = useCallback(
     (newState: SiteData) => {
       if (!isAuthorizedRef.current) return;
@@ -2331,11 +2388,11 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
       autoSaveTimerRef.current = setTimeout(() => {
         autoSaveTimerRef.current = null;
         if (isAuthorizedRef.current) {
-          saveToServer(newState);
+          void saveDraftToRemote(newState);
         }
-      }, 450);
+      }, 600);
     },
-    [cancelPendingAutoSave, saveToServer]
+    [cancelPendingAutoSave, saveDraftToRemote]
   );
 
   const undo = useCallback(() => {
@@ -2732,11 +2789,13 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
     [pushState]
   );
 
-  const saveDraft = useCallback(() => {
-    if (!isAuthorizedRef.current) return;
+  const saveDraft = useCallback(async () => {
+    if (!isAuthorizedRef.current) {
+      return { success: false, message: 'Administrator authentication required.' };
+    }
     cancelPendingAutoSave();
-    saveToServer(latestSiteDataRef.current);
-  }, [cancelPendingAutoSave, saveToServer]);
+    return saveDraftToRemote(latestSiteDataRef.current);
+  }, [cancelPendingAutoSave, saveDraftToRemote]);
 
   const resetToDefaults = useCallback(() => {
     if (!isAuthorizedRef.current) return;
@@ -2767,7 +2826,10 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
       if (supabase) {
         try {
           if (isAuthorizedRef.current) {
-            await supabase.from('site_content').delete().eq('id', SUPABASE_DRAFT_ROW_ID);
+            await supabase
+              .from('site_content')
+              .delete()
+              .eq('id', SUPABASE_DRAFT_ROW_ID);
           }
           const { data: row, error } = await supabase
             .from('site_content')
@@ -2791,10 +2853,10 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
     } else {
       try {
         if (isAuthorizedRef.current) {
-          await fetch('/api/content/draft', {
+          await fetch('/api/draft', {
             method: 'DELETE',
-            headers: getCmsAuthHeaders(),
-          }).catch(() => null);
+            headers: { ...getCmsAuthHeaders() },
+          }).catch(() => {});
         }
         const res = await fetch('/api/content');
         if (res.ok) {
@@ -2854,55 +2916,6 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
     [pushState]
   );
 
-  const getVersionHistory = useCallback(async (): Promise<CmsVersionSummary[]> => {
-    if (!isAuthorizedRef.current || storageBackend !== 'supabase') return [];
-    const supabase = getSupabaseClient();
-    if (!supabase) return [];
-    const { data, error } = await supabase
-      .from('site_content_versions')
-      .select('id, created_at, created_by')
-      .eq('content_id', SUPABASE_SITE_ROW_ID)
-      .order('created_at', { ascending: false })
-      .limit(12);
-    if (error || !Array.isArray(data)) return [];
-    return data.map((row) => ({
-      id: Number(row.id),
-      createdAt: String(row.created_at || ''),
-      createdBy: String(row.created_by || 'Administrator'),
-    }));
-  }, [storageBackend]);
-
-  const restoreVersionAsDraft = useCallback(
-    async (versionId: number): Promise<{ success: boolean; message: string }> => {
-      if (!isAuthorizedRef.current || storageBackend !== 'supabase') {
-        return { success: false, message: 'Rollback history requires an authenticated Supabase administrator.' };
-      }
-      const supabase = getSupabaseClient();
-      if (!supabase) return { success: false, message: 'Supabase client is unavailable.' };
-      const { data, error } = await supabase
-        .from('site_content_versions')
-        .select('data')
-        .eq('id', versionId)
-        .eq('content_id', SUPABASE_SITE_ROW_ID)
-        .maybeSingle();
-      if (error || !data?.data) {
-        return { success: false, message: error?.message || 'Version snapshot was not found.' };
-      }
-      const restored = hydrateSiteData(data.data as Partial<SiteData>);
-      latestSiteDataRef.current = restored;
-      setSiteDataState(restored);
-      setUndoStack([]);
-      setRedoStack([]);
-      safeSetLocalStorage(DRAFT_DIRTY_FLAG_KEY, 'true');
-      saveToIndexedDB(DRAFT_STORAGE_KEY, restored);
-      const saveResult = await saveToServer(restored);
-      return saveResult.success
-        ? { success: true, message: 'Version restored as a private draft. Review it, then select Publish Live.' }
-        : { success: false, message: saveResult.message };
-    },
-    [storageBackend, saveToServer]
-  );
-
   // Publish Live: lazily loads publishing helpers only when authenticated admin publishes
   const publishToCodebase = useCallback(async () => {
     if (!isAuthorizedRef.current) {
@@ -2910,28 +2923,14 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }
     const cleanSnapshot = sanitizeForRemotePersistence(latestSiteDataRef.current);
     const { publishLiveCmsSnapshot } = await import('../lib/cmsPublishing.ts');
-    const result = await publishLiveCmsSnapshot({
+    return publishLiveCmsSnapshot({
       cleanSnapshot,
       storageBackend,
       adminEmail,
-      saveDraftToServer: saveToServer,
-      saveLiveToServer,
+      saveToServer,
       getCmsAuthHeaders,
     });
-    if (result.success) {
-      setPublishedBaselineJson(JSON.stringify(cleanSnapshot));
-      writePublicLiveCache(cleanSnapshot);
-      setSaveStatus('saved');
-      setLastSavedAt(new Date());
-      try {
-        localStorage.removeItem(DRAFT_DIRTY_FLAG_KEY);
-      } catch {
-        // ignore
-      }
-      void removeFromIndexedDB(DRAFT_STORAGE_KEY);
-    }
-    return result;
-  }, [storageBackend, adminEmail, saveToServer, saveLiveToServer, getCmsAuthHeaders]);
+  }, [storageBackend, adminEmail, saveToServer, getCmsAuthHeaders]);
 
   const openEditor = useCallback(
     (tab?: EditorTab, projectId?: string | null) => {
@@ -3049,8 +3048,6 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
         exportJsonCode,
         importJsonCode,
         publishToCodebase,
-        getVersionHistory,
-        restoreVersionAsDraft,
         saveProjectVideoBlob,
         syncWithCodebase,
       }}

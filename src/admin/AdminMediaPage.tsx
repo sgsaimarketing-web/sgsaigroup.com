@@ -1,12 +1,20 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Upload, Search, Copy, Check, Image as ImageIcon, Film, AlertCircle, RefreshCw, Trash2 } from 'lucide-react';
+import React, { useMemo, useRef, useState } from 'react';
+import {
+  Upload,
+  Search,
+  Copy,
+  Check,
+  Image as ImageIcon,
+  Film,
+  AlertCircle,
+  RefreshCw,
+} from 'lucide-react';
 import { useSiteContent } from '../context/ContentContext.tsx';
 import {
-  listCmsStoredMedia,
-  moveCmsMediaToTrash,
+  formatBytesCompact,
+  MEDIA_FILE_INPUT_ACCEPT,
   uploadCmsMediaFile,
   validateMediaUploadFile,
-  type CmsStoredMediaObject,
 } from '../lib/mediaUpload.ts';
 import { isImageAssetUrl, isVideoAssetUrl } from '../utils/responsiveMedia.ts';
 
@@ -14,10 +22,6 @@ interface MediaEntry {
   url: string;
   kind: 'image' | 'video';
   source: string;
-  usageCount?: number;
-  storagePath?: string;
-  sizeBytes?: number;
-  createdAt?: string;
 }
 
 export const AdminMediaPage: React.FC = () => {
@@ -25,27 +29,12 @@ export const AdminMediaPage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [filterKind, setFilterKind] = useState<'all' | 'image' | 'video'>('all');
   const [isUploading, setIsUploading] = useState(false);
+  const [uploadPercent, setUploadPercent] = useState<number>(0);
   const [uploadStatus, setUploadStatus] = useState<string | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [uploadedSessionUrls, setUploadedSessionUrls] = useState<MediaEntry[]>([]);
-  const [storedMedia, setStoredMedia] = useState<CmsStoredMediaObject[]>([]);
-  const [isLoadingStorage, setIsLoadingStorage] = useState(false);
   const [copiedUrl, setCopiedUrl] = useState<string | null>(null);
-
-  const refreshStoredMedia = async () => {
-    setIsLoadingStorage(true);
-    try {
-      setStoredMedia(await listCmsStoredMedia());
-    } catch (err) {
-      setUploadError(err instanceof Error ? err.message : 'Unable to load storage inventory.');
-    } finally {
-      setIsLoadingStorage(false);
-    }
-  };
-
-  useEffect(() => {
-    void refreshStoredMedia();
-  }, []);
+  const abortRef = useRef<AbortController | null>(null);
 
   const trackedMedia = useMemo<MediaEntry[]>(() => {
     const map = new Map<string, MediaEntry>();
@@ -60,11 +49,7 @@ export const AdminMediaPage: React.FC = () => {
           url,
           kind: isVid ? 'video' : 'image',
           source,
-          usageCount: 1,
         });
-      } else {
-        const current = map.get(url)!;
-        current.usageCount = (current.usageCount || 0) + 1;
       }
     };
 
@@ -95,27 +80,8 @@ export const AdminMediaPage: React.FC = () => {
       }
     });
 
-    storedMedia.forEach((item) => {
-      const existing = map.get(item.url);
-      if (existing) {
-        existing.storagePath = item.storagePath;
-        existing.sizeBytes = item.sizeBytes;
-        existing.createdAt = item.createdAt;
-      } else {
-        map.set(item.url, {
-          url: item.url,
-          kind: item.folder === 'videos' ? 'video' : 'image',
-          source: 'Unassigned storage asset',
-          usageCount: 0,
-          storagePath: item.storagePath,
-          sizeBytes: item.sizeBytes,
-          createdAt: item.createdAt,
-        });
-      }
-    });
-
     return Array.from(map.values());
-  }, [siteData, uploadedSessionUrls, storedMedia]);
+  }, [siteData, uploadedSessionUrls]);
 
   const filteredMedia = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -126,42 +92,65 @@ export const AdminMediaPage: React.FC = () => {
     });
   }, [trackedMedia, filterKind, searchQuery]);
 
+  const handleCancelUpload = () => {
+    abortRef.current?.abort();
+    abortRef.current = null;
+    setIsUploading(false);
+    setUploadPercent(0);
+    setUploadStatus(null);
+    setUploadError('Upload cancelled.');
+  };
+
   const handleUploadAsset = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
     setUploadError(null);
-    setUploadStatus(null);
+    setUploadPercent(5);
+    setUploadStatus(`Validating ${file.name}...`);
 
     try {
       const check = validateMediaUploadFile(file, {
         fileName: file.name,
-        folder: file.type.startsWith('video/') ? 'videos' : 'images',
+        folder: 'auto',
         contentType: file.type,
       });
 
       setIsUploading(true);
       const res = await uploadCmsMediaFile(file, {
         fileName: file.name,
-        folder: check.kind === 'video' ? 'videos' : 'images',
+        folder: 'auto',
         contentType: check.contentType,
         authHeaders: getCmsAuthHeaders(),
-        onProgress: (pct, stage) => setUploadStatus(`${stage} (${pct}%)`),
+        signal: controller.signal,
+        onProgress: (pct, stage) => {
+          setUploadPercent(pct);
+          setUploadStatus(`${stage} (${pct}%)`);
+        },
       });
 
       setUploadedSessionUrls((prev) => [
         {
           url: res.url,
           kind: check.kind,
-          source: 'Uploaded in Media Library',
+          source: `Uploaded in Media Library (${formatBytesCompact(file.size)})`,
         },
         ...prev,
       ]);
-      setUploadStatus(`Uploaded successfully: ${res.url}`);
-      void refreshStoredMedia();
+      setUploadPercent(100);
+      setUploadStatus(`Uploaded successfully (${formatBytesCompact(file.size)}): ${res.url}`);
     } catch (err: unknown) {
       setUploadError(err instanceof Error ? err.message : 'Unable to upload asset.');
       setUploadStatus(null);
+      setUploadPercent(0);
     } finally {
+      if (abortRef.current === controller) {
+        abortRef.current = null;
+      }
       setIsUploading(false);
       e.target.value = '';
     }
@@ -188,40 +177,52 @@ export const AdminMediaPage: React.FC = () => {
             Media Library
           </h1>
           <p className="mt-1.5 text-sm text-[#94A3B8]">
-            Browse all tracked website visuals and upload validated images (JPG, PNG, WebP, AVIF up to 15 MB) or videos (MP4, WebM, MOV up to 50 MB).
+            Browse all tracked website visuals and upload validated images (JPG, PNG, WebP, AVIF up to 15 MB) or videos (MP4, M4V, MOV, WebM, MKV, AVI, OGV up to 500 MB).
           </p>
         </div>
 
-        <label
-          className={`inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 min-h-[44px] text-sm font-semibold text-white transition shrink-0 ${
-            isUploading
-              ? 'bg-[#1D4ED8] opacity-75 cursor-wait'
-              : 'bg-[#2563EB] hover:bg-[#1D4ED8] cursor-pointer'
-          }`}
-        >
-          {isUploading ? (
-            <RefreshCw className="size-4 animate-spin" aria-hidden="true" />
-          ) : (
-            <Upload className="size-4" aria-hidden="true" />
+        <div className="flex items-center gap-2 shrink-0">
+          <label
+            className={`inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 min-h-[44px] text-sm font-semibold text-white transition ${
+              isUploading
+                ? 'bg-[#1D4ED8] opacity-80 cursor-wait'
+                : 'bg-[#2563EB] hover:bg-[#1D4ED8] cursor-pointer'
+            }`}
+          >
+            {isUploading ? (
+              <RefreshCw className="size-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <Upload className="size-4" aria-hidden="true" />
+            )}
+            <span>{isUploading ? `Uploading ${uploadPercent}%` : 'Upload Media Asset'}</span>
+            <input
+              type="file"
+              disabled={isUploading}
+              accept={MEDIA_FILE_INPUT_ACCEPT}
+              onChange={handleUploadAsset}
+              className="sr-only"
+            />
+          </label>
+          {isUploading && (
+            <button
+              type="button"
+              onClick={handleCancelUpload}
+              className="inline-flex items-center justify-center rounded-lg border border-white/15 bg-white/5 hover:bg-red-500/20 px-3 min-h-[44px] text-xs font-semibold text-white/80 hover:text-red-200 cursor-pointer"
+            >
+              Cancel
+            </button>
           )}
-          <span>{isUploading ? 'Uploading...' : 'Upload Media Asset'}</span>
-          <input
-            type="file"
-            disabled={isUploading}
-            accept=".jpg,.jpeg,.png,.webp,.avif,.mp4,.webm,.mov,image/jpeg,image/png,image/webp,image/avif,video/mp4,video/webm,video/quicktime"
-            onChange={handleUploadAsset}
-            className="sr-only"
-          />
-        </label>
+        </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-3 text-xs text-[#94A3B8]">
-        <span>{isLoadingStorage ? 'Scanning storage…' : `${storedMedia.length} stored assets inventoried`}</span>
-        <span aria-hidden="true">·</span>
-        <span>{trackedMedia.filter((item) => (item.usageCount || 0) === 0).length} unassigned assets</span>
-        <span aria-hidden="true">·</span>
-        <span>Trash is enabled only for assets not referenced by live or draft content.</span>
-      </div>
+      {isUploading && (
+        <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+          <div
+            className="h-full bg-[#38BDF8] transition-all duration-200"
+            style={{ width: `${Math.max(6, uploadPercent)}%` }}
+          />
+        </div>
+      )}
 
       {uploadError && (
         <div
@@ -321,54 +322,27 @@ export const AdminMediaPage: React.FC = () => {
                   <p className="text-xs text-[#94A3B8] truncate" title={item.url}>
                     {item.url}
                   </p>
-                  <p className="text-xs text-[#64748B]">
-                    {item.sizeBytes ? `${(item.sizeBytes / (1024 * 1024)).toFixed(2)} MB · ` : ''}
-                    {(item.usageCount || 0) > 0
-                      ? `Used in ${item.usageCount} content field${item.usageCount === 1 ? '' : 's'}`
-                      : 'Not assigned to website content'}
-                  </p>
                 </div>
 
-                <div className="grid grid-cols-1 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      void handleCopyUrl(item.url);
-                    }}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-white/5 hover:bg-white/10 px-3 py-2 min-h-[40px] text-xs font-semibold text-white transition cursor-pointer"
-                  >
-                    {isCopied ? (
-                      <>
-                        <Check className="size-3.5 text-emerald-400" aria-hidden="true" />
-                        <span>URL Copied</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="size-3.5" aria-hidden="true" />
-                        <span>Copy Asset URL</span>
-                      </>
-                    )}
-                  </button>
-                  {item.storagePath && (item.usageCount || 0) === 0 && (
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        if (!window.confirm('Move this unassigned asset to trash?')) return;
-                        try {
-                          await moveCmsMediaToTrash(item.storagePath!);
-                          setUploadStatus('Asset moved to trash.');
-                          await refreshStoredMedia();
-                        } catch (err) {
-                          setUploadError(err instanceof Error ? err.message : 'Unable to trash asset.');
-                        }
-                      }}
-                      className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-red-500/25 bg-red-500/5 hover:bg-red-500/10 px-3 py-2 min-h-[40px] text-xs font-semibold text-red-200 transition"
-                    >
-                      <Trash2 className="size-3.5" aria-hidden="true" />
-                      Move Unused Asset to Trash
-                    </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void handleCopyUrl(item.url);
+                  }}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-white/5 hover:bg-white/10 px-3 py-2 min-h-[40px] text-xs font-semibold text-white transition cursor-pointer"
+                >
+                  {isCopied ? (
+                    <>
+                      <Check className="size-3.5 text-emerald-400" aria-hidden="true" />
+                      <span>URL Copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="size-3.5" aria-hidden="true" />
+                      <span>Copy Asset URL</span>
+                    </>
                   )}
-                </div>
+                </button>
               </div>
             </article>
           );

@@ -77,7 +77,7 @@ export const ExpertiseEditor: React.FC = () => {
           Section 04 · Our Expertise Header & Bento Copy
         </h3>
 
-        <div className="grid grid-cols-2 gap-3 mb-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
           <div>
             <label className="block text-xs font-semibold text-[#94A3B8] mb-1">
               Index Number
@@ -210,7 +210,7 @@ export const ExpertiseEditor: React.FC = () => {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs text-white/60 mb-1">Discipline Title</label>
                 <input

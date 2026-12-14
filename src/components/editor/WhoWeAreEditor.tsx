@@ -34,7 +34,7 @@ export const WhoWeAreEditor: React.FC = () => {
           Section 02 · Who We Are Editorial Statement
         </h3>
 
-        <div className="grid grid-cols-2 gap-3 mb-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
           <div>
             <label className="block text-xs font-semibold text-[#94A3B8] mb-1">
               Index Number
@@ -59,7 +59,7 @@ export const WhoWeAreEditor: React.FC = () => {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 mb-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
           <div>
             <label className="block text-xs font-semibold text-[#94A3B8] mb-1">
               Headline Main
@@ -133,7 +133,7 @@ export const WhoWeAreEditor: React.FC = () => {
               <span className="text-[10px] text-[#2563EB] font-mono">Discipline Card</span>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs text-white/60 mb-1">Title</label>
                 <input
@@ -189,7 +189,7 @@ export const WhoWeAreEditor: React.FC = () => {
               <span className="text-[10px] text-[#2563EB] font-mono">{pathway.id}</span>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs text-white/60 mb-1">Pathway Title</label>
                 <input

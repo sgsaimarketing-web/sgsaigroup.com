@@ -71,6 +71,10 @@ export function getPublicTurnstileSiteKey(): string {
   return runtimeTurnstileSiteKey;
 }
 
+export function getSupabaseConfig(): { url: string; anonKey: string } {
+  return { url: runtimeUrl, anonKey: runtimeAnonKey };
+}
+
 export async function hydrateSupabaseFromRuntimeConfig(): Promise<boolean> {
   if (isSupabaseConfigured() && runtimeTurnstileSiteKey && runtimeAnalyticsHydrated) {
     return true;
