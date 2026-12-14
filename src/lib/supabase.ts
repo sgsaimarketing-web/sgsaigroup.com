@@ -11,6 +11,7 @@ import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { setRuntimeAnalyticsEnvConfig } from '../utils/analytics.ts';
 
 export const SUPABASE_SITE_ROW_ID = 'live';
+export const SUPABASE_DRAFT_ROW_ID = 'draft';
 export const SUPABASE_MEDIA_BUCKET = 'cms-media';
 
 export function normalizeSupabaseUrl(rawUrl?: string): string {

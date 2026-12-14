@@ -5,6 +5,8 @@
  * `published: false` in Version 1 so zero empty, thin, or duplicate pages are
  * exposed or added to sitemap.xml until full editorial content is approved.
  */
+import { CASE_STUDIES } from '../data/siteContent.ts';
+import { GROWTH_PAGES } from '../data/growthPages.ts';
 
 export interface PlannedSeoRoute {
   path: string;
@@ -108,7 +110,7 @@ export interface PublishedSitemapEntry {
 
 /**
  * Returns only live, published canonical URL paths for sitemap.xml generation.
- * Publishes `/` and `/privacy` while Phase 2 service/product routes stay disabled until built.
+ * Publishes core pages, built growth pages and one canonical URL per case study.
  */
 export function getPublishedSitemapEntries(): PublishedSitemapEntry[] {
   const entries: PublishedSitemapEntry[] = [
@@ -132,6 +134,22 @@ export function getPublishedSitemapEntries(): PublishedSitemapEntry[] {
         priority: route.priority.toFixed(1),
       });
     }
+  }
+
+  for (const page of GROWTH_PAGES) {
+    entries.push({
+      path: page.path,
+      changefreq: page.type === 'insight' ? 'monthly' : 'monthly',
+      priority: page.type === 'insight' ? '0.6' : '0.8',
+    });
+  }
+
+  for (const study of CASE_STUDIES) {
+    entries.push({
+      path: `/work/${study.id}`,
+      changefreq: 'monthly',
+      priority: study.featured ? '0.8' : '0.7',
+    });
   }
 
   return entries;

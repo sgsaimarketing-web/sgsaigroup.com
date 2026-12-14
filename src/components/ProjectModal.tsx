@@ -893,6 +893,16 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                 </div>
               )}
 
+              {project.testimonial?.approvedForPublic && project.testimonial.quote.trim() && project.testimonial.author.trim() && (
+                <figure className="rounded-xl border border-white/[0.1] bg-white/[0.04] p-5">
+                  <blockquote className="type-body text-[#E2E8F0]">“{project.testimonial.quote}”</blockquote>
+                  <figcaption className="mt-3 type-meta-medium text-[#93C5FD]">
+                    {project.testimonial.author}
+                    {project.testimonial.role ? ` · ${project.testimonial.role}` : ''}
+                  </figcaption>
+                </figure>
+              )}
+
               {project.tags.length > 0 && (
                 <div className="pt-2">
                   <h4 className="type-eyebrow text-white mb-2.5">

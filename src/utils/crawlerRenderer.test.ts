@@ -10,6 +10,7 @@ import {
   serializeJsonLd,
   injectPrerenderedRootHtml,
   injectPrerenderedPrivacyHtml,
+  injectPrerenderedGrowthHtml,
   applyAdminNoIndexMeta,
   renderLlmsMarkdown,
   renderSitemapXml,
@@ -427,14 +428,45 @@ test('renderSitemapXml formats valid ISO timestamps, auto-defaults to current UT
   assert.ok(xmlInvalid.includes('<lastmod>2026-12-09</lastmod>'));
 
   const publishedEntries = getPublishedSitemapEntries();
-  assert.deepEqual(
-    publishedEntries.map((entry) => entry.path),
-    ['/', '/privacy']
-  );
+  const publishedPaths = publishedEntries.map((entry) => entry.path);
+  assert.deepEqual(publishedPaths.slice(0, 2), ['/', '/privacy']);
+  assert.ok(publishedPaths.includes('/services/brand-strategy-malaysia'));
+  assert.ok(publishedPaths.includes('/services/ai-business-applications-malaysia'));
+  assert.ok(publishedPaths.includes('/industries/sewerage-engineering'));
+  assert.ok(publishedPaths.includes('/insights/practical-ai-systems-for-malaysian-smes'));
+  assert.ok(publishedPaths.includes('/work/work-completion-inspection-system'));
+  assert.equal(new Set(publishedPaths).size, publishedPaths.length, 'Sitemap paths must be unique');
   assert.ok(PLANNED_SEO_ROUTES.length >= 6);
   assert.equal(
     PLANNED_SEO_ROUTES.some((route) => route.published),
     false
+  );
+});
+
+test('injectPrerenderedGrowthHtml emits indexable service and case-study pages with canonical metadata', () => {
+  const serviceHtml = injectPrerenderedGrowthHtml(
+    SAMPLE_INDEX_TEMPLATE,
+    DEFAULT_CRAWLER_SITE_DATA,
+    '/services/ai-business-applications-malaysia'
+  );
+  assert.ok(serviceHtml.includes('data-sgs-prerender="growth-page"'));
+  assert.ok(serviceHtml.includes('Practical business systems designed around real work.'));
+  assert.ok(serviceHtml.includes('https://sgsaigroup.com/services/ai-business-applications-malaysia'));
+  assert.match(serviceHtml, /"@type"\s*:\s*"Service"/);
+
+  const caseHtml = injectPrerenderedGrowthHtml(
+    SAMPLE_INDEX_TEMPLATE,
+    DEFAULT_CRAWLER_SITE_DATA,
+    '/work/work-completion-inspection-system'
+  );
+  assert.ok(caseHtml.includes('Work Completion &amp; Inspection System'));
+  assert.ok(caseHtml.includes('Verified outcome'));
+  assert.ok(caseHtml.includes('Project evidence'));
+  assert.match(caseHtml, /"@type"\s*:\s*"CreativeWork"/);
+
+  assert.equal(
+    injectPrerenderedGrowthHtml(SAMPLE_INDEX_TEMPLATE, DEFAULT_CRAWLER_SITE_DATA, '/work/not-real'),
+    SAMPLE_INDEX_TEMPLATE
   );
 });
 

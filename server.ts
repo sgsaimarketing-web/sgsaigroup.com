@@ -8,10 +8,12 @@ import {
   applyAdminNoIndexMeta,
   hydrateCrawlerSiteData,
   injectPrerenderedPrivacyHtml,
+  injectPrerenderedGrowthHtml,
   injectPrerenderedRootHtml,
   renderLlmsMarkdown,
   renderSitemapXml,
 } from './src/utils/crawlerRenderer.ts';
+import { getCaseStudySlug, getGrowthPage } from './src/data/growthPages.ts';
 import {
   computeSubmissionHash,
   computeSubmissionWindow,
@@ -66,9 +68,33 @@ const ALLOWED_VIDEO_UPLOAD_MIMES = new Set([
   'video/quicktime',
 ]);
 
+function hasAllowedMediaSignature(buffer: Buffer, ext: string): boolean {
+  if (buffer.length < 12) return false;
+  const ascii = buffer.subarray(0, 32).toString('latin1');
+  switch (ext) {
+    case '.jpg':
+    case '.jpeg':
+      return buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
+    case '.png':
+      return buffer.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+    case '.webp':
+      return ascii.slice(0, 4) === 'RIFF' && ascii.slice(8, 12) === 'WEBP';
+    case '.avif':
+      return ascii.slice(4, 8) === 'ftyp' && /(avif|avis)/.test(ascii.slice(8, 24));
+    case '.webm':
+      return buffer.subarray(0, 4).equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]));
+    case '.mp4':
+    case '.mov':
+      return ascii.slice(4, 8) === 'ftyp';
+    default:
+      return false;
+  }
+}
+
 // Ensure required directories exist
 const DATA_DIR = path.resolve(process.cwd(), 'data');
 const DATA_FILE = path.join(DATA_DIR, 'site-content.json');
+const DRAFT_DATA_FILE = path.join(DATA_DIR, 'site-content-draft.json');
 const ADMIN_CREDENTIAL_FILE = path.join(DATA_DIR, 'cms-admin.json');
 const UPLOADS_DIR = path.resolve(process.cwd(), 'public/assets/uploads');
 
@@ -262,6 +288,20 @@ function saveContentToDisk(data: any) {
   contentVersion = Date.now().toString();
   broadcastUpdate(data, contentVersion);
   return contentVersion;
+}
+
+function loadDraftFromDisk(): unknown | null {
+  try {
+    if (!fs.existsSync(DRAFT_DATA_FILE)) return null;
+    const raw = fs.readFileSync(DRAFT_DATA_FILE, 'utf-8');
+    return raw && raw.trim().startsWith('{') ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveDraftToDisk(data: unknown): void {
+  atomicWriteFileSync(DRAFT_DATA_FILE, JSON.stringify(data, null, 2));
 }
 
 // Parse JSON bodies (up to 50MB for canvas snapshots and embedded data)
@@ -1057,6 +1097,32 @@ app.get('/api/content', (req: Request, res: Response) => {
   });
 });
 
+// Private draft storage. It is never returned to public visitors or broadcast
+// through the live SSE stream.
+app.get('/api/content/draft', requireCmsAuth, (_req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'no-store, private');
+  res.json({ success: true, data: loadDraftFromDisk() });
+});
+
+app.post('/api/content/draft', requireCmsAuth, (req: Request, res: Response) => {
+  const payload = req.body?.content || req.body?.data || req.body;
+  if (!payload || typeof payload !== 'object' || !payload.hero || !Array.isArray(payload.caseStudies)) {
+    res.status(400).json({ success: false, error: 'Invalid draft payload.' });
+    return;
+  }
+  saveDraftToDisk(payload);
+  res.json({ success: true, message: 'Draft saved privately.', savedAt: new Date().toISOString() });
+});
+
+app.delete('/api/content/draft', requireCmsAuth, (_req: Request, res: Response) => {
+  try {
+    if (fs.existsSync(DRAFT_DATA_FILE)) fs.unlinkSync(DRAFT_DATA_FILE);
+    res.json({ success: true });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err?.message || 'Unable to discard draft.' });
+  }
+});
+
 // 3. POST /api/content - Protected live CMS persistence
 app.post('/api/content', requireCmsAuth, (req: Request, res: Response) => {
   const payload = req.body?.content || req.body?.data || req.body;
@@ -1198,6 +1264,21 @@ app.post('/api/upload-media', requireCmsAuth, (req: Request, res: Response) => {
           res.status(400).json({ success: false, error: 'Uploaded file is empty.' });
           return;
         }
+        const signature = Buffer.alloc(Math.min(32, stats.size));
+        const fd = fs.openSync(targetPath, 'r');
+        try {
+          fs.readSync(fd, signature, 0, signature.length, 0);
+        } finally {
+          fs.closeSync(fd);
+        }
+        if (!hasAllowedMediaSignature(signature, ext)) {
+          fs.unlink(targetPath, () => {});
+          res.status(400).json({
+            success: false,
+            error: `File signature does not match the ${ext.toUpperCase()} extension.`,
+          });
+          return;
+        }
         res.json({
           success: true,
           url: `/assets/uploads/${sanitized}`,
@@ -1266,6 +1347,14 @@ app.post('/api/upload-media', requireCmsAuth, (req: Request, res: Response) => {
         res.status(400).json({
           success: false,
           error: `Invalid or oversized media payload (max ${Math.round(maxBytes / (1024 * 1024))}MB).`,
+        });
+        return;
+      }
+
+      if (!hasAllowedMediaSignature(fileBuffer, ext)) {
+        res.status(400).json({
+          success: false,
+          error: `File signature does not match the ${ext.toUpperCase()} extension.`,
         });
         return;
       }
@@ -1370,6 +1459,11 @@ app.use('/assets/uploads', (req: Request, res: Response, next: NextFunction) => 
   next();
 });
 
+// Internal AI Studio source material is never a public website asset.
+app.use('/assets/aistudio', (_req: Request, res: Response) => {
+  res.status(404).send('Not found');
+});
+
 // Serve other static files from public/assets
 app.use('/assets', express.static(path.resolve(process.cwd(), 'public/assets')));
 
@@ -1395,6 +1489,8 @@ function sendRenderedHtmlDocument(req: Request, res: Response, templateHtml: str
   } else if (pathName === '/privacy' || pathName === '/privacy/') {
     const privacyHtml = injectPrerenderedPrivacyHtml(templateHtml, siteData);
     renderedHtml = isCmsAdmin ? applyAdminNoIndexMeta(privacyHtml) : privacyHtml;
+  } else if (getGrowthPage(pathName) || getCaseStudySlug(pathName)) {
+    renderedHtml = injectPrerenderedGrowthHtml(templateHtml, siteData, pathName.replace(/\/+$/, ''));
   } else {
     const rootHtml = injectPrerenderedRootHtml(templateHtml, siteData);
     renderedHtml = isCmsAdmin ? applyAdminNoIndexMeta(rootHtml) : rootHtml;
@@ -1456,7 +1552,7 @@ async function startServer() {
       appType: 'spa',
     });
 
-    app.get(['/', '/index.html', '/privacy', '/privacy/', '/admin', '/admin/*'], async (req: Request, res: Response, next: NextFunction) => {
+    app.get(['/', '/index.html', '/privacy', '/privacy/', '/services/*', '/industries/*', '/insights/*', '/work/*', '/admin', '/admin/*'], async (req: Request, res: Response, next: NextFunction) => {
       try {
         const indexPath = path.resolve(process.cwd(), 'index.html');
         const rawTemplate = fs.readFileSync(indexPath, 'utf-8');

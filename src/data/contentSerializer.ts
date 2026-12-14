@@ -158,6 +158,12 @@ export interface CaseStudy {
   projectFacts?: ProjectFacts;
   deliverables?: string[];
   proofPoints?: string[];
+  testimonial?: {
+    quote: string;
+    author: string;
+    role?: string;
+    approvedForPublic: boolean;
+  };
   index: string;
   total: string;
   title: string;

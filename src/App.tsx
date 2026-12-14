@@ -17,6 +17,7 @@ import {
 } from './utils/crawlerRenderer.ts';
 import { initializeAnalyticsTags, trackPageView } from './utils/analytics.ts';
 import { hydrateSupabaseFromRuntimeConfig } from './lib/supabase.ts';
+import { getCaseStudySlug, getGrowthPage } from './data/growthPages.ts';
 import {
   AdminRoute,
   isAdminRoutePath,
@@ -150,6 +151,11 @@ function AppRouter() {
   useEffect(() => {
     const isAdminRoute = isAdminRoutePath(currentRoute);
     const isPrivacyRoute = currentRoute === '/privacy';
+    const growthPage = getGrowthPage(currentRoute);
+    const caseStudySlug = getCaseStudySlug(currentRoute);
+    const routeCaseStudy = caseStudySlug
+      ? siteData.caseStudies.find((study) => study.id === caseStudySlug)
+      : null;
 
     const homeTitle = siteData.seo?.title?.trim() || SEO_SETTINGS.title;
     const homeDescription = siteData.seo?.description?.trim() || SEO_SETTINGS.description;
@@ -157,9 +163,17 @@ function AppRouter() {
       ? 'Private CMS Admin | SGS AI Marketing'
       : isPrivacyRoute
       ? 'Privacy Notice | SGS AI Marketing'
+      : routeCaseStudy
+      ? `${routeCaseStudy.title} | SGS AI Marketing Case Study`
+      : growthPage
+      ? `${growthPage.title} | SGS AI Marketing`
       : homeTitle;
     const description = isPrivacyRoute
       ? 'Privacy Notice for SGS AI Marketing (SA0658351-U) and SGS AI Group explaining how contact enquiry, WhatsApp, and email communications are handled.'
+      : routeCaseStudy
+      ? routeCaseStudy.subtitle
+      : growthPage
+      ? growthPage.description
       : homeDescription;
     document.title = title;
 
@@ -186,7 +200,11 @@ function AppRouter() {
       } else {
         canonicalEl.setAttribute(
           'href',
-          isPrivacyRoute ? `${CANONICAL_ORIGIN}/privacy` : `${CANONICAL_ORIGIN}/`
+          isPrivacyRoute
+            ? `${CANONICAL_ORIGIN}/privacy`
+            : currentRoute === '/'
+            ? `${CANONICAL_ORIGIN}/`
+            : `${CANONICAL_ORIGIN}${currentRoute}`
         );
       }
     } else if (!isAdminRoute) {
@@ -194,7 +212,11 @@ function AppRouter() {
       link.setAttribute('rel', 'canonical');
       link.setAttribute(
         'href',
-        isPrivacyRoute ? `${CANONICAL_ORIGIN}/privacy` : `${CANONICAL_ORIGIN}/`
+        isPrivacyRoute
+          ? `${CANONICAL_ORIGIN}/privacy`
+          : currentRoute === '/'
+          ? `${CANONICAL_ORIGIN}/`
+          : `${CANONICAL_ORIGIN}${currentRoute}`
       );
       document.head.appendChild(link);
     }
@@ -294,7 +316,7 @@ function AppRouter() {
 
   return (
     <PublicWebsite
-      currentRoute={currentRoute === '/privacy' ? '/privacy' : '/'}
+      currentRoute={currentRoute as import('./utils/navigation.ts').PublicRoute}
       onNavigateHomeSection={navigateToHomeSection}
       onNavigatePrivacy={handleNavigatePrivacy}
     />

@@ -20,6 +20,16 @@ export interface MediaUploadResult {
   storagePath: string;
 }
 
+export interface CmsStoredMediaObject {
+  name: string;
+  storagePath: string;
+  url: string;
+  folder: 'images' | 'videos' | 'posters';
+  sizeBytes: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export const MAX_IMAGE_UPLOAD_BYTES = 15 * 1024 * 1024; // 15 MB
 export const MAX_VIDEO_UPLOAD_BYTES = 50 * 1024 * 1024; // 50 MB
 
@@ -181,6 +191,52 @@ export function validateMediaUploadFile(
   };
 }
 
+function bytesEqual(bytes: Uint8Array, expected: number[], offset = 0): boolean {
+  return expected.every((value, index) => bytes[offset + index] === value);
+}
+
+/**
+ * Confirms that the file header matches the approved extension. Browser supplied
+ * MIME types and filenames are user-controlled and are not a security boundary.
+ */
+export async function validateMediaFileSignature(
+  file: Blob,
+  validated: MediaValidationResult
+): Promise<void> {
+  const bytes = new Uint8Array(await file.slice(0, 32).arrayBuffer());
+  const ascii = new TextDecoder('latin1').decode(bytes);
+  let valid = false;
+
+  switch (validated.ext) {
+    case '.jpg':
+    case '.jpeg':
+      valid = bytesEqual(bytes, [0xff, 0xd8, 0xff]);
+      break;
+    case '.png':
+      valid = bytesEqual(bytes, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+      break;
+    case '.webp':
+      valid = ascii.slice(0, 4) === 'RIFF' && ascii.slice(8, 12) === 'WEBP';
+      break;
+    case '.avif':
+      valid = ascii.slice(4, 8) === 'ftyp' && /(avif|avis)/.test(ascii.slice(8, 24));
+      break;
+    case '.webm':
+      valid = bytesEqual(bytes, [0x1a, 0x45, 0xdf, 0xa3]);
+      break;
+    case '.mp4':
+    case '.mov':
+      valid = ascii.slice(4, 8) === 'ftyp';
+      break;
+  }
+
+  if (!valid) {
+    throw new Error(
+      `The file contents do not match the ${validated.ext.toUpperCase()} extension. Export the original asset again instead of renaming its extension.`
+    );
+  }
+}
+
 function guessContentType(ext: string, explicitType?: string): string {
   const lowerMime = (explicitType || '').trim().toLowerCase();
   if (
@@ -246,6 +302,7 @@ export async function uploadCmsMediaFile(
     folder,
     contentType: options.contentType || file.type,
   });
+  await validateMediaFileSignature(file, validated);
 
   const uniqueName = `${Date.now()}-${validated.safeName}`;
   const contentType = validated.contentType;
@@ -356,6 +413,58 @@ export async function uploadCmsMediaFile(
     }
     throw err;
   }
+}
+
+export async function listCmsStoredMedia(): Promise<CmsStoredMediaObject[]> {
+  if (!isSupabaseConfigured()) return [];
+  const supabase = getSupabaseClient();
+  if (!supabase) return [];
+  const { data: sessionData } = await supabase.auth.getSession();
+  if (!sessionData.session) throw new Error('Administrator sign-in required.');
+  const { data: isAdmin, error: adminError } = await supabase.rpc('is_cms_admin');
+  if (adminError || isAdmin !== true) throw new Error('Administrator privileges required.');
+
+  const folders: Array<'images' | 'videos' | 'posters'> = ['images', 'videos', 'posters'];
+  const results: CmsStoredMediaObject[] = [];
+  for (const folder of folders) {
+    const { data, error } = await supabase.storage.from(SUPABASE_MEDIA_BUCKET).list(folder, {
+      limit: 500,
+      sortBy: { column: 'created_at', order: 'desc' },
+    });
+    if (error) throw new Error(`Unable to list ${folder}: ${error.message}`);
+    for (const item of data || []) {
+      if (!item.name || !item.id) continue;
+      const storagePath = `${folder}/${item.name}`;
+      const { data: publicData } = supabase.storage
+        .from(SUPABASE_MEDIA_BUCKET)
+        .getPublicUrl(storagePath);
+      results.push({
+        name: item.name,
+        storagePath,
+        url: publicData.publicUrl,
+        folder,
+        sizeBytes: Number(item.metadata?.size || 0),
+        createdAt: item.created_at || '',
+        updatedAt: item.updated_at || item.created_at || '',
+      });
+    }
+  }
+  return results;
+}
+
+export async function moveCmsMediaToTrash(storagePath: string): Promise<string> {
+  if (!/^(images|videos|posters)\/[a-zA-Z0-9._-]+$/.test(storagePath)) {
+    throw new Error('Invalid media storage path.');
+  }
+  const supabase = getSupabaseClient();
+  if (!supabase) throw new Error('Supabase client is unavailable.');
+  const { data: isAdmin, error: adminError } = await supabase.rpc('is_cms_admin');
+  if (adminError || isAdmin !== true) throw new Error('Administrator privileges required.');
+  const fileName = storagePath.split('/').pop() || 'asset';
+  const trashPath = `trash/${Date.now()}-${fileName}`;
+  const { error } = await supabase.storage.from(SUPABASE_MEDIA_BUCKET).move(storagePath, trashPath);
+  if (error) throw new Error(`Unable to move asset to trash: ${error.message}`);
+  return trashPath;
 }
 
 /**

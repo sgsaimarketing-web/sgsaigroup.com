@@ -12,7 +12,16 @@ export type AdminRoute =
   | '/admin/showreel'
   | '/admin/media';
 
-export type SupportedRoute = '/' | '/privacy' | AdminRoute;
+export type PublicRoute =
+  | '/'
+  | '/privacy'
+  | '/services/brand-strategy-malaysia'
+  | '/services/ai-business-applications-malaysia'
+  | '/industries/sewerage-engineering'
+  | '/insights/practical-ai-systems-for-malaysian-smes'
+  | `/work/${string}`;
+
+export type SupportedRoute = PublicRoute | AdminRoute;
 
 const ADMIN_ROUTE_SET = new Set<string>([
   '/admin',
@@ -33,6 +42,15 @@ const SECTION_TOP_TARGETS = new Set(['home', 'top', '#home', '#top', '']);
 export function normalizeAppRoute(pathname?: string): SupportedRoute {
   const clean = (pathname || '/').replace(/\/+$/, '') || '/';
   if (clean === '/privacy') return '/privacy';
+  if (
+    clean === '/services/brand-strategy-malaysia' ||
+    clean === '/services/ai-business-applications-malaysia' ||
+    clean === '/industries/sewerage-engineering' ||
+    clean === '/insights/practical-ai-systems-for-malaysian-smes' ||
+    /^\/work\/[a-z0-9-]+$/.test(clean)
+  ) {
+    return clean as PublicRoute;
+  }
   if (ADMIN_ROUTE_SET.has(clean)) return clean as AdminRoute;
   if (clean.startsWith('/admin/')) return '/admin/dashboard';
   return '/';

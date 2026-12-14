@@ -1,4 +1,4 @@
-import React, { useMemo, useState, Suspense, lazy } from 'react';
+import React, { useEffect, useMemo, useState, Suspense, lazy } from 'react';
 import {
   FolderKanban,
   FileEdit,
@@ -7,8 +7,12 @@ import {
   ArrowRight,
   RotateCcw,
   Download,
+  History,
+  ShieldCheck,
+  ExternalLink,
 } from 'lucide-react';
-import { useSiteContent } from '../context/ContentContext.tsx';
+import { useSiteContent, type CmsVersionSummary } from '../context/ContentContext.tsx';
+import { getSupabaseClient } from '../lib/supabase.ts';
 import { isImageAssetUrl, isVideoAssetUrl } from '../utils/responsiveMedia.ts';
 import type { AdminRoute } from '../utils/navigation.ts';
 import type { AdminNavView } from './AdminLayout.tsx';
@@ -22,8 +26,56 @@ interface AdminDashboardProps {
 }
 
 export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateAdmin }) => {
-  const { siteData, isDraft, lastSavedAt, storageBackend, syncWithCodebase } = useSiteContent();
+  const {
+    siteData,
+    isDraft,
+    lastSavedAt,
+    storageBackend,
+    syncWithCodebase,
+    getVersionHistory,
+    restoreVersionAsDraft,
+  } = useSiteContent();
   const [isExportOpen, setIsExportOpen] = useState(false);
+  const [versions, setVersions] = useState<CmsVersionSummary[]>([]);
+  const [versionNotice, setVersionNotice] = useState<string>('');
+  const [restoringVersionId, setRestoringVersionId] = useState<number | null>(null);
+  const [productionChecks, setProductionChecks] = useState<Record<string, boolean> | null>(null);
+  const [productionCheckError, setProductionCheckError] = useState('');
+
+  useEffect(() => {
+    if (storageBackend !== 'supabase') return;
+    void getVersionHistory().then(setVersions);
+  }, [storageBackend, getVersionHistory]);
+
+  useEffect(() => {
+    if (storageBackend !== 'supabase') return;
+    let cancelled = false;
+    void (async () => {
+      const supabase = getSupabaseClient();
+      const { data } = await supabase?.auth.getSession() || { data: { session: null } };
+      const token = data.session?.access_token;
+      if (!token) return;
+      try {
+        const response = await fetch('/api/admin/diagnostics', {
+          headers: { Authorization: `Bearer ${token}` },
+          cache: 'no-store',
+        });
+        const payload = await response.json() as {
+          checks?: Record<string, boolean>;
+          error?: string;
+        };
+        if (cancelled) return;
+        if (!response.ok || !payload.checks) {
+          setProductionCheckError(payload.error || 'Production diagnostics are unavailable.');
+          return;
+        }
+        setProductionChecks(payload.checks);
+      } catch {
+        if (!cancelled) setProductionCheckError('Production diagnostics are unavailable.');
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [storageBackend]);
 
   const showreelVideoCount = useMemo(() => {
     const urls = new Set<string>();
@@ -240,6 +292,92 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateAdmin 
           })}
         </div>
       </section>
+
+      {storageBackend === 'supabase' && (
+        <section aria-label="Production readiness" className="space-y-4">
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="size-4 text-[#38BDF8]" aria-hidden="true" />
+            <h2 className="text-lg font-bold text-white">Production Readiness</h2>
+          </div>
+          <div className="rounded-xl border border-white/10 bg-[#10141D] p-5">
+            {productionChecks ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {([
+                  ['supabasePublic', 'Supabase public client'],
+                  ['supabaseServer', 'Supabase server access'],
+                  ['enquiryStore', 'Enquiry database'],
+                  ['turnstile', 'Cloudflare Turnstile'],
+                  ['resend', 'Resend notification'],
+                  ['gtmEnvironment', 'GTM environment variable'],
+                ] as Array<[string, string]>).map(([key, label]) => (
+                  <div key={key} className="flex items-center justify-between gap-3 rounded-lg border border-white/10 px-3 py-2.5">
+                    <span className="text-sm text-[#CBD5E1]">{label}</span>
+                    <span className={`text-xs font-bold ${productionChecks[key] ? 'text-emerald-300' : 'text-amber-300'}`}>
+                      {productionChecks[key] ? 'READY' : 'ACTION NEEDED'}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm text-[#94A3B8]">{productionCheckError || 'Checking protected production services…'}</p>
+            )}
+            <div className="mt-4 flex flex-wrap gap-3 text-sm">
+              <a href="https://search.google.com/search-console" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-[#93C5FD] hover:text-white">
+                Search Console <ExternalLink className="size-3.5" aria-hidden="true" />
+              </a>
+              <a href="https://analytics.google.com/" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-[#93C5FD] hover:text-white">
+                Google Analytics <ExternalLink className="size-3.5" aria-hidden="true" />
+              </a>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {storageBackend === 'supabase' && (
+        <section aria-label="Publishing rollback history" className="space-y-4">
+          <div className="flex items-center gap-2">
+            <History className="size-4 text-[#38BDF8]" aria-hidden="true" />
+            <h2 className="text-lg font-bold text-white">Rollback History</h2>
+          </div>
+          <div className="rounded-xl border border-white/10 bg-[#10141D] overflow-hidden">
+            {versions.length === 0 ? (
+              <p className="p-5 text-sm text-[#94A3B8]">
+                Rollback snapshots will appear here after the next live publish.
+              </p>
+            ) : (
+              <div className="divide-y divide-white/10">
+                {versions.slice(0, 5).map((version) => (
+                  <div key={version.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-white">
+                        {new Date(version.createdAt).toLocaleString()}
+                      </p>
+                      <p className="text-xs text-[#94A3B8] truncate">Saved by {version.createdBy}</p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={restoringVersionId !== null}
+                      onClick={async () => {
+                        setRestoringVersionId(version.id);
+                        const result = await restoreVersionAsDraft(version.id);
+                        setVersionNotice(result.message);
+                        setRestoringVersionId(null);
+                      }}
+                      className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-white/15 px-3.5 py-2 text-sm font-semibold text-white hover:bg-white/10 disabled:opacity-50"
+                    >
+                      <RotateCcw className="size-4" aria-hidden="true" />
+                      {restoringVersionId === version.id ? 'Restoring…' : 'Restore as Draft'}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+          {versionNotice && (
+            <p role="status" className="text-sm text-emerald-300">{versionNotice}</p>
+          )}
+        </section>
+      )}
 
       {isExportOpen && (
         <Suspense fallback={null}>

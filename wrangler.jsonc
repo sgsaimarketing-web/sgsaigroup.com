@@ -13,7 +13,11 @@
       "/llms.txt",
       "/api/public-config",
       "/api/enquiry",
-      "/api/enquiry-retry"
+      "/api/enquiry-retry",
+      "/services/*",
+      "/industries/*",
+      "/insights/*",
+      "/work/*"
     ]
   }
 }

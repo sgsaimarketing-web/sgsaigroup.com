@@ -15,9 +15,11 @@ import { PrivacyNotice } from '../components/PrivacyNotice.tsx';
 import { useSiteContent } from '../context/ContentContext.tsx';
 import { CaseStudy } from '../data/siteContent.ts';
 import { trackConversionEvent } from '../utils/analytics.ts';
+import { GrowthPage } from './GrowthPage.tsx';
+import type { PublicRoute } from '../utils/navigation.ts';
 
 interface PublicWebsiteProps {
-  currentRoute: '/' | '/privacy';
+  currentRoute: PublicRoute;
   onNavigateHomeSection: (href?: string) => void;
   onNavigatePrivacy: () => void;
 }
@@ -37,6 +39,16 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({
   const [preselectedBriefNote, setPreselectedBriefNote] = useState<string>('');
   const [preselectionVersion, setPreselectionVersion] = useState<number>(0);
   const lastWorkTriggerRef = useRef<HTMLElement | null>(null);
+
+  if (currentRoute !== '/' && currentRoute !== '/privacy') {
+    return (
+      <GrowthPage
+        pathname={currentRoute}
+        siteData={siteData}
+        onNavigateHomeSection={onNavigateHomeSection}
+      />
+    );
+  }
 
   const handleNavigateToWork = (categoryId?: string) => {
     if (categoryId) {

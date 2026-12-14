@@ -28,6 +28,7 @@ import {
   DEFAULT_BRAND_AUDIT_CONTENT,
 } from './brandAudit.ts';
 import { getPublishedSitemapEntries } from './seoRoutes.ts';
+import { getCaseStudySlug, getGrowthPage } from '../data/growthPages.ts';
 import {
   getResolvedCardCoverUrl,
   hasPublishedCoverMedia,
@@ -1968,6 +1969,82 @@ export function injectPrerenderedPrivacyHtml(templateHtml: string, data: SiteDat
     output = output.replace(rootDivPattern, `<div id="root">\n${privacyHtml}\n</div>`);
   }
 
+  return output;
+}
+
+/** Pre-renders published service, industry, insight and case-study routes. */
+export function injectPrerenderedGrowthHtml(
+  templateHtml: string,
+  data: SiteData,
+  pathname: string
+): string {
+  const definition = getGrowthPage(pathname);
+  const slug = getCaseStudySlug(pathname);
+  const project = slug ? data.caseStudies.find((item) => item.id === slug) : null;
+  if (!definition && !project) return templateHtml;
+
+  const pageTitle = project
+    ? `${project.title} | SGS AI Marketing Case Study`
+    : `${definition!.title} | SGS AI Marketing`;
+  const pageDescription = project?.subtitle || definition!.description;
+  const canonicalUrl = `${CANONICAL_ORIGIN}${pathname}`;
+  const pageHeading = project?.title || definition!.title;
+  const eyebrow = project
+    ? `${project.categoryLabel} · ${project.statusLabel || 'SELECTED WORK'}`
+    : definition!.eyebrow;
+
+  const detailsHtml = project
+    ? `<section>
+        <h2>The challenge</h2><p>${escapeHtml(project.challenge)}</p>
+        <h2>Our approach</h2><p>${escapeHtml(project.approach)}</p>
+        <h2>What we delivered</h2><p>${escapeHtml(project.execution)}</p>
+        <h2>Verified outcome</h2><p>${escapeHtml(project.outcome)}</p>
+        ${(project.proofPoints || []).length > 0 ? `<h2>Project evidence</h2><ul>${project.proofPoints!.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul>` : ''}
+        ${(project.deliverables || []).length > 0 ? `<h2>Deliverables</h2><ul>${project.deliverables!.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul>` : ''}
+      </section>`
+    : `<section>
+        <h2>Built for the business stage you are in</h2>
+        <p>${escapeHtml(definition!.intro)}</p>
+        <p><strong>Best suited for:</strong> ${escapeHtml(definition!.audience)}</p>
+        <h2>Capabilities</h2>
+        ${definition!.capabilities.map((item) => `<article><h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(item.description)}</p></article>`).join('')}
+        <h2>What progress should look like</h2>
+        <ul>${definition!.outcomes.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul>
+      </section>`;
+
+  const semanticHtml = `<div data-sgs-prerender="growth-page">
+    <header><a href="${CANONICAL_ORIGIN}/">SGS AI Group</a></header>
+    <main>
+      <p>${escapeHtml(eyebrow)}</p>
+      <h1>${escapeHtml(pageHeading)}</h1>
+      <p>${escapeHtml(pageDescription)}</p>
+      ${detailsHtml}
+      <p><a href="${CANONICAL_ORIGIN}/#contact">Discuss your project with SGS AI Marketing</a></p>
+    </main>
+  </div>`;
+
+  const schema = serializeJsonLd({
+    '@context': 'https://schema.org',
+    '@type': project ? 'CreativeWork' : definition!.type === 'insight' ? 'Article' : 'Service',
+    name: pageHeading,
+    description: pageDescription,
+    url: canonicalUrl,
+    inLanguage: 'en-MY',
+    provider: { '@id': `${CANONICAL_ORIGIN}/#organization` },
+  });
+
+  let output = templateHtml;
+  output = output.replace(/<html(\s+[^>]*)lang=["']en["']/i, '<html$1lang="en-MY"');
+  output = output.replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeHtml(pageTitle)}</title>`);
+  output = output.replace(/<meta\s+name=["']description["'][\s\S]*?\/?>/i, `<meta name="description" content="${escapeHtml(pageDescription)}" />`);
+  output = output.replace(/<link\s+rel=["']canonical["'][\s\S]*?\/?>/i, `<link rel="canonical" href="${canonicalUrl}" />`);
+  output = output.replace(/<meta\s+property=["']og:url["'][\s\S]*?\/?>/i, `<meta property="og:url" content="${canonicalUrl}" />`);
+  output = output.replace(/<meta\s+property=["']og:title["'][\s\S]*?\/?>/i, `<meta property="og:title" content="${escapeHtml(pageTitle)}" />`);
+  output = output.replace(/<meta\s+property=["']og:description["'][\s\S]*?\/?>/i, `<meta property="og:description" content="${escapeHtml(pageDescription)}" />`);
+  output = output.replace(/<meta\s+name=["']twitter:title["'][\s\S]*?\/?>/i, `<meta name="twitter:title" content="${escapeHtml(pageTitle)}" />`);
+  output = output.replace(/<meta\s+name=["']twitter:description["'][\s\S]*?\/?>/i, `<meta name="twitter:description" content="${escapeHtml(pageDescription)}" />`);
+  output = output.replace(/<script\s+type=["']application\/ld\+json["'][\s\S]*?<\/script>/i, `<script type="application/ld+json">${schema}</script>`);
+  output = output.replace(/<div\s+id=["']root["']\s*>\s*<\/div>/i, `<div id="root">${semanticHtml}</div>`);
   return output;
 }
 
