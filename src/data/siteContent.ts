@@ -123,6 +123,12 @@ export interface CaseStudy {
   projectFacts?: ProjectFacts;
   deliverables?: string[];
   proofPoints?: string[];
+  testimonial?: {
+    quote: string;
+    author: string;
+    role?: string;
+    approvedForPublic: boolean;
+  };
   index: string;
   total: string;
   title: string;
@@ -319,7 +325,7 @@ export const SOCIAL_PROFILES: SocialProfiles = {
 
 export const ANALYTICS_CONFIG: AnalyticsConfig = {
   "ga4MeasurementId": "",
-  "gtmContainerId": "",
+  "gtmContainerId": "GTM-WM4RT2KF",
   "googleAdsId": "",
   "googleAdsConversionLabel": "",
   "indexNowKey": "",
@@ -603,7 +609,8 @@ export const CASE_STUDIES: CaseStudy[] = [
       "sector": "Sewerage & Environmental Engineering",
       "scope": "Custom Field Reporting & Inspection System (NIRAE AI)",
       "status": "Deployed System",
-      "region": "Malaysia"
+      "region": "Malaysia",
+      "year": "2026"
     },
     "deliverables": [
       "Role-based technician submission workflow",
@@ -682,7 +689,8 @@ export const CASE_STUDIES: CaseStudy[] = [
       "sector": "FMCG & Multi-Brand Online Retail",
       "scope": "8 Campaign Videos (1:1) · 4 Promotional Posters (1:1)",
       "status": "Client Project",
-      "region": "Malaysia"
+      "region": "Malaysia",
+      "year": "2026"
     },
     "deliverables": [
       "8 square promotional & product videos (1:1)",
@@ -728,7 +736,8 @@ export const CASE_STUDIES: CaseStudy[] = [
       "sector": "Sewerage & Essential Infrastructure Services",
       "scope": "Company Profile Strategy, Copywriting & Editorial Design",
       "status": "Client Project",
-      "region": "Malaysia"
+      "region": "Malaysia",
+      "year": "2026"
     },
     "deliverables": [
       "Corporate narrative and content hierarchy",
