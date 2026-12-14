@@ -193,6 +193,20 @@ export const NiraeAi: React.FC<NiraeAiProps> = ({
             </a>
 
             <a
+              href="/work/work-completion-inspection-system"
+              onClick={() => {
+                trackConversionEvent('case_study_view', {
+                  placement: 'nirae_section',
+                  project_id: 'work-completion-inspection-system',
+                });
+              }}
+              className="group inline-flex items-center justify-center gap-2 rounded-md border border-emerald-300/30 bg-emerald-400/[0.08] hover:bg-emerald-400/[0.14] px-5 py-3 min-h-[44px] type-btn text-emerald-100 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 whitespace-nowrap"
+            >
+              <span>View Deployed System Demo</span>
+              <ArrowRight className="size-4 shrink-0 opacity-80" aria-hidden="true" />
+            </a>
+
+            <a
               href="#contact"
               onClick={(e) => {
                 e.preventDefault();
