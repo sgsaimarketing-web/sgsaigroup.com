@@ -1241,6 +1241,77 @@ export const SelectedWorkEditor: React.FC = () => {
                 </div>
               </div>
 
+              {/* Approved Client Testimonial */}
+              <div className="rounded-xl border border-white/10 bg-[#161B22] p-4 space-y-3">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <h4 className="font-display font-bold text-white text-xs uppercase tracking-wider">
+                      Approved Client Testimonial
+                    </h4>
+                    <p className="mt-1 text-[11px] text-[#94A3B8]">Only publish a quotation with the client’s explicit approval.</p>
+                  </div>
+                  <label className="flex items-center gap-2 text-xs text-white/80">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(activeProject.testimonial?.approvedForPublic)}
+                      onChange={(e) => updateSingleCaseStudy(activeProject.id, {
+                        testimonial: {
+                          quote: activeProject.testimonial?.quote || '',
+                          author: activeProject.testimonial?.author || '',
+                          role: activeProject.testimonial?.role || '',
+                          approvedForPublic: e.target.checked,
+                        },
+                      })}
+                    />
+                    Approved for public use
+                  </label>
+                </div>
+                <textarea
+                  rows={3}
+                  value={activeProject.testimonial?.quote || ''}
+                  onChange={(e) => updateSingleCaseStudy(activeProject.id, {
+                    testimonial: {
+                      quote: e.target.value,
+                      author: activeProject.testimonial?.author || '',
+                      role: activeProject.testimonial?.role || '',
+                      approvedForPublic: Boolean(activeProject.testimonial?.approvedForPublic),
+                    },
+                  })}
+                  placeholder="Exact client-approved quotation"
+                  className="w-full rounded bg-black/50 border border-white/10 px-2.5 py-1.5 text-xs text-white focus:border-[#2563EB] focus:outline-none"
+                />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <input
+                    type="text"
+                    value={activeProject.testimonial?.author || ''}
+                    onChange={(e) => updateSingleCaseStudy(activeProject.id, {
+                      testimonial: {
+                        quote: activeProject.testimonial?.quote || '',
+                        author: e.target.value,
+                        role: activeProject.testimonial?.role || '',
+                        approvedForPublic: Boolean(activeProject.testimonial?.approvedForPublic),
+                      },
+                    })}
+                    placeholder="Client name"
+                    className="w-full rounded bg-black/50 border border-white/10 px-2.5 py-1.5 text-xs text-white focus:border-[#2563EB] focus:outline-none"
+                  />
+                  <input
+                    type="text"
+                    value={activeProject.testimonial?.role || ''}
+                    onChange={(e) => updateSingleCaseStudy(activeProject.id, {
+                      testimonial: {
+                        quote: activeProject.testimonial?.quote || '',
+                        author: activeProject.testimonial?.author || '',
+                        role: e.target.value,
+                        approvedForPublic: Boolean(activeProject.testimonial?.approvedForPublic),
+                      },
+                    })}
+                    placeholder="Role / Company"
+                    className="w-full rounded bg-black/50 border border-white/10 px-2.5 py-1.5 text-xs text-white focus:border-[#2563EB] focus:outline-none"
+                  />
+                </div>
+              </div>
+
               {/* Tags & Meta */}
               <div className="rounded-xl border border-white/10 bg-[#161B22] p-4 space-y-3.5">
                 <h4 className="font-display font-bold text-white text-xs uppercase tracking-wider">
