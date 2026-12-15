@@ -35,7 +35,7 @@ export async function processMediaUpload(
   if (isVideo) {
     if (file.size > 500 * 1024 * 1024) {
       throw new Error(
-        `Video size (${(file.size / (1024 * 1024)).toFixed(1)}MB) exceeds 500MB limit. Please upload an optimized MP4/WebM/MOV clip.`
+        `Video size (${(file.size / (1024 * 1024)).toFixed(1)}MB) exceeds the 50MB limit. Please upload an optimized MP4/WebM/MOV clip.`
       );
     }
 

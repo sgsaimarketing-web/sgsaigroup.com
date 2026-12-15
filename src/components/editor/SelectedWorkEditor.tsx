@@ -683,7 +683,7 @@ export const SelectedWorkEditor: React.FC<SelectedWorkEditorProps> = ({ mode = '
                   <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
                     <span className="text-xs font-bold uppercase tracking-wider text-[#38BDF8] flex items-center gap-1.5">
                       <Video className="size-3.5" />
-                      Showcase Video Stream (MP4, MOV, M4V, WebM, MKV · up to 500MB)
+                      Showcase Video Stream (MP4, MOV, M4V, WebM, MKV · up to 50MB)
                     </span>
                     <div className="flex flex-wrap items-center gap-1.5">
                       <button

@@ -243,7 +243,7 @@ export const ShowreelAdminManager: React.FC<ShowreelAdminManagerProps> = ({
         <div>
           <h3 className="type-card-title text-white">Add Videos to Showreel</h3>
           <p className="mt-0.5 type-meta text-[#94A3B8]">
-            Manually add video URLs or upload MP4, M4V, MOV, WebM, MKV, AVI, or OGV files (up to 500MB) into your Showreel playlist.
+            Manually add video URLs or upload MP4, M4V, MOV, WebM, MKV, AVI, or OGV files (up to 50MB) into your Showreel playlist.
           </p>
         </div>
         {!allowInAdminPage && (

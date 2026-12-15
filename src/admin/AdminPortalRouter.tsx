@@ -46,10 +46,7 @@ export const AdminPortalRouter: React.FC<AdminPortalRouterProps> = ({
     (route: AdminRoute, options?: { view?: AdminNavView }) => {
       if (options?.view === 'case-studies') {
         setPortfolioView('case-studies');
-        onNavigateAdmin('/admin/portfolio?view=case-studies' as AdminRoute);
-        return;
-      }
-      if (options?.view === 'work') {
+      } else if (options?.view === 'work') {
         setPortfolioView('work');
       }
       onNavigateAdmin(route);

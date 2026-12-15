@@ -46,11 +46,11 @@ const SESSION_SECRET =
 const SESSION_TTL_MS = 1000 * 60 * 60 * 12; // 12 hours
 const LOCAL_SETUP_TOKEN = (process.env.CMS_LOCAL_SETUP_TOKEN || '').trim();
 const MAX_IMAGE_UPLOAD_BYTES = 15 * 1024 * 1024; // 15 MB limit for images
-const CONFIGURED_MAX_VIDEO_MB = parseInt(process.env.CMS_MAX_VIDEO_UPLOAD_MB || '500', 10);
+const CONFIGURED_MAX_VIDEO_MB = parseInt(process.env.CMS_MAX_VIDEO_UPLOAD_MB || '50', 10);
 const MAX_VIDEO_UPLOAD_BYTES =
   (Number.isFinite(CONFIGURED_MAX_VIDEO_MB) && CONFIGURED_MAX_VIDEO_MB > 0
     ? CONFIGURED_MAX_VIDEO_MB
-    : 500) *
+    : 50) *
   1024 *
   1024;
 const ALLOWED_IMAGE_UPLOAD_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.avif']);

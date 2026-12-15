@@ -32,7 +32,7 @@ export interface CmsStoredMediaObject {
 }
 
 export const MAX_IMAGE_UPLOAD_BYTES = 15 * 1024 * 1024; // 15 MB
-export const MAX_VIDEO_UPLOAD_BYTES = 500 * 1024 * 1024; // 500 MB
+export const MAX_VIDEO_UPLOAD_BYTES = 50 * 1024 * 1024; // 50 MB
 export const TUS_CHUNK_SIZE_BYTES = 6 * 1024 * 1024; // 6 MB chunk size required by Supabase Storage TUS
 
 export type MediaUploadFolder = 'images' | 'videos' | 'posters';

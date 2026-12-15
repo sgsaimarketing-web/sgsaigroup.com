@@ -736,7 +736,7 @@ test('Private Website Content & Design Editor stays strictly hidden from anonymo
 
   // Expanded video formats, codec MIME params, blank/octet-stream MIMEs, uppercase extensions, and 'auto' folder
   const okMovAuto = validateMediaUploadFile(
-    { size: 120 * 1024 * 1024, type: '' },
+    { size: 45 * 1024 * 1024, type: '' },
     { fileName: 'Client-Reel.MOV', folder: 'auto' }
   );
   assert.equal(okMovAuto.kind, 'video');
@@ -751,7 +751,7 @@ test('Private Website Content & Design Editor stays strictly hidden from anonymo
   assert.equal(okM4vCodec.resolvedFolder, 'videos');
 
   const okMkvOctet = validateMediaUploadFile(
-    { size: 320 * 1024 * 1024, type: 'application/octet-stream' },
+    { size: 45 * 1024 * 1024, type: 'application/octet-stream' },
     { fileName: 'master-export.mkv', folder: 'videos' }
   );
   assert.equal(okMkvOctet.kind, 'video');
@@ -813,10 +813,10 @@ test('Private Website Content & Design Editor stays strictly hidden from anonymo
   assert.throws(
     () =>
       validateMediaUploadFile(
-        { size: 501 * 1024 * 1024, type: 'video/mp4' },
+        { size: 51 * 1024 * 1024, type: 'video/mp4' },
         { fileName: 'too-large.mp4', folder: 'videos' }
       ),
-    /500 MB/i
+    /50 MB/i
   );
   assert.throws(
     () =>

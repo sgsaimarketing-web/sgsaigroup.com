@@ -9,6 +9,8 @@ import {
   Download,
   History,
   CheckCircle2,
+  ShieldCheck,
+  ExternalLink,
 } from 'lucide-react';
 import { useSiteContent, hydrateSiteData } from '../context/ContentContext.tsx';
 import { isImageAssetUrl, isVideoAssetUrl } from '../utils/responsiveMedia.ts';
@@ -40,11 +42,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateAdmin 
     storageBackend,
     syncWithCodebase,
     importJsonCode,
+    getCmsAuthHeaders,
   } = useSiteContent();
   const [isExportOpen, setIsExportOpen] = useState(false);
   const [versions, setVersions] = useState<VersionSnapshotRow[]>([]);
   const [loadingVersions, setLoadingVersions] = useState(false);
   const [restoreNotice, setRestoreNotice] = useState<string | null>(null);
+  const [productionChecks, setProductionChecks] = useState<Record<string, boolean> | null>(null);
+  const [productionCheckError, setProductionCheckError] = useState('');
 
   useEffect(() => {
     if (storageBackend !== 'supabase') return;
@@ -76,6 +81,36 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateAdmin 
       isMounted = false;
     };
   }, [storageBackend, lastSavedAt]);
+
+  useEffect(() => {
+    if (storageBackend !== 'supabase') return;
+    let cancelled = false;
+
+    void (async () => {
+      try {
+        const response = await fetch('/api/admin/diagnostics', {
+          headers: getCmsAuthHeaders(),
+          cache: 'no-store',
+        });
+        const payload = await response.json() as {
+          checks?: Record<string, boolean>;
+          error?: string;
+        };
+        if (cancelled) return;
+        if (!response.ok || !payload.checks) {
+          setProductionCheckError(payload.error || 'Production diagnostics are unavailable.');
+          return;
+        }
+        setProductionChecks(payload.checks);
+      } catch {
+        if (!cancelled) setProductionCheckError('Production diagnostics are unavailable.');
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [storageBackend, getCmsAuthHeaders]);
 
   const showreelVideoCount = useMemo(() => {
     const urls = new Set<string>();
@@ -309,6 +344,48 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateAdmin 
           })}
         </div>
       </section>
+
+      {storageBackend === 'supabase' && (
+        <section aria-label="Production readiness" className="space-y-4">
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="size-4 text-[#38BDF8]" aria-hidden="true" />
+            <h2 className="text-lg font-bold text-white">Production Readiness</h2>
+          </div>
+          <div className="rounded-xl border border-white/10 bg-[#10141D] p-5">
+            {productionChecks ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {([
+                  ['supabasePublic', 'Supabase public client'],
+                  ['supabaseServer', 'Supabase server access'],
+                  ['enquiryStore', 'Enquiry database'],
+                  ['turnstile', 'Cloudflare Turnstile'],
+                  ['resend', 'Resend notification'],
+                  ['gtmEnvironment', 'Google Tag Manager'],
+                ] as Array<[string, string]>).map(([key, label]) => (
+                  <div key={key} className="flex items-center justify-between gap-3 rounded-lg border border-white/10 px-3 py-2.5">
+                    <span className="text-sm text-[#CBD5E1]">{label}</span>
+                    <span className={`text-xs font-bold ${productionChecks[key] ? 'text-emerald-300' : 'text-amber-300'}`}>
+                      {productionChecks[key] ? 'READY' : 'ACTION NEEDED'}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm text-[#94A3B8]">
+                {productionCheckError || 'Checking protected production services…'}
+              </p>
+            )}
+            <div className="mt-4 flex flex-wrap gap-3 text-sm">
+              <a href="https://search.google.com/search-console" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-[#93C5FD] hover:text-white">
+                Search Console <ExternalLink className="size-3.5" aria-hidden="true" />
+              </a>
+              <a href="https://analytics.google.com/" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-[#93C5FD] hover:text-white">
+                Google Analytics <ExternalLink className="size-3.5" aria-hidden="true" />
+              </a>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Publish Version History (Supabase mode) */}
       {storageBackend === 'supabase' && (

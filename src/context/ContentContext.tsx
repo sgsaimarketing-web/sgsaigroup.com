@@ -2927,10 +2927,11 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
       cleanSnapshot,
       storageBackend,
       adminEmail,
-      saveToServer,
+      saveDraftToServer: saveDraftToRemote,
+      saveLiveToServer: saveToServer,
       getCmsAuthHeaders,
     });
-  }, [storageBackend, adminEmail, saveToServer, getCmsAuthHeaders]);
+  }, [storageBackend, adminEmail, saveDraftToRemote, saveToServer, getCmsAuthHeaders]);
 
   const openEditor = useCallback(
     (tab?: EditorTab, projectId?: string | null) => {

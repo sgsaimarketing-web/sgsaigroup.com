@@ -162,7 +162,7 @@ export const AdminShowreelPage: React.FC = () => {
           Showreel Management
         </h1>
         <p className="mt-1.5 text-sm text-[#94A3B8]">
-          Upload MP4, M4V, MOV, WebM, MKV, AVI, or OGV showreel videos (up to 500MB), edit playlist titles and cover posters, reorder custom tracks, and control public visibility. Existing reels remain intact.
+          Upload MP4, M4V, MOV, WebM, MKV, AVI, or OGV showreel videos (up to 50MB), edit playlist titles and cover posters, reorder custom tracks, and control public visibility. Existing reels remain intact.
         </p>
       </div>
 
