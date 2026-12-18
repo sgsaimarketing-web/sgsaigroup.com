@@ -1,6 +1,6 @@
 import React from 'react';
 import { useSiteContent } from '../../context/ContentContext.tsx';
-import { MediaControl } from './MediaControl.tsx';
+import { CoverImageEditor } from './CoverImageEditor.tsx';
 import { DeviceLayoutControl } from './DeviceLayoutControl.tsx';
 import { Layers } from 'lucide-react';
 
@@ -154,19 +154,33 @@ export const WhoWeAreEditor: React.FC = () => {
               </div>
             </div>
 
-            <MediaControl
-              label={`${card.title} Card Visual`}
-              url={card.image}
-              focalPoint={card.focalPoint || 'center'}
-              aspectRatio="4:5"
-              fit="cover"
-              allowVideo={false}
-              responsiveMedia={card.responsiveMedia}
-              onResponsiveChange={(next) => updateCard(idx, { responsiveMedia: next })}
-              onChange={(patch) => {
+            <CoverImageEditor
+              label={`${card.title} Card Visual & Responsive Framing`}
+              defaultAspectRatios={{ laptop: '4:5', tablet: '4:5', mobile: '4:3' }}
+              value={{
+                mediaUrl: card.image,
+                aspectRatio: card.aspectRatio || 'auto',
+                customAspectRatio: card.customAspectRatio,
+                fit: card.fit || 'cover',
+                focalPoint: card.focalPoint || 'center',
+                focalX: card.focalX,
+                focalY: card.focalY,
+                zoom: card.zoom,
+                crop: card.crop,
+                responsiveMedia: card.responsiveMedia,
+              }}
+              onChange={(next) => {
                 updateCard(idx, {
-                  image: patch.url || card.image,
-                  focalPoint: patch.focalPoint ?? card.focalPoint,
+                  image: next.mediaUrl || card.image,
+                  aspectRatio: next.aspectRatio,
+                  customAspectRatio: next.customAspectRatio,
+                  fit: next.fit,
+                  focalPoint: next.focalPoint,
+                  focalX: next.focalX,
+                  focalY: next.focalY,
+                  zoom: next.zoom,
+                  crop: next.crop,
+                  responsiveMedia: next.responsiveMedia,
                 });
               }}
             />

@@ -4,8 +4,12 @@ import { useSiteContent } from '../context/ContentContext.tsx';
 import { CaseStudy } from '../data/siteContent.ts';
 import { EditableBlock } from './editor/EditableBlock.tsx';
 import { useEffectiveDevice } from '../hooks/useEffectiveDevice.ts';
+import { useMediaNaturalDimensions } from '../hooks/useMediaNaturalDimensions.ts';
 import {
+  getAspectRatioClass,
+  getAspectRatioStyle,
   getFocalClass,
+  getMediaFramingStyle,
   getSectionPaddingClass,
   isVideoAssetUrl,
   resolveMediaForDevice,
@@ -33,6 +37,7 @@ export const SelectedWork: React.FC<SelectedWorkProps> = ({
 }) => {
   const { siteData } = useSiteContent();
   const device = useEffectiveDevice();
+  const { getDimensions, recordDimensions } = useMediaNaturalDimensions();
   const workCategories = siteData.workCategories;
   const caseStudies = siteData.caseStudies;
 
@@ -241,29 +246,60 @@ export const SelectedWork: React.FC<SelectedWorkProps> = ({
     const resolvedMedia = resolveMediaForDevice(
       device,
       {
-        aspectRatio: variant === 'hero' || variant === 'stacked' ? '16:10' : '4:3',
+        mediaUrl: coverUrl,
+        aspectRatio: project.coverAspectRatio,
+        customAspectRatio: project.coverCustomAspectRatio,
         fit: project.coverFit || (isEditorialAsset ? 'contain' : 'cover'),
         focalPoint: project.coverFocalPoint || 'center',
+        focalX: project.coverFocalX,
+        focalY: project.coverFocalY,
+        zoom: project.coverZoom,
+        crop: project.coverCrop,
       },
       project.responsiveMedia
     );
+
+    const framingStyle = getMediaFramingStyle(resolvedMedia);
+    const hasCustomAspect =
+      resolvedMedia.aspectRatio !== undefined && resolvedMedia.aspectRatio !== 'auto';
+    const effectiveCoverUrl =
+      resolvedMedia.mediaUrl && !isVideoAssetUrl(resolvedMedia.mediaUrl)
+        ? resolvedMedia.mediaUrl
+        : coverUrl;
+    const activeDims = getDimensions(effectiveCoverUrl || coverUrl);
+    const safeVariantFallback =
+      variant === 'hero'
+        ? '16:10'
+        : variant === 'stacked'
+        ? '16:9'
+        : '4:3';
 
     const fitClass =
       resolvedMedia.fit === 'contain' ? 'object-contain bg-[#0B0E14] p-2 sm:p-3' : 'object-cover';
     const focalClass = getFocalClass(resolvedMedia.focalPoint);
 
-    const mediaAspectClass =
-      variant === 'hero'
-        ? device === 'laptop'
-          ? 'aspect-[16/10] lg:min-h-[340px]'
-          : 'aspect-[16/10]'
-        : variant === 'stacked'
-        ? 'aspect-[16/9]'
-        : variant === 'single-spotlight'
-        ? device === 'mobile'
-          ? 'aspect-[4/3]'
-          : 'aspect-[16/10] lg:aspect-auto lg:h-full lg:min-h-[320px]'
-        : 'aspect-[4/3]';
+    const mediaAspectClass = hasCustomAspect
+      ? getAspectRatioClass(resolvedMedia.aspectRatio)
+      : variant === 'hero'
+      ? device === 'laptop'
+        ? 'aspect-[16/10] lg:min-h-[340px]'
+        : 'aspect-[16/10]'
+      : variant === 'stacked'
+      ? 'aspect-[16/9]'
+      : variant === 'single-spotlight'
+      ? device === 'mobile'
+        ? 'aspect-[4/3]'
+        : 'aspect-[16/10] lg:aspect-auto lg:h-full lg:min-h-[320px]'
+      : 'aspect-[4/3]';
+    const mediaAspectStyle = hasCustomAspect
+      ? getAspectRatioStyle(
+          resolvedMedia.aspectRatio,
+          resolvedMedia.customAspectRatio,
+          activeDims?.width,
+          activeDims?.height,
+          safeVariantFallback
+        )
+      : undefined;
 
     const cardWidthClass =
       variant === 'carousel'
@@ -288,6 +324,7 @@ export const SelectedWork: React.FC<SelectedWorkProps> = ({
           className={`relative overflow-hidden bg-[#0B0E14] border-b border-white/[0.07] ${
             isSpotlightHorizontal ? 'col-span-7 border-b-0 border-r border-white/[0.07]' : ''
           } ${mediaAspectClass}`}
+          style={mediaAspectStyle}
         >
           {tcwPlaceholder ? (
             <div className="relative h-full w-full flex flex-col justify-center px-5 py-6 sm:px-7 bg-[#0B0E14]">
@@ -317,25 +354,38 @@ export const SelectedWork: React.FC<SelectedWorkProps> = ({
             <video
               key={`vid-${project.id}`}
               src={playableVideoSrc}
-              poster={coverUrl}
+              poster={effectiveCoverUrl}
+              preload="metadata"
               autoPlay
               playsInline
               loop
               muted={isCardMuted}
+              style={framingStyle}
               onError={() => setPlayingCardId(null)}
               className={`h-full w-full ${fitClass} ${focalClass}`}
             />
           ) : (
-            <img
-              src={coverUrl || '/assets/work/nelson-diamond.webp'}
-              alt={`${project.title} — ${project.categoryLabel} (${project.sector}) by ${siteData.config.marketingBrandName}`}
-              loading="lazy"
-              decoding="async"
-              width={640}
-              height={480}
-              onError={handleImageError}
-              className={`h-full w-full ${fitClass} ${focalClass} transition-transform duration-700 ease-out group-hover:scale-[1.03]`}
-            />
+            <div className="h-full w-full transition-transform duration-700 ease-out group-hover:scale-[1.03] will-change-transform">
+              <img
+                src={effectiveCoverUrl || '/assets/work/nelson-diamond.webp'}
+                alt={`${project.title} — ${project.categoryLabel} (${project.sector}) by ${siteData.config.marketingBrandName}`}
+                loading="lazy"
+                decoding="async"
+                width={640}
+                height={480}
+                style={framingStyle}
+                onLoad={(e) => {
+                  const img = e.currentTarget;
+                  recordDimensions(
+                    effectiveCoverUrl || '/assets/work/nelson-diamond.webp',
+                    img.naturalWidth,
+                    img.naturalHeight
+                  );
+                }}
+                onError={handleImageError}
+                className={`h-full w-full ${fitClass} ${focalClass}`}
+              />
+            </div>
           )}
 
           {/* Top-Left Controlled Status Badge */}

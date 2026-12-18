@@ -52,14 +52,27 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
     saveDraft,
     saveStatus,
     saveErrorMessage,
+    draftConflict,
+    reloadLatestDraft,
+    overwriteRemoteDraftWithMine,
+    dismissDraftConflict,
     publishToCodebase,
     syncWithCodebase,
   } = useSiteContent();
 
   const [isExportOpen, setIsExportOpen] = useState(false);
-  const [saveToast, setSaveToast] = useState(false);
+  const [isSavingDraft, setIsSavingDraft] = useState(false);
+  const [saveFeedback, setSaveFeedback] = useState<{
+    type: 'success' | 'error';
+    text: string;
+    detail?: string;
+  } | null>(null);
   const [isPublishingLive, setIsPublishingLive] = useState(false);
-  const [publishLiveToast, setPublishLiveToast] = useState<string | null>(null);
+  const [publishFeedback, setPublishFeedback] = useState<{
+    type: 'success' | 'error';
+    text: string;
+    detail?: string;
+  } | null>(null);
 
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const publishTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -73,31 +86,65 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
 
   if (!isAuthorized || !isEditorOpen) return null;
 
-  const handleManualSave = () => {
-    setSaveToast(true);
-    saveDraft();
+  const handleManualSave = async () => {
+    if (isSavingDraft) return;
+    setIsSavingDraft(true);
+    setSaveFeedback(null);
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
-    saveTimerRef.current = setTimeout(() => setSaveToast(false), 2000);
+    try {
+      const res = await saveDraft();
+      if (res.success) {
+        setSaveFeedback({ type: 'success', text: 'Saved!', detail: res.message });
+      } else {
+        setSaveFeedback({
+          type: 'error',
+          text: 'Save Failed',
+          detail: res.message || 'Unable to save draft.',
+        });
+      }
+    } catch {
+      setSaveFeedback({
+        type: 'error',
+        text: 'Save Failed',
+        detail: 'Network error while saving draft.',
+      });
+    } finally {
+      setIsSavingDraft(false);
+      saveTimerRef.current = setTimeout(() => setSaveFeedback(null), 3000);
+    }
   };
 
   const handleDirectPublishLive = async () => {
+    if (isPublishingLive) return;
     setIsPublishingLive(true);
-    setPublishLiveToast(null);
+    setPublishFeedback(null);
     if (publishTimerRef.current) clearTimeout(publishTimerRef.current);
 
     try {
       const res = await publishToCodebase();
-      setIsPublishingLive(false);
       if (res.success) {
-        setPublishLiveToast(storageBackend === 'supabase' ? 'Published to Supabase!' : 'Live 24/7 on Site!');
+        setPublishFeedback({
+          type: 'success',
+          text: storageBackend === 'supabase' ? 'Published Live!' : 'Live on Server!',
+          detail: res.message,
+        });
       } else {
-        setPublishLiveToast('Publish Error');
+        setPublishFeedback({
+          type: 'error',
+          text: 'Publish Failed',
+          detail: res.message || 'Unable to publish live.',
+        });
       }
-      publishTimerRef.current = setTimeout(() => setPublishLiveToast(null), 3000);
+      publishTimerRef.current = setTimeout(() => setPublishFeedback(null), 4000);
     } catch {
+      setPublishFeedback({
+        type: 'error',
+        text: 'Publish Failed',
+        detail: 'Network error while publishing live.',
+      });
+      publishTimerRef.current = setTimeout(() => setPublishFeedback(null), 4000);
+    } finally {
       setIsPublishingLive(false);
-      setPublishLiveToast('Failed');
-      publishTimerRef.current = setTimeout(() => setPublishLiveToast(null), 2500);
     }
   };
 
@@ -284,8 +331,17 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
           {isDraft && (
             <button
               type="button"
-              onClick={syncWithCodebase}
-              title="Reset local draft back to published codebase"
+              onClick={async () => {
+                const res = await syncWithCodebase();
+                if (!res.success) {
+                  setSaveFeedback({
+                    type: 'error',
+                    text: 'Discard Failed',
+                    detail: res.message,
+                  });
+                }
+              }}
+              title="Discard private draft and sync back to published live site"
               className="hidden lg:flex items-center gap-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 px-2 py-1 text-[11px] font-semibold text-amber-300 transition cursor-pointer"
             >
               <RotateCcw className="size-3" />
@@ -296,35 +352,59 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
           {/* Save Draft */}
           <button
             type="button"
-            onClick={handleManualSave}
-            title="Save draft to local storage"
-            className="flex items-center gap-1.5 rounded-lg bg-white/10 hover:bg-white/20 px-2.5 py-1.5 text-xs font-semibold text-white transition cursor-pointer"
+            disabled={isSavingDraft}
+            onClick={() => {
+              void handleManualSave();
+            }}
+            title={saveFeedback?.detail || 'Save private draft'}
+            className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-white transition cursor-pointer disabled:opacity-50 ${
+              saveFeedback?.type === 'error'
+                ? 'bg-rose-600 hover:bg-rose-500'
+                : saveFeedback?.type === 'success'
+                ? 'bg-emerald-600/80'
+                : 'bg-white/10 hover:bg-white/20'
+            }`}
           >
-            <Save className="size-3.5" />
-            <span className="hidden sm:inline">{saveToast ? 'Saved!' : 'Save'}</span>
+            {isSavingDraft ? (
+              <RefreshCw className="size-3.5 animate-spin" />
+            ) : (
+              <Save className="size-3.5" />
+            )}
+            <span className="hidden sm:inline">
+              {isSavingDraft ? 'Saving...' : saveFeedback?.text || 'Save'}
+            </span>
           </button>
 
           {/* Direct 1-Click Publish Live to Codebase */}
           <button
             type="button"
-            onClick={handleDirectPublishLive}
+            onClick={() => {
+              void handleDirectPublishLive();
+            }}
             disabled={isPublishingLive}
-            title="Publish all active edits live to server file (all visitors & devices will see it immediately)"
-            className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold text-white shadow-lg transition cursor-pointer ${
-              publishLiveToast
+            title={
+              publishFeedback?.detail ||
+              'Publish all active edits live (all visitors & devices will see it immediately)'
+            }
+            className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold text-white shadow-lg transition cursor-pointer disabled:opacity-50 ${
+              publishFeedback?.type === 'error'
+                ? 'bg-rose-600 shadow-rose-500/25'
+                : publishFeedback?.type === 'success'
                 ? 'bg-emerald-600 shadow-emerald-500/25'
                 : 'bg-[#2563EB] hover:bg-[#1D4ED8] shadow-[#2563EB]/25'
             }`}
           >
             {isPublishingLive ? (
               <RefreshCw className="size-3.5 animate-spin" />
-            ) : publishLiveToast ? (
+            ) : publishFeedback?.type === 'success' ? (
               <Check className="size-3.5 text-white" />
             ) : (
               <Sparkles className="size-3.5 text-sky-200" />
             )}
             <span>
-              {isPublishingLive ? 'Publishing...' : publishLiveToast || 'Publish Live'}
+              {isPublishingLive
+                ? 'Publishing...'
+                : publishFeedback?.text || 'Publish Live'}
             </span>
           </button>
 
@@ -362,6 +442,46 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
           </button>
         </div>
       </header>
+
+      {draftConflict && (
+        <div
+          role="alert"
+          aria-live="assertive"
+          className="fixed top-14 inset-x-0 z-[149] bg-amber-950/95 border-b border-amber-500/40 px-4 py-2 text-xs text-amber-100 flex flex-wrap items-center justify-between gap-2 backdrop-blur-md shadow-lg"
+        >
+          <p className="font-medium truncate">
+            Draft conflict: {draftConflict.message} (local edits preserved)
+          </p>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                void reloadLatestDraft();
+              }}
+              className="rounded border border-amber-300/40 bg-black/30 hover:bg-black/50 px-2.5 py-1 font-semibold text-white cursor-pointer"
+            >
+              Reload Remote
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                void overwriteRemoteDraftWithMine();
+              }}
+              className="rounded bg-amber-500 hover:bg-amber-400 px-2.5 py-1 font-semibold text-black cursor-pointer"
+            >
+              Keep Mine &amp; Overwrite
+            </button>
+            <button
+              type="button"
+              onClick={dismissDraftConflict}
+              aria-label="Dismiss conflict banner"
+              className="p-1 text-amber-200 hover:text-white cursor-pointer"
+            >
+              <X className="size-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Export / Publish Modal */}
       {isExportOpen && (

@@ -12,7 +12,7 @@ import type { AdminRoute } from '../utils/navigation.ts';
 
 interface AdminPortalRouterProps {
   currentRoute: AdminRoute;
-  onNavigateAdmin: (route: AdminRoute, options?: { replace?: boolean }) => void;
+  onNavigateAdmin: (route: AdminRoute, options?: { replace?: boolean; search?: string }) => void;
   onReturnToPublicSite: () => void;
 }
 
@@ -22,7 +22,13 @@ export const AdminPortalRouter: React.FC<AdminPortalRouterProps> = ({
   onReturnToPublicSite,
 }) => {
   const [intendedRoute, setIntendedRoute] = useState<AdminRoute>('/admin/dashboard');
-  const [portfolioView, setPortfolioView] = useState<'work' | 'case-studies'>('work');
+  const [portfolioView, setPortfolioView] = useState<'work' | 'case-studies'>(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('view') === 'case-studies') return 'case-studies';
+    }
+    return 'work';
+  });
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -46,7 +52,10 @@ export const AdminPortalRouter: React.FC<AdminPortalRouterProps> = ({
     (route: AdminRoute, options?: { view?: AdminNavView }) => {
       if (options?.view === 'case-studies') {
         setPortfolioView('case-studies');
-      } else if (options?.view === 'work') {
+        onNavigateAdmin('/admin/portfolio', { search: '?view=case-studies' });
+        return;
+      }
+      if (options?.view === 'work') {
         setPortfolioView('work');
       }
       onNavigateAdmin(route);

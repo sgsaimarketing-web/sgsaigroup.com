@@ -28,7 +28,7 @@ test('mapPreviewDeviceToBreakpoint maps CMS previewDevice tokens', () => {
   assert.equal(mapPreviewDeviceToBreakpoint(undefined), 'laptop');
 });
 
-test('resolveMediaForDevice follows priority: explicit override -> device default -> base', () => {
+test('resolveMediaForDevice follows priority: explicit override -> explicit base -> device default', () => {
   const base = {
     aspectRatio: '9:16' as const,
     fit: 'cover' as const,
@@ -43,22 +43,22 @@ test('resolveMediaForDevice follows priority: explicit override -> device defaul
     mobile: { aspectRatio: '1:1' as const, fit: 'contain' as const, focalPoint: 'top' as const },
   };
 
-  // Explicit mobile override wins over device default and base
+  // Explicit mobile override wins over base and device default
   const mobileResolved = resolveMediaForDevice('mobile', base, overrides, defaults);
   assert.equal(mobileResolved.aspectRatio, '1:1');
   assert.equal(mobileResolved.fit, 'contain');
   assert.equal(mobileResolved.focalPoint, 'top');
 
-  // Tablet has no explicit override -> uses tablet default + base
+  // Tablet has no explicit override -> explicit Base '9:16' overrides tablet default '4:5'
   const tabletResolved = resolveMediaForDevice('tablet', base, overrides, defaults);
-  assert.equal(tabletResolved.aspectRatio, '4:5');
+  assert.equal(tabletResolved.aspectRatio, '9:16');
   assert.equal(tabletResolved.fit, 'cover');
   assert.equal(tabletResolved.focalPoint, 'center');
 
-  // Auto aspectRatio on override falls back cleanly to device default
+  // Base 'auto' + override 'auto' falls back cleanly to device default '4:5'
   const autoFallback = resolveMediaForDevice(
     'tablet',
-    base,
+    { ...base, aspectRatio: 'auto' },
     { tablet: { aspectRatio: 'auto' } },
     defaults
   );

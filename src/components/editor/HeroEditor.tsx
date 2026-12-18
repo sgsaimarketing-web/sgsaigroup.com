@@ -1,6 +1,7 @@
 import React from 'react';
 import { useSiteContent } from '../../context/ContentContext.tsx';
 import { MediaControl } from './MediaControl.tsx';
+import { CoverImageEditor } from './CoverImageEditor.tsx';
 import { DeviceLayoutControl } from './DeviceLayoutControl.tsx';
 import { Sparkles, Type, Film, Plus, Trash2, ArrowUp, ArrowDown } from 'lucide-react';
 import type { ShowreelVideoItem } from '../../data/siteContent.ts';
@@ -190,7 +191,7 @@ export const HeroEditor: React.FC = () => {
         mediaType={hero.backgroundVideo ? 'video' : 'image'}
         fit={hero.backgroundFit || 'cover'}
         focalPoint={hero.backgroundFocalPoint || 'center'}
-        aspectRatio="16:9"
+        aspectRatio={hero.backgroundAspectRatio || 'auto'}
         responsiveMedia={hero.responsiveMedia}
         onResponsiveChange={(next) => updateHero({ responsiveMedia: next })}
         showHeightScale={true}
@@ -199,8 +200,43 @@ export const HeroEditor: React.FC = () => {
           updateHero({
             backgroundImage: nextType === 'video' ? hero.backgroundImage : (patch.url ?? hero.backgroundImage),
             backgroundVideo: nextType === 'video' ? (patch.url ?? hero.backgroundVideo) : '',
+            backgroundAspectRatio: patch.aspectRatio ?? hero.backgroundAspectRatio,
             backgroundFit: patch.fit ?? hero.backgroundFit,
             backgroundFocalPoint: patch.focalPoint ?? hero.backgroundFocalPoint,
+          });
+        }}
+      />
+
+      {/* Responsive Framing, Zoom, Focal & Device Image Overrides for Hero Backdrop */}
+      <CoverImageEditor
+        label="Hero Backdrop Focal Point, Zoom & Device Overrides"
+        videoUrl={hero.backgroundVideo || hero.showreelVideo}
+        allowVideoForDeviceOverride={true}
+        defaultAspectRatios={{ laptop: '16:9', tablet: '16:9', mobile: '16:9' }}
+        value={{
+          mediaUrl: hero.backgroundImage || siteData.config.heroImage || '',
+          aspectRatio: hero.backgroundAspectRatio || 'auto',
+          customAspectRatio: hero.backgroundCustomAspectRatio,
+          fit: hero.backgroundFit || 'cover',
+          focalPoint: hero.backgroundFocalPoint || 'center',
+          focalX: hero.backgroundFocalX,
+          focalY: hero.backgroundFocalY,
+          zoom: hero.backgroundZoom,
+          crop: hero.backgroundCrop,
+          responsiveMedia: hero.responsiveMedia,
+        }}
+        onChange={(next) => {
+          updateHero({
+            backgroundImage: next.mediaUrl || hero.backgroundImage,
+            backgroundAspectRatio: next.aspectRatio,
+            backgroundCustomAspectRatio: next.customAspectRatio,
+            backgroundFit: next.fit ?? hero.backgroundFit,
+            backgroundFocalPoint: next.focalPoint ?? hero.backgroundFocalPoint,
+            backgroundFocalX: next.focalX,
+            backgroundFocalY: next.focalY,
+            backgroundZoom: next.zoom,
+            backgroundCrop: next.crop,
+            responsiveMedia: next.responsiveMedia,
           });
         }}
       />

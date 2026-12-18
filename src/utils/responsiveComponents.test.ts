@@ -751,7 +751,7 @@ test('Private Website Content & Design Editor stays strictly hidden from anonymo
   assert.equal(okM4vCodec.resolvedFolder, 'videos');
 
   const okMkvOctet = validateMediaUploadFile(
-    { size: 45 * 1024 * 1024, type: 'application/octet-stream' },
+    { size: 48 * 1024 * 1024, type: 'application/octet-stream' },
     { fileName: 'master-export.mkv', folder: 'videos' }
   );
   assert.equal(okMkvOctet.kind, 'video');

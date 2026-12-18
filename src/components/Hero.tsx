@@ -3,9 +3,13 @@ import { ArrowRight, Play, Pause, Volume2, VolumeX, ImageOff } from 'lucide-reac
 import { useSiteContent } from '../context/ContentContext.tsx';
 import { EditableBlock } from './editor/EditableBlock.tsx';
 import { useEffectiveDevice } from '../hooks/useEffectiveDevice.ts';
+import { useMediaNaturalDimensions } from '../hooks/useMediaNaturalDimensions.ts';
 import {
   getAspectRatioClass,
+  getAspectRatioStyle,
   getFocalClass,
+  getMediaFramingStyle,
+  isVideoAssetUrl,
   resolveMediaForDevice,
   resolveSectionLayoutForDevice,
 } from '../utils/responsiveMedia.ts';
@@ -44,9 +48,8 @@ export const Hero: React.FC<HeroProps> = ({
   const isSimulatedDevice =
     isAuthorized && isEditorOpen && (previewDevice === 'tablet' || previewDevice === 'mobile');
 
-  const heroImage = hero.backgroundImage || config.heroImage || '/assets/nira-official.webp';
-  const activeVideoSrc = typeof hero.backgroundVideo === 'string' ? hero.backgroundVideo.trim() : '';
-  const isVideo = device !== 'mobile' && isInitialContentReady && Boolean(activeVideoSrc) && !videoError;
+  const baseHeroImage = hero.backgroundImage || config.heroImage || '/assets/nira-official.webp';
+  const baseHeroVideo = typeof hero.backgroundVideo === 'string' ? hero.backgroundVideo.trim() : '';
   const secondaryHref = hero.secondaryCta?.href?.trim() || '#our-work';
   const isSecondaryShowreel = secondaryHref === '#showreel';
 
@@ -58,6 +61,39 @@ export const Hero: React.FC<HeroProps> = ({
     mq.addEventListener('change', handleChange);
     return () => mq.removeEventListener('change', handleChange);
   }, []);
+
+  const { getDimensions, recordDimensions } = useMediaNaturalDimensions();
+
+  const resolvedMedia = resolveMediaForDevice(
+    device,
+    {
+      mediaUrl: baseHeroImage,
+      aspectRatio: hero.backgroundAspectRatio,
+      customAspectRatio: hero.backgroundCustomAspectRatio,
+      fit: hero.backgroundFit,
+      focalPoint: hero.backgroundFocalPoint,
+      focalX: hero.backgroundFocalX,
+      focalY: hero.backgroundFocalY,
+      zoom: hero.backgroundZoom,
+      crop: hero.backgroundCrop,
+      heightScale: 'standard',
+    },
+    hero.responsiveMedia,
+    {
+      mobile: { aspectRatio: '16:9', focalPoint: 'center', heightScale: 'standard', fit: 'cover' },
+      tablet: { aspectRatio: '16:9', focalPoint: 'center', heightScale: 'standard', fit: 'cover' },
+      laptop: { aspectRatio: '16:9', focalPoint: 'center', heightScale: 'standard', fit: 'cover' },
+    }
+  );
+
+  const overrideUrl = hero.responsiveMedia?.[device]?.mediaUrl?.trim();
+  const heroImage =
+    overrideUrl && !isVideoAssetUrl(overrideUrl) ? overrideUrl : baseHeroImage;
+  const activeVideoSrc =
+    overrideUrl && isVideoAssetUrl(overrideUrl) ? overrideUrl : baseHeroVideo;
+  const isVideo =
+    device !== 'mobile' && isInitialContentReady && Boolean(activeVideoSrc) && !videoError;
+  const framingStyle = getMediaFramingStyle(resolvedMedia);
 
   useEffect(() => {
     setImageError(false);
@@ -174,22 +210,6 @@ export const Hero: React.FC<HeroProps> = ({
     setIsMuted(nextMuted);
   }, [isMuted]);
 
-  const resolvedMedia = resolveMediaForDevice(
-    device,
-    {
-      aspectRatio: '16:9',
-      fit: hero.backgroundFit || 'cover',
-      focalPoint: hero.backgroundFocalPoint || 'center',
-      heightScale: 'standard',
-    },
-    hero.responsiveMedia,
-    {
-      mobile: { aspectRatio: '16:9', focalPoint: 'center', heightScale: 'standard', fit: 'cover' },
-      tablet: { aspectRatio: '16:9', focalPoint: 'center', heightScale: 'standard', fit: 'cover' },
-      laptop: { aspectRatio: '16:9', focalPoint: 'center', heightScale: 'standard', fit: 'cover' },
-    }
-  );
-
   const resolvedLayout = resolveSectionLayoutForDevice(device, hero.responsiveLayout, {
     mobile: { paddingY: 'compact' },
     tablet: { paddingY: 'standard' },
@@ -216,12 +236,21 @@ export const Hero: React.FC<HeroProps> = ({
       ? 'min-h-screen'
       : 'min-h-[88svh]';
 
-  // Mobile teaser stage stays compact widescreen (16:9, or 4:3 max) so headline & CTAs remain above the fold
+  const heroDims = getDimensions(heroImage);
+  const mobileTeaserStyle = getAspectRatioStyle(
+    resolvedMedia.aspectRatio,
+    resolvedMedia.customAspectRatio,
+    heroDims?.width,
+    heroDims?.height,
+    '16:9'
+  );
+  // Mobile teaser stage keeps explicit/Base aspect ratio when configured; defaults to widescreen above-the-fold ratio
   const mobileAspectClass =
-    resolvedMedia.heightScale === 'tall' ||
-    resolvedMedia.aspectRatio === '4:3' ||
-    resolvedMedia.aspectRatio === '4:5' ||
-    resolvedMedia.aspectRatio === '3:4'
+    resolvedMedia.aspectRatio === 'original' || resolvedMedia.aspectRatio === 'custom'
+      ? ''
+      : resolvedMedia.aspectRatio !== '16:9' && resolvedMedia.aspectRatio !== 'auto'
+      ? getAspectRatioClass(resolvedMedia.aspectRatio)
+      : resolvedMedia.heightScale === 'tall'
       ? 'aspect-[4/3]'
       : 'aspect-video';
 
@@ -281,8 +310,14 @@ export const Hero: React.FC<HeroProps> = ({
             width={1920}
             height={1080}
             fetchPriority="high"
+            loading="eager"
             decoding="async"
+            style={framingStyle}
             className={`h-full w-full ${fitClass} ${focalClass}`}
+            onLoad={(e) => {
+              const img = e.currentTarget;
+              recordDimensions(heroImage, img.naturalWidth, img.naturalHeight);
+            }}
             onError={() => setImageError(true)}
           />
         )}
@@ -296,6 +331,7 @@ export const Hero: React.FC<HeroProps> = ({
             muted={isMuted}
             playsInline
             preload="none"
+            style={framingStyle}
             onPlay={() => setIsPlaying(true)}
             onPause={() => setIsPlaying(false)}
             onError={() => setVideoError(true)}
@@ -382,7 +418,10 @@ export const Hero: React.FC<HeroProps> = ({
       >
         {/* Mobile: Dedicated clean edge-to-edge widescreen teaser stage above editorial copy */}
         {device === 'mobile' ? (
-          <div className={`relative w-full ${mobileAspectClass} max-h-[42svh] overflow-hidden bg-[#101318]`}>
+          <div
+            className={`relative w-full ${mobileAspectClass} max-h-[42svh] overflow-hidden bg-[#101318]`}
+            style={mobileTeaserStyle}
+          >
             <div className="absolute inset-0 pointer-events-none select-none">
               {renderTeaserMedia()}
             </div>

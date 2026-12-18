@@ -6,6 +6,11 @@
  * Client-side Canvas WebP downsampling to prevent localStorage quota exhaustion.
  */
 
+import {
+  MAX_VIDEO_UPLOAD_BYTES,
+  MAX_VIDEO_UPLOAD_MB,
+} from '../lib/mediaUpload.ts';
+
 export interface CompressionResult {
   dataUrl: string;
   type: 'image' | 'video';
@@ -33,9 +38,9 @@ export async function processMediaUpload(
 
   // Video handling: Use native ObjectURL to prevent base64 decoder stalls and black screens
   if (isVideo) {
-    if (file.size > 500 * 1024 * 1024) {
+    if (file.size > MAX_VIDEO_UPLOAD_BYTES) {
       throw new Error(
-        `Video size (${(file.size / (1024 * 1024)).toFixed(1)}MB) exceeds the 50MB limit. Please upload an optimized MP4/WebM/MOV clip.`
+        `Video size (${(file.size / (1024 * 1024)).toFixed(1)} MB) exceeds ${MAX_VIDEO_UPLOAD_MB} MB limit. Please upload an optimized MP4/WebM/MOV clip.`
       );
     }
 
@@ -104,15 +109,16 @@ export async function processMediaUpload(
           ctx.imageSmoothingQuality = 'high';
           ctx.drawImage(img, 0, 0, width, height);
 
-          // Attempt WebP compression first, fallback to JPEG
+          // Attempt WebP compression first; browsers without WebP encoding return PNG per HTMLCanvas spec.
           let compressedUrl = canvas.toDataURL('image/webp', quality);
-          let format = 'image/webp';
 
-          // If browser doesn't support WebP export (returns PNG), fallback to JPEG
           if (compressedUrl.startsWith('data:image/png') && file.type !== 'image/png') {
             compressedUrl = canvas.toDataURL('image/jpeg', quality);
-            format = 'image/jpeg';
           }
+
+          const mimeMatch = /^data:([^;,]+)/i.exec(compressedUrl);
+          const rawFormat = mimeMatch ? mimeMatch[1].trim().toLowerCase() : 'image/png';
+          const format = rawFormat === 'image/jpg' ? 'image/jpeg' : rawFormat;
 
           const compressedSizeKb = Math.round((compressedUrl.length * (3 / 4)) / 1024);
 

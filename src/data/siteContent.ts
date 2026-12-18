@@ -9,15 +9,45 @@
  */
 
 export type DeviceBreakpoint = 'laptop' | 'tablet' | 'mobile';
-export type MediaAspectRatio = 'auto' | '16:9' | '16:10' | '4:3' | '3:2' | '4:5' | '3:4' | '9:16' | '1:1';
+export type MediaAspectRatio =
+  | 'original'
+  | 'auto'
+  | '16:9'
+  | '16:10'
+  | '4:3'
+  | '3:2'
+  | '4:5'
+  | '3:4'
+  | '9:16'
+  | '1:1'
+  | '21:9'
+  | 'custom';
 export type MediaFitMode = 'cover' | 'contain';
 export type MediaFocalPoint = 'center' | 'top' | 'bottom' | 'left' | 'right';
 export type DeviceHeightScale = 'compact' | 'standard' | 'tall';
 
+export interface MediaCropRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface MediaCustomAspectRatio {
+  width: number;
+  height: number;
+}
+
 export interface DeviceMediaOverride {
+  mediaUrl?: string;
   aspectRatio?: MediaAspectRatio;
+  customAspectRatio?: MediaCustomAspectRatio;
   fit?: MediaFitMode;
   focalPoint?: MediaFocalPoint;
+  focalX?: number;
+  focalY?: number;
+  zoom?: number;
+  crop?: MediaCropRect;
   heightScale?: DeviceHeightScale;
 }
 
@@ -52,8 +82,14 @@ export interface IndustryItem {
   description: string;
   image: string;
   imageAlt: string;
-  cropAspect?: '16:9' | '4:3' | '1:1' | 'auto';
+  cropAspect?: MediaAspectRatio;
+  customAspectRatio?: MediaCustomAspectRatio;
+  fit?: MediaFitMode;
   focalPoint?: MediaFocalPoint;
+  focalX?: number;
+  focalY?: number;
+  zoom?: number;
+  crop?: MediaCropRect;
   responsiveMedia?: ResponsiveMediaOverrides;
 }
 
@@ -69,7 +105,14 @@ export interface WhoWeAreCard {
   subtitle: string;
   image: string;
   imageAlt: string;
+  aspectRatio?: MediaAspectRatio;
+  customAspectRatio?: MediaCustomAspectRatio;
+  fit?: MediaFitMode;
   focalPoint?: MediaFocalPoint;
+  focalX?: number;
+  focalY?: number;
+  zoom?: number;
+  crop?: MediaCropRect;
   responsiveMedia?: ResponsiveMediaOverrides;
 }
 
@@ -100,8 +143,13 @@ export interface GalleryMediaItem {
   alt?: string;
   caption?: string;
   aspectRatio?: MediaAspectRatio;
+  customAspectRatio?: MediaCustomAspectRatio;
   fit?: MediaFitMode;
   focalPoint?: MediaFocalPoint;
+  focalX?: number;
+  focalY?: number;
+  zoom?: number;
+  crop?: MediaCropRect;
   poster?: string;
   thumbnail?: string;
   featured?: boolean;
@@ -135,8 +183,14 @@ export interface CaseStudy {
   subtitle: string;
   coverImage: string;
   posterUrl?: string;
+  coverAspectRatio?: MediaAspectRatio;
+  coverCustomAspectRatio?: MediaCustomAspectRatio;
   coverFit?: MediaFitMode;
   coverFocalPoint?: MediaFocalPoint;
+  coverFocalX?: number;
+  coverFocalY?: number;
+  coverZoom?: number;
+  coverCrop?: MediaCropRect;
   responsiveMedia?: ResponsiveMediaOverrides;
   thumbnails: string[];
   gallery?: GalleryMediaItem[];
@@ -204,8 +258,14 @@ export interface HeroContent {
   backgroundVideo?: string;
   showreelVideo?: string;
   showreelVideos?: ShowreelVideoItem[];
+  backgroundAspectRatio?: MediaAspectRatio;
+  backgroundCustomAspectRatio?: MediaCustomAspectRatio;
   backgroundFit?: MediaFitMode;
   backgroundFocalPoint?: MediaFocalPoint;
+  backgroundFocalX?: number;
+  backgroundFocalY?: number;
+  backgroundZoom?: number;
+  backgroundCrop?: MediaCropRect;
   animationSpeed?: 'subtle' | 'standard' | 'dynamic';
   responsiveMedia?: ResponsiveMediaOverrides;
   responsiveLayout?: ResponsiveSectionOverrides;

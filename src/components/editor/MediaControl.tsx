@@ -26,19 +26,30 @@ import type {
 } from '../../data/siteContent.ts';
 import { useSiteContent } from '../../context/ContentContext.tsx';
 import {
+  getAspectRatioStyle,
   getFocalClass,
   isImageAssetUrl,
   isVideoAssetUrl,
   mapPreviewDeviceToBreakpoint,
 } from '../../utils/responsiveMedia.ts';
 import {
+  applyMimeExtensionToFileName,
   formatBytesCompact,
   IMAGE_FILE_INPUT_ACCEPT,
   MEDIA_FILE_INPUT_ACCEPT,
   uploadCmsMediaFile,
   uploadDataUrlAsset,
+  validateMediaFileSignature,
   validateMediaUploadFile,
 } from '../../lib/mediaUpload.ts';
+import {
+  readImageDimensionsFromBlob,
+  readVideoMetadataFromBlob,
+  recordUploadedMediaAsset,
+  type RecordUploadedMediaAssetParams,
+} from '../../lib/cmsMediaLibrary.ts';
+import { useMediaNaturalDimensions } from '../../hooks/useMediaNaturalDimensions.ts';
+import { MediaAssetPickerModal } from './MediaAssetPickerModal.tsx';
 
 interface MediaControlProps {
   label: string;
@@ -47,6 +58,10 @@ interface MediaControlProps {
   fit?: MediaFitMode;
   focalPoint?: MediaFocalPoint;
   aspectRatio?: MediaAspectRatio;
+  focalX?: number;
+  focalY?: number;
+  zoom?: number;
+  title?: string;
   caption?: string;
   posterUrl?: string;
   responsiveMedia?: ResponsiveMediaOverrides;
@@ -60,6 +75,10 @@ interface MediaControlProps {
     fit?: MediaFitMode;
     focalPoint?: MediaFocalPoint;
     aspectRatio?: MediaAspectRatio;
+    focalX?: number;
+    focalY?: number;
+    zoom?: number;
+    title?: string;
     caption?: string;
   }) => void;
   allowVideo?: boolean;
@@ -98,6 +117,7 @@ export const MediaControl: React.FC<MediaControlProps> = ({
   fit = 'cover',
   focalPoint = 'center',
   aspectRatio = 'auto',
+  title,
   caption,
   posterUrl,
   responsiveMedia,
@@ -110,19 +130,60 @@ export const MediaControl: React.FC<MediaControlProps> = ({
 }) => {
   const { previewDevice, setPreviewDevice, getCmsAuthHeaders } = useSiteContent();
   const [showPresets, setShowPresets] = useState(false);
+  const [showLibraryModal, setShowLibraryModal] = useState(false);
   const [isCompressing, setIsCompressing] = useState(false);
   const [compressingLabel, setCompressingLabel] = useState('Uploading...');
   const [uploadPercent, setUploadPercent] = useState<number>(0);
   const [uploadStage, setUploadStage] = useState<string>('');
   const [isPosterCompressing, setIsPosterCompressing] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [catalogWarning, setCatalogWarning] = useState<string | null>(null);
+  const [pendingCatalogRecord, setPendingCatalogRecord] =
+    useState<RecordUploadedMediaAssetParams | null>(null);
+  const [retryingCatalog, setRetryingCatalog] = useState(false);
+  const [playbackWarning, setPlaybackWarning] = useState<string | null>(null);
   const [compressionBadge, setCompressionBadge] = useState<string | null>(null);
   const [previewAspect, setPreviewAspect] = useState<'current' | '9:16' | 'landscape'>('current');
   const [editingTarget, setEditingTarget] = useState<'base' | DeviceBreakpoint>('base');
+  const { getDimensions, recordDimensions } = useMediaNaturalDimensions();
 
   const localBlobUrlRef = useRef<string | null>(null);
   const uploadAbortRef = useRef<AbortController | null>(null);
   const posterAbortRef = useRef<AbortController | null>(null);
+
+  const tryRecordCatalogAsset = async (params: RecordUploadedMediaAssetParams) => {
+    try {
+      await recordUploadedMediaAsset(params);
+      setCatalogWarning(null);
+      setPendingCatalogRecord(null);
+    } catch (err: any) {
+      setPendingCatalogRecord(params);
+      setCatalogWarning(
+        err?.message ||
+          'Uploaded file was saved, but its Media Library catalog entry could not be persisted.'
+      );
+    }
+  };
+
+  const handleRetryCatalogRegistration = async () => {
+    if (!pendingCatalogRecord || retryingCatalog) return;
+    setRetryingCatalog(true);
+    try {
+      await recordUploadedMediaAsset({
+        ...pendingCatalogRecord,
+        authHeaders: getCmsAuthHeaders(),
+      });
+      setCatalogWarning(null);
+      setPendingCatalogRecord(null);
+    } catch (err: any) {
+      setCatalogWarning(
+        err?.message ||
+          'Catalog registration retry failed. Your uploaded media URL remains active.'
+      );
+    } finally {
+      setRetryingCatalog(false);
+    }
+  };
 
   useEffect(() => {
     return () => {
@@ -234,6 +295,9 @@ export const MediaControl: React.FC<MediaControlProps> = ({
     setUploadStage('Validating file');
     setCompressingLabel('Validating...');
     setUploadError(null);
+    setCatalogWarning(null);
+    setPendingCatalogRecord(null);
+    setPlaybackWarning(null);
     setCompressionBadge(null);
 
     try {
@@ -242,6 +306,7 @@ export const MediaControl: React.FC<MediaControlProps> = ({
         folder: allowVideo ? 'auto' : 'images',
         contentType: file.type,
       });
+      await validateMediaFileSignature(file, preflight);
 
       if (preflight.kind === 'video') {
         if (!allowVideo) {
@@ -249,11 +314,7 @@ export const MediaControl: React.FC<MediaControlProps> = ({
         }
         const sizeLabel = formatBytesCompact(file.size);
         setCompressingLabel('Uploading Video...');
-        setCompressionBadge(`Uploading (${sizeLabel})...`);
-
-        if (onVideoFileSelect) {
-          onVideoFileSelect(file);
-        }
+        setCompressionBadge(null);
 
         const result = await uploadCmsMediaFile(file, {
           fileName: file.name,
@@ -277,11 +338,34 @@ export const MediaControl: React.FC<MediaControlProps> = ({
           localBlobUrlRef.current = null;
         }
 
+        if (onVideoFileSelect && file.size <= 20 * 1024 * 1024) {
+          onVideoFileSelect(file);
+        }
+
         onChange({
           url: result.url,
           type: 'video',
         });
 
+        const vidMeta = await readVideoMetadataFromBlob(file);
+        await tryRecordCatalogAsset({
+          storagePath: result.storagePath,
+          publicUrl: result.url,
+          fileName: file.name,
+          displayName: file.name.replace(/\.[^.]+$/, ''),
+          mediaKind: 'video',
+          mimeType: file.type || preflight.contentType,
+          sizeBytes: result.sizeBytes,
+          width: vidMeta?.width || null,
+          height: vidMeta?.height || null,
+          aspectRatio: vidMeta?.aspectRatio || null,
+          durationSeconds: vidMeta?.durationSeconds || null,
+          sha256Hash: result.sha256Hash || null,
+          isCoverAsset: false,
+          authHeaders: getCmsAuthHeaders(),
+        });
+
+        setPlaybackWarning(result.playbackWarning || null);
         setCompressionBadge(
           result.provider === 'supabase'
             ? `✓ Saved to Supabase CDN (${sizeLabel})`
@@ -290,14 +374,20 @@ export const MediaControl: React.FC<MediaControlProps> = ({
       } else {
         setCompressingLabel('Optimizing Image...');
         setUploadStage('Optimizing image');
+        let compressedResult: CompressionResult | null = null;
+        try {
+          compressedResult = await processMediaUpload(file, 1600, 1600, 0.82);
+        } catch {
+          compressedResult = null;
+        }
+
         let uploaded;
         let finalSizeLabel = formatBytesCompact(file.size);
-        try {
-          const result: CompressionResult = await processMediaUpload(file, 1600, 1600, 0.82);
-          finalSizeLabel = `${result.compressedSizeKb} KB`;
-          setCompressingLabel('Uploading Image...');
-          uploaded = await uploadDataUrlAsset(result.dataUrl, {
-            fileName: `img-${file.name.replace(/\.[^.]+$/, '')}.webp`,
+        setCompressingLabel('Uploading Image...');
+        if (compressedResult) {
+          finalSizeLabel = `${compressedResult.compressedSizeKb} KB`;
+          uploaded = await uploadDataUrlAsset(compressedResult.dataUrl, {
+            fileName: applyMimeExtensionToFileName(`img-${file.name}`, compressedResult.format),
             folder: 'images',
             authHeaders: getCmsAuthHeaders(),
             signal: controller.signal,
@@ -307,12 +397,7 @@ export const MediaControl: React.FC<MediaControlProps> = ({
               setCompressingLabel(`Uploading ${percent}%`);
             },
           });
-        } catch (optErr: any) {
-          if (optErr?.name === 'AbortError' || optErr?.message === 'Upload cancelled.') {
-            throw optErr;
-          }
-          // Direct validated binary upload fallback (e.g. for AVIF if browser canvas decode fails)
-          setCompressingLabel('Uploading Image...');
+        } else {
           uploaded = await uploadCmsMediaFile(file, {
             fileName: file.name,
             folder: 'images',
@@ -330,6 +415,25 @@ export const MediaControl: React.FC<MediaControlProps> = ({
         onChange({
           url: uploaded.url,
           type: preservedImageKind,
+        });
+
+        const uploadedDims =
+          compressedResult?.width && compressedResult?.height
+            ? { width: compressedResult.width, height: compressedResult.height }
+            : await readImageDimensionsFromBlob(file);
+        await tryRecordCatalogAsset({
+          storagePath: uploaded.storagePath,
+          publicUrl: uploaded.url,
+          fileName: file.name,
+          displayName: file.name.replace(/\.[^.]+$/, ''),
+          mediaKind: 'image',
+          mimeType: compressedResult?.format || file.type || preflight.contentType,
+          sizeBytes: uploaded.sizeBytes,
+          width: uploadedDims?.width || null,
+          height: uploadedDims?.height || null,
+          sha256Hash: uploaded.sha256Hash || null,
+          isCoverAsset: true,
+          authHeaders: getCmsAuthHeaders(),
         });
 
         setCompressionBadge(
@@ -369,21 +473,26 @@ export const MediaControl: React.FC<MediaControlProps> = ({
         folder: 'posters',
         contentType: file.type,
       });
+      await validateMediaFileSignature(file, preflight);
+
+      let compressedResult: CompressionResult | null = null;
+      try {
+        compressedResult = await processMediaUpload(file, 1080, 1920, 0.82);
+      } catch {
+        compressedResult = null;
+      }
+
       let uploaded;
       let sizeLabel = formatBytesCompact(file.size);
-      try {
-        const result: CompressionResult = await processMediaUpload(file, 1080, 1920, 0.82);
-        sizeLabel = `${result.compressedSizeKb} KB`;
-        uploaded = await uploadDataUrlAsset(result.dataUrl, {
-          fileName: `poster-${file.name.replace(/\.[^.]+$/, '')}.webp`,
+      if (compressedResult) {
+        sizeLabel = `${compressedResult.compressedSizeKb} KB`;
+        uploaded = await uploadDataUrlAsset(compressedResult.dataUrl, {
+          fileName: applyMimeExtensionToFileName(`poster-${file.name}`, compressedResult.format),
           folder: 'posters',
           authHeaders: getCmsAuthHeaders(),
           signal: controller.signal,
         });
-      } catch (optErr: any) {
-        if (optErr?.name === 'AbortError' || optErr?.message === 'Upload cancelled.') {
-          throw optErr;
-        }
+      } else {
         uploaded = await uploadCmsMediaFile(file, {
           fileName: file.name,
           folder: 'posters',
@@ -393,6 +502,25 @@ export const MediaControl: React.FC<MediaControlProps> = ({
         });
       }
       onPosterChange(uploaded.url);
+
+      const posterDims =
+        compressedResult?.width && compressedResult?.height
+          ? { width: compressedResult.width, height: compressedResult.height }
+          : await readImageDimensionsFromBlob(file);
+      await tryRecordCatalogAsset({
+        storagePath: uploaded.storagePath,
+        publicUrl: uploaded.url,
+        fileName: file.name,
+        displayName: file.name.replace(/\.[^.]+$/, ''),
+        mediaKind: 'image',
+        mimeType: compressedResult?.format || file.type || preflight.contentType,
+        sizeBytes: uploaded.sizeBytes,
+        width: posterDims?.width || null,
+        height: posterDims?.height || null,
+        sha256Hash: uploaded.sha256Hash || null,
+        isCoverAsset: true,
+        authHeaders: getCmsAuthHeaders(),
+      });
       setCompressionBadge(
         uploaded.provider === 'supabase'
           ? `✓ Poster Saved to Supabase CDN (${sizeLabel})`
@@ -413,6 +541,8 @@ export const MediaControl: React.FC<MediaControlProps> = ({
     if (previewAspect === '9:16') return 'aspect-[9/16] max-w-[170px]';
     if (previewAspect === 'landscape') return 'aspect-[16/9] w-full';
     switch (effectiveAspect) {
+      case 'original':
+        return 'w-full max-w-[260px]';
       case '9:16':
         return 'aspect-[9/16] max-w-[170px]';
       case '3:4':
@@ -433,6 +563,18 @@ export const MediaControl: React.FC<MediaControlProps> = ({
         return 'aspect-[9/16] max-w-[170px]';
     }
   };
+
+  const previewNaturalDims = getDimensions(url);
+  const previewContainerStyle =
+    previewAspect === 'current' && effectiveAspect === 'original'
+      ? getAspectRatioStyle(
+          'original',
+          undefined,
+          previewNaturalDims?.width,
+          previewNaturalDims?.height,
+          '4:3'
+        )
+      : undefined;
 
   return (
     <div className="rounded-xl border border-white/10 bg-[#161B22] p-4 text-xs text-white/90">
@@ -465,14 +607,47 @@ export const MediaControl: React.FC<MediaControlProps> = ({
         </div>
       )}
 
+      {catalogWarning && (
+        <div className="mb-3 rounded bg-amber-500/10 border border-amber-500/30 p-2.5 text-xs text-amber-200 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-start gap-2 min-w-0 flex-1">
+            <AlertCircle className="size-4 shrink-0 text-amber-400 mt-0.5" />
+            <span>{catalogWarning}</span>
+          </div>
+          {pendingCatalogRecord && (
+            <button
+              type="button"
+              disabled={retryingCatalog}
+              onClick={() => void handleRetryCatalogRegistration()}
+              className="rounded border border-amber-400/40 bg-amber-500/20 hover:bg-amber-500/30 px-2.5 py-1 text-[11px] font-semibold text-white cursor-pointer disabled:opacity-60"
+            >
+              {retryingCatalog ? 'Retrying...' : 'Retry Catalog Registration'}
+            </button>
+          )}
+        </div>
+      )}
+
+      {playbackWarning && !uploadError && (
+        <div className="mb-3 rounded bg-amber-500/10 border border-amber-500/30 p-2 text-xs text-amber-200 flex items-start gap-2">
+          <AlertCircle className="size-4 shrink-0 text-amber-400 mt-0.5" />
+          <span>{playbackWarning}</span>
+        </div>
+      )}
+
       {/* Visual Preview Box */}
       <div className="relative mb-3 flex flex-col items-center justify-center rounded-lg border border-white/10 bg-black/40 p-2 overflow-hidden">
-        <div className={`relative overflow-hidden rounded bg-black/60 shadow-inner ${getAspectPreviewClass()} transition-all duration-300`}>
+        <div
+          className={`relative overflow-hidden rounded bg-black/60 shadow-inner ${getAspectPreviewClass()} transition-all duration-300`}
+          style={previewContainerStyle}
+        >
           {url ? (
             resolvedMediaType === 'video' ? (
               <video
                 src={url}
                 poster={posterUrl || '/assets/work/luxury-fragrance.webp'}
+                onLoadedMetadata={(e) => {
+                  const vid = e.currentTarget;
+                  recordDimensions(url, vid.videoWidth, vid.videoHeight);
+                }}
                 className={`h-full w-full ${effectiveFit === 'contain' ? 'object-contain' : 'object-cover'} ${getFocalClass(
                   effectiveFocal
                 )}`}
@@ -484,6 +659,10 @@ export const MediaControl: React.FC<MediaControlProps> = ({
               <img
                 src={url}
                 alt="Preview"
+                onLoad={(e) => {
+                  const img = e.currentTarget;
+                  recordDimensions(url, img.naturalWidth, img.naturalHeight);
+                }}
                 className={`h-full w-full ${effectiveFit === 'contain' ? 'object-contain' : 'object-cover'} ${getFocalClass(
                   effectiveFocal
                 )}`}
@@ -671,15 +850,24 @@ export const MediaControl: React.FC<MediaControlProps> = ({
           </div>
         )}
 
-        {/* Preset Library Toggle */}
-        <div className="flex items-center justify-between text-[11px]">
-          <button
-            type="button"
-            onClick={() => setShowPresets(!showPresets)}
-            className="text-[#38BDF8] hover:underline flex items-center gap-1 cursor-pointer"
-          >
-            <span>{showPresets ? 'Hide SGS Asset Library' : 'Choose from SGS Asset Library'}</span>
-          </button>
+        {/* Media Library + Preset Library Toggles */}
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setShowLibraryModal(true)}
+              className="text-[#38BDF8] font-semibold hover:underline flex items-center gap-1 cursor-pointer"
+            >
+              <span>Browse Media Library</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowPresets(!showPresets)}
+              className="text-white/60 hover:text-white flex items-center gap-1 cursor-pointer"
+            >
+              <span>{showPresets ? 'Hide Quick Presets' : 'Quick Presets'}</span>
+            </button>
+          </div>
           {allowVideo && (
             <div className="flex items-center gap-1">
               <span className="text-white/40">Format:</span>
@@ -811,9 +999,11 @@ export const MediaControl: React.FC<MediaControlProps> = ({
             onChange={(e) => updateFraming({ aspectRatio: e.target.value as MediaAspectRatio })}
             className="w-full rounded bg-black/60 border border-white/10 px-2 py-1 text-xs text-white focus:outline-none"
           >
-            <option value="auto">Auto / Original</option>
+            <option value="auto">Auto (Section Default)</option>
+            <option value="original">Original Ratio</option>
             <option value="16:9">16:9 Landscape</option>
             <option value="16:10">16:10 Wide</option>
+            <option value="21:9">21:9 Cinema</option>
             <option value="4:3">4:3 Standard</option>
             <option value="3:2">3:2 Photo</option>
             <option value="4:5">4:5 Portrait</option>
@@ -878,19 +1068,48 @@ export const MediaControl: React.FC<MediaControlProps> = ({
         </div>
       )}
 
-      {/* Optional Caption */}
-      {caption !== undefined && (
-        <div className="mt-2 pt-2 border-t border-white/5">
-          <span className="text-white/50 block mb-1">Caption / Media Label</span>
-          <input
-            type="text"
-            value={caption}
-            onChange={(e) => onChange({ caption: e.target.value })}
-            placeholder="e.g. Campaign packaging visual study"
-            className="w-full rounded bg-black/50 border border-white/10 px-2.5 py-1 text-xs text-white focus:outline-none"
-          />
+      {/* Optional Title & Caption */}
+      {(title !== undefined || caption !== undefined) && (
+        <div className="mt-2 pt-2 border-t border-white/5 grid grid-cols-1 sm:grid-cols-2 gap-2">
+          {title !== undefined && (
+            <div>
+              <span className="text-white/50 block mb-1">Media Title (Optional)</span>
+              <input
+                type="text"
+                value={title}
+                onChange={(e) => onChange({ title: e.target.value })}
+                placeholder="e.g. Launch Campaign Film"
+                className="w-full rounded bg-black/50 border border-white/10 px-2.5 py-1 text-xs text-white focus:outline-none"
+              />
+            </div>
+          )}
+          {caption !== undefined && (
+            <div className={title === undefined ? 'sm:col-span-2' : ''}>
+              <span className="text-white/50 block mb-1">Caption / Media Label</span>
+              <input
+                type="text"
+                value={caption}
+                onChange={(e) => onChange({ caption: e.target.value })}
+                placeholder="e.g. Campaign packaging visual study"
+                className="w-full rounded bg-black/50 border border-white/10 px-2.5 py-1 text-xs text-white focus:outline-none"
+              />
+            </div>
+          )}
         </div>
       )}
+
+      <MediaAssetPickerModal
+        isOpen={showLibraryModal}
+        onClose={() => setShowLibraryModal(false)}
+        allowedKinds={allowVideo ? ['image', 'video'] : ['image']}
+        title={`Select Asset for ${label}`}
+        onSelectAsset={(asset) => {
+          onChange({
+            url: asset.publicUrl,
+            type: asset.mediaKind === 'video' ? 'video' : preservedImageKind,
+          });
+        }}
+      />
     </div>
   );
 };

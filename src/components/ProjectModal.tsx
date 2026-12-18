@@ -16,9 +16,12 @@ import {
 import { CaseStudy, GalleryMediaItem } from '../data/siteContent.ts';
 import { useEffectiveDevice } from '../hooks/useEffectiveDevice.ts';
 import { useFocusTrap } from '../hooks/useFocusTrap.ts';
+import { useMediaNaturalDimensions } from '../hooks/useMediaNaturalDimensions.ts';
 import {
   getAspectRatioClass,
+  getAspectRatioStyle,
   getFocalClass,
+  getMediaFramingStyle,
   isImageAssetUrl,
   resolveMediaForDevice,
 } from '../utils/responsiveMedia.ts';
@@ -54,6 +57,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
   onDiscussSimilar,
 }) => {
   const device = useEffectiveDevice();
+  const { getDimensions, recordDimensions } = useMediaNaturalDimensions();
   const [activeMediaIndex, setActiveMediaIndex] = useState(0);
   const [showAllMedia, setShowAllMedia] = useState(false);
   const [isPlayingVideo, setIsPlayingVideo] = useState(false);
@@ -311,10 +315,13 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
 
   if (!project) return null;
 
+  const fallbackStageRatio = device === 'laptop' ? '16:9' : '4:3';
   const resolvedMedia = resolveMediaForDevice(
     device,
     {
-      aspectRatio: currentMedia?.aspectRatio || '16:9',
+      mediaUrl: currentMedia ? getGalleryItemSrc(currentMedia) : fallbackPosterUrl,
+      aspectRatio: currentMedia?.aspectRatio,
+      customAspectRatio: currentMedia?.customAspectRatio,
       fit:
         currentMedia?.fit ||
         (currentMedia &&
@@ -328,34 +335,45 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
           ? 'contain'
           : project.coverFit || 'cover'),
       focalPoint: currentMedia?.focalPoint || project.coverFocalPoint || 'center',
+      focalX: currentMedia?.focalX ?? project.coverFocalX,
+      focalY: currentMedia?.focalY ?? project.coverFocalY,
+      zoom: currentMedia?.zoom ?? project.coverZoom,
+      crop: currentMedia?.crop ?? project.coverCrop,
     },
     currentMedia?.responsiveMedia,
     {
-      mobile: {
-        aspectRatio:
-          currentMedia?.aspectRatio && currentMedia.aspectRatio !== 'auto'
-            ? currentMedia.aspectRatio
-            : '4:3',
-      },
-      tablet: {
-        aspectRatio:
-          currentMedia?.aspectRatio && currentMedia.aspectRatio !== 'auto'
-            ? currentMedia.aspectRatio
-            : '4:3',
-      },
-      laptop: {
-        aspectRatio:
-          currentMedia?.aspectRatio && currentMedia.aspectRatio !== 'auto'
-            ? currentMedia.aspectRatio
-            : '16:9',
-      },
+      mobile: { aspectRatio: '4:3' },
+      tablet: { aspectRatio: '4:3' },
+      laptop: { aspectRatio: '16:9' },
     }
   );
 
+  const activeTheaterSrc = resolvedMedia.mediaUrl || (currentMedia ? getGalleryItemSrc(currentMedia) : fallbackPosterUrl);
+  const theaterDims = getDimensions(activeTheaterSrc);
+  const isOriginalAspect = resolvedMedia.aspectRatio === 'original';
+  const originalRatioNumeric =
+    isOriginalAspect && theaterDims
+      ? theaterDims.width / theaterDims.height
+      : null;
+
   const isSquareAspect = resolvedMedia.aspectRatio === '1:1';
-  const isLandscapeAspect = ['16:9', '16:10', '3:2', '4:3'].includes(resolvedMedia.aspectRatio);
+  const isLandscapeAspect =
+    ['21:9', '16:9', '16:10', '3:2', '4:3', 'custom'].includes(resolvedMedia.aspectRatio) ||
+    (originalRatioNumeric !== null ? originalRatioNumeric >= 1.05 : true);
   const theaterViewportClass = getAspectRatioClass(resolvedMedia.aspectRatio);
-  const effectiveFit = isSquareAspect ? 'contain' : resolvedMedia.fit;
+  const theaterAspectStyle = getAspectRatioStyle(
+    resolvedMedia.aspectRatio,
+    resolvedMedia.customAspectRatio,
+    theaterDims?.width,
+    theaterDims?.height,
+    fallbackStageRatio
+  );
+  const framingStyle = getMediaFramingStyle(resolvedMedia);
+  const explicitFitChosen = Boolean(
+    currentMedia?.fit || currentMedia?.responsiveMedia?.[device]?.fit
+  );
+  const effectiveFit =
+    isSquareAspect && !explicitFitChosen ? 'contain' : resolvedMedia.fit;
   const fitClass = effectiveFit === 'contain' ? 'object-contain bg-[#0B0E14]' : 'object-cover';
   const focalClass = getFocalClass(resolvedMedia.focalPoint);
 
@@ -567,6 +585,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
 
                   <div
                     className={`relative ${theaterViewportClass} ${viewportWidthLimit} overflow-hidden rounded-xl bg-black border border-white/15 shadow-2xl group/media`}
+                    style={theaterAspectStyle}
                   >
                     {currentMedia && isVideoMediaItem(currentMedia) ? (
                       <div className="relative h-full w-full flex items-center justify-center bg-black">
@@ -578,6 +597,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                               width={1200}
                               height={900}
                               decoding="async"
+                              style={framingStyle}
                               onError={handleImageError}
                               className={`h-full w-full select-none ${fitClass} ${focalClass}`}
                             />
@@ -590,12 +610,25 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                             <video
                               key={`modal-video-${currentMedia.id || safeMediaIndex}-${getGalleryItemSrc(currentMedia)}`}
                               ref={videoRef}
-                              src={getGalleryItemSrc(currentMedia)}
+                              src={
+                                resolvedMedia.mediaUrl && !isImageAssetUrl(resolvedMedia.mediaUrl)
+                                  ? resolvedMedia.mediaUrl
+                                  : getGalleryItemSrc(currentMedia)
+                              }
                               poster={activePoster}
                               preload="metadata"
+                              style={framingStyle}
                               className={`h-full w-full ${fitClass} ${focalClass}`}
                               muted={isMuted}
                               playsInline
+                              onLoadedMetadata={(e) => {
+                                const vid = e.currentTarget;
+                                const vidUrl =
+                                  resolvedMedia.mediaUrl && !isImageAssetUrl(resolvedMedia.mediaUrl)
+                                    ? resolvedMedia.mediaUrl
+                                    : getGalleryItemSrc(currentMedia);
+                                recordDimensions(vidUrl, vid.videoWidth, vid.videoHeight);
+                              }}
                               onTimeUpdate={handleTimeUpdate}
                               onEnded={() => {
                                 setIsPlayingVideo(false);
@@ -688,7 +721,11 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                       <div className="relative h-full w-full flex items-center justify-center bg-[#0B0E14]">
                         <img
                           key={`modal-img-${currentMedia?.id || safeMediaIndex}-${activePoster}`}
-                          src={activePoster}
+                          src={
+                            resolvedMedia.mediaUrl && isImageAssetUrl(resolvedMedia.mediaUrl)
+                              ? resolvedMedia.mediaUrl
+                              : activePoster
+                          }
                           alt={
                             currentMedia?.alt ||
                             `${project.title} — ${currentMedia?.caption || `Visual 0${safeMediaIndex + 1}`} (${project.categoryLabel})`
@@ -696,6 +733,15 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                           width={1200}
                           height={900}
                           decoding="async"
+                          style={framingStyle}
+                          onLoad={(e) => {
+                            const img = e.currentTarget;
+                            const imgSrc =
+                              resolvedMedia.mediaUrl && isImageAssetUrl(resolvedMedia.mediaUrl)
+                                ? resolvedMedia.mediaUrl
+                                : activePoster;
+                            recordDimensions(imgSrc, img.naturalWidth, img.naturalHeight);
+                          }}
                           onError={handleImageError}
                           className={`h-full w-full select-none ${fitClass} ${focalClass}`}
                         />

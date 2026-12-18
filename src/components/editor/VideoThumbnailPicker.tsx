@@ -1,29 +1,69 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Camera, Sliders, Grid, RefreshCw, Check, Film, AlertCircle } from 'lucide-react';
-import { captureVideoFrame, extractFrameGrid, ExtractedFrame } from '../../utils/videoFrameGrabber.ts';
+import { Camera, Sliders, Grid, RefreshCw, Check, Film, AlertCircle, Upload } from 'lucide-react';
+import type { MediaAspectRatio, MediaCustomAspectRatio } from '../../data/siteContent.ts';
+import {
+  captureVideoFrameWithMetadata,
+  computeTargetDimensionsForAspectRatio,
+  extractFrameGrid,
+  type ExtractedFrame,
+} from '../../utils/videoFrameGrabber.ts';
 import { uploadDataUrlAsset } from '../../lib/mediaUpload.ts';
+import {
+  formatAspectRatioLabel,
+  recordUploadedMediaAsset,
+  type RecordUploadedMediaAssetParams,
+} from '../../lib/cmsMediaLibrary.ts';
+import { getAspectRatioClass, getAspectRatioStyle } from '../../utils/responsiveMedia.ts';
 import { useSiteContent } from '../../context/ContentContext.tsx';
 
 interface VideoThumbnailPickerProps {
   videoUrl: string;
   currentPosterUrl?: string;
+  defaultAspectRatio?: MediaAspectRatio;
+  customAspectRatio?: MediaCustomAspectRatio;
   onSelectPoster: (posterDataUrl: string) => void;
+  onRequestUploadPoster?: () => void;
 }
+
+const POSTER_ASPECT_OPTIONS: Array<{ value: MediaAspectRatio; label: string }> = [
+  { value: '9:16', label: '9:16 Vertical' },
+  { value: '16:9', label: '16:9 Widescreen' },
+  { value: '4:5', label: '4:5 Portrait' },
+  { value: '3:4', label: '3:4 Card' },
+  { value: '4:3', label: '4:3 Landscape' },
+  { value: '1:1', label: '1:1 Square' },
+  { value: 'original', label: 'Original Video Ratio' },
+];
 
 export const VideoThumbnailPicker: React.FC<VideoThumbnailPickerProps> = ({
   videoUrl,
   currentPosterUrl,
+  defaultAspectRatio = '9:16',
+  customAspectRatio,
   onSelectPoster,
+  onRequestUploadPoster,
 }) => {
   const { getCmsAuthHeaders } = useSiteContent();
   const [activeTab, setActiveTab] = useState<'scrubber' | 'grid'>('scrubber');
+  const [aspectRatio, setAspectRatio] = useState<MediaAspectRatio>(
+    defaultAspectRatio === 'auto' ? '9:16' : defaultAspectRatio
+  );
   const [currentTime, setCurrentTime] = useState<number>(0);
   const [duration, setDuration] = useState<number>(10);
+  const [videoMeta, setVideoMeta] = useState<{
+    width: number;
+    height: number;
+    ratioLabel: string | null;
+  } | null>(null);
   const [isExtracting, setIsExtracting] = useState<boolean>(false);
   const [isCapturing, setIsCapturing] = useState<boolean>(false);
   const [gridFrames, setGridFrames] = useState<ExtractedFrame[]>([]);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [catalogWarning, setCatalogWarning] = useState<string | null>(null);
+  const [pendingCatalogRecord, setPendingCatalogRecord] =
+    useState<RecordUploadedMediaAssetParams | null>(null);
+  const [retryingCatalog, setRetryingCatalog] = useState(false);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
@@ -39,25 +79,35 @@ export const VideoThumbnailPicker: React.FC<VideoThumbnailPickerProps> = ({
   useEffect(() => {
     setGridFrames([]);
     setErrorMessage(null);
+    setVideoMeta(null);
   }, [videoUrl]);
 
-  // Update video duration on load
+  useEffect(() => {
+    if (defaultAspectRatio && defaultAspectRatio !== 'auto') {
+      setAspectRatio(defaultAspectRatio);
+    }
+  }, [defaultAspectRatio]);
+
   const handleLoadedMetadata = () => {
     setErrorMessage(null);
     if (videoRef.current) {
       const d = videoRef.current.duration || 10;
+      const w = videoRef.current.videoWidth || 0;
+      const h = videoRef.current.videoHeight || 0;
       setDuration(d);
       setCurrentTime(Math.min(1, d / 2));
       videoRef.current.currentTime = Math.min(1, d / 2);
+      if (w > 0 && h > 0) {
+        setVideoMeta({ width: w, height: h, ratioLabel: formatAspectRatioLabel(w, h) });
+      }
     }
   };
 
-  // Extract grid frames when switching to grid mode or when video changes
   useEffect(() => {
     if (activeTab === 'grid' && gridFrames.length === 0 && videoUrl) {
-      loadGridFrames();
+      void loadGridFrames();
     }
-  }, [activeTab, videoUrl]);
+  }, [activeTab, videoUrl, aspectRatio]);
 
   const loadGridFrames = async () => {
     if (!videoUrl) return;
@@ -65,24 +115,26 @@ export const VideoThumbnailPicker: React.FC<VideoThumbnailPickerProps> = ({
     setSuccessMessage(null);
     setErrorMessage(null);
     try {
-      const frames = await extractFrameGrid(videoUrl, 5, 270, 480);
+      const frames = await extractFrameGrid(videoUrl, 5, undefined, undefined, {
+        aspectRatio,
+        customAspectRatio,
+      });
       setGridFrames(frames);
       if (frames.length === 0) {
         setErrorMessage(
-          'Browser frame extraction is unavailable for this video codec or origin. Upload a custom 9:16 poster image above instead.'
+          'Browser frame extraction is unavailable for this video codec or origin. Upload a custom poster image instead.'
         );
       }
     } catch (e: any) {
       setErrorMessage(
         e?.message ||
-          'Browser frame extraction failed for this codec. Upload a custom 9:16 poster image above instead.'
+          'Browser frame extraction failed for this codec. Upload a custom poster image instead.'
       );
     } finally {
       setIsExtracting(false);
     }
   };
 
-  // Scrubber time change
   const handleSliderChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const time = parseFloat(e.target.value);
     setCurrentTime(time);
@@ -91,32 +143,88 @@ export const VideoThumbnailPicker: React.FC<VideoThumbnailPickerProps> = ({
     }
   };
 
-  // Persist captured 9:16 frame to Supabase Storage CDN (or authenticated server fallback)
-  const persistCapturedPoster = async (dataUrl: string, label: string): Promise<string> => {
+  const persistCapturedPoster = async (
+    dataUrl: string,
+    label: string,
+    dims?: { width?: number; height?: number }
+  ): Promise<string> => {
+    setCatalogWarning(null);
+    setPendingCatalogRecord(null);
     const uploaded = await uploadDataUrlAsset(dataUrl, {
-      fileName: `poster-${label.replace(/[^a-zA-Z0-9_-]/g, '_')}.webp`,
+      fileName: `poster-${label.replace(/[^a-zA-Z0-9_-]/g, '_')}`,
       folder: 'posters',
       authHeaders: getCmsAuthHeaders(),
     });
+    const mimeMatch = /^data:([^;,]+);/i.exec(dataUrl);
+    const catalogParams: RecordUploadedMediaAssetParams = {
+      storagePath: uploaded.storagePath,
+      publicUrl: uploaded.url,
+      fileName: `poster-${label.replace(/[^a-zA-Z0-9_-]/g, '_')}.webp`,
+      displayName: `Video Frame Poster (${label})`,
+      mediaKind: 'image',
+      mimeType: mimeMatch?.[1] || 'image/webp',
+      sizeBytes: uploaded.sizeBytes,
+      width: dims?.width || null,
+      height: dims?.height || null,
+      aspectRatio: formatAspectRatioLabel(dims?.width, dims?.height) || aspectRatio,
+      sha256Hash: uploaded.sha256Hash || null,
+      isCoverAsset: true,
+      authHeaders: getCmsAuthHeaders(),
+    };
+    try {
+      await recordUploadedMediaAsset(catalogParams);
+    } catch (err: any) {
+      setPendingCatalogRecord(catalogParams);
+      setCatalogWarning(
+        err?.message ||
+          'Captured poster was uploaded to Storage, but catalog registration failed. Poster URL remains applied.'
+      );
+    }
     return uploaded.url;
   };
 
-  // Capture current scrubbed frame
+  const handleRetryCatalogRegistration = async () => {
+    if (!pendingCatalogRecord || retryingCatalog) return;
+    setRetryingCatalog(true);
+    try {
+      await recordUploadedMediaAsset({
+        ...pendingCatalogRecord,
+        authHeaders: getCmsAuthHeaders(),
+      });
+      setCatalogWarning(null);
+      setPendingCatalogRecord(null);
+      setSuccessMessage('Poster entry synced to Media Library catalog.');
+    } catch (err: any) {
+      setCatalogWarning(err?.message || 'Catalog registration retry failed.');
+    } finally {
+      setRetryingCatalog(false);
+    }
+  };
+
   const handleCaptureScrubbedFrame = async () => {
-    if (!videoRef.current) return;
+    if (!videoRef.current || isCapturing) return;
     setIsCapturing(true);
     setSuccessMessage(null);
     setErrorMessage(null);
     try {
-      const frameDataUrl = await captureVideoFrame(videoRef.current, currentTime, 540, 960);
-      const publicUrl = await persistCapturedPoster(frameDataUrl, `scrub-${Math.round(currentTime)}s`);
+      const captured = await captureVideoFrameWithMetadata(videoRef.current, currentTime, {
+        aspectRatio,
+        customAspectRatio,
+      });
+      const publicUrl = await persistCapturedPoster(
+        captured.dataUrl,
+        `scrub-${Math.round(currentTime)}s`,
+        { width: captured.width, height: captured.height }
+      );
       onSelectPoster(publicUrl);
-      setSuccessMessage(`Captured & saved frame at ${formatTime(currentTime)} as 9:16 poster!`);
-      setTimeout(() => setSuccessMessage(null), 3500);
+      setSuccessMessage(
+        `Saved ${aspectRatio} frame (${captured.width}x${captured.height}) at ${formatTime(currentTime)} to Media Library.`
+      );
+      setTimeout(() => setSuccessMessage(null), 4000);
     } catch (err: any) {
       setErrorMessage(
         err?.message ||
-          'Could not capture & save frame. Try uploading a custom 9:16 poster image using the control above.'
+          'Could not capture & save frame. Upload a custom poster image instead.'
       );
     } finally {
       setIsCapturing(false);
@@ -124,14 +232,26 @@ export const VideoThumbnailPicker: React.FC<VideoThumbnailPickerProps> = ({
   };
 
   const handleSelectGridFrame = async (frame: ExtractedFrame) => {
+    if (isCapturing) return;
+    setIsCapturing(true);
     setErrorMessage(null);
+    setSuccessMessage(null);
     try {
-      const publicUrl = await persistCapturedPoster(frame.dataUrl, `grid-${frame.label}`);
+      const dims = computeTargetDimensionsForAspectRatio(
+        videoMeta?.width || 1080,
+        videoMeta?.height || 1920,
+        aspectRatio,
+        customAspectRatio,
+        960
+      );
+      const publicUrl = await persistCapturedPoster(frame.dataUrl, `grid-${frame.label}`, dims);
       onSelectPoster(publicUrl);
-      setSuccessMessage(`Selected & saved frame at ${frame.label} as 9:16 poster!`);
-      setTimeout(() => setSuccessMessage(null), 3500);
+      setSuccessMessage(`Saved ${aspectRatio} frame at ${frame.label} to Media Library.`);
+      setTimeout(() => setSuccessMessage(null), 4000);
     } catch (err: any) {
       setErrorMessage(err?.message || 'Failed to upload selected poster frame.');
+    } finally {
+      setIsCapturing(false);
     }
   };
 
@@ -141,65 +261,132 @@ export const VideoThumbnailPicker: React.FC<VideoThumbnailPickerProps> = ({
     return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
   };
 
+  const previewRatioClass =
+    aspectRatio === 'original' || aspectRatio === 'custom'
+      ? ''
+      : getAspectRatioClass(aspectRatio);
+  const previewRatioStyle = getAspectRatioStyle(
+    aspectRatio,
+    customAspectRatio,
+    videoMeta?.width,
+    videoMeta?.height
+  );
+
   return (
     <div className="rounded-xl border border-white/10 bg-[#12161E] p-3.5 space-y-3">
-      {/* Header with Mode Toggles */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
           <Film className="size-4 text-[#38BDF8]" />
-          <span className="font-display text-xs font-bold uppercase tracking-wider text-white">
-            Choose Poster From Video
-          </span>
+          <div>
+            <span className="font-display text-xs font-bold uppercase tracking-wider text-white">
+              Extract Poster From Video
+            </span>
+            {videoMeta && (
+              <span className="ml-2 text-[10px] font-mono text-white/50">
+                {videoMeta.width}×{videoMeta.height}
+                {videoMeta.ratioLabel ? ` (${videoMeta.ratioLabel})` : ''} · {formatTime(duration)}
+              </span>
+            )}
+          </div>
         </div>
 
-        {/* Dual Mode Switch */}
-        <div className="flex items-center rounded-lg bg-black/50 p-0.5 border border-white/10 text-[10px]">
-          <button
-            type="button"
-            onClick={() => setActiveTab('scrubber')}
-            className={`flex items-center gap-1 px-2.5 py-1 rounded-md font-medium transition cursor-pointer ${
-              activeTab === 'scrubber'
-                ? 'bg-[#2563EB] text-white shadow-sm'
-                : 'text-white/60 hover:text-white'
-            }`}
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={aspectRatio}
+            aria-label="Poster capture aspect ratio"
+            onChange={(e) => {
+              setAspectRatio(e.target.value as MediaAspectRatio);
+              setGridFrames([]);
+            }}
+            className="rounded-lg border border-white/10 bg-black/60 px-2 py-1 text-[11px] text-white outline-none focus:border-[#2563EB]"
           >
-            <Sliders className="size-3" />
-            <span>Timeline Scrubber</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('grid')}
-            className={`flex items-center gap-1 px-2.5 py-1 rounded-md font-medium transition cursor-pointer ${
-              activeTab === 'grid'
-                ? 'bg-[#2563EB] text-white shadow-sm'
-                : 'text-white/60 hover:text-white'
-            }`}
-          >
-            <Grid className="size-3" />
-            <span>5-Frame Grid</span>
-          </button>
+            {POSTER_ASPECT_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value} className="bg-[#12161E] text-white">
+                {opt.label}
+              </option>
+            ))}
+          </select>
+
+          <div className="flex items-center rounded-lg bg-black/50 p-0.5 border border-white/10 text-[10px]">
+            <button
+              type="button"
+              onClick={() => setActiveTab('scrubber')}
+              className={`flex items-center gap-1 px-2.5 py-1 rounded-md font-medium transition cursor-pointer ${
+                activeTab === 'scrubber'
+                  ? 'bg-[#2563EB] text-white shadow-sm'
+                  : 'text-white/60 hover:text-white'
+              }`}
+            >
+              <Sliders className="size-3" />
+              <span>Scrubber</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('grid')}
+              className={`flex items-center gap-1 px-2.5 py-1 rounded-md font-medium transition cursor-pointer ${
+                activeTab === 'grid'
+                  ? 'bg-[#2563EB] text-white shadow-sm'
+                  : 'text-white/60 hover:text-white'
+              }`}
+            >
+              <Grid className="size-3" />
+              <span>5-Frame Grid</span>
+            </button>
+          </div>
         </div>
       </div>
 
       {successMessage && (
-        <div className="flex items-center gap-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 p-2 text-xs text-emerald-300 animate-in fade-in">
+        <div className="flex items-center gap-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 p-2 text-xs text-emerald-300">
           <Check className="size-3.5 shrink-0" />
           <span>{successMessage}</span>
         </div>
       )}
 
-      {errorMessage && (
-        <div className="flex items-center gap-1.5 rounded-lg bg-red-500/15 border border-red-500/30 p-2 text-xs text-red-300 animate-in fade-in">
-          <AlertCircle className="size-3.5 shrink-0 text-red-400" />
-          <span>{errorMessage}</span>
+      {catalogWarning && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-amber-500/15 border border-amber-500/35 p-2 text-xs text-amber-200">
+          <div className="flex items-center gap-1.5 min-w-0 flex-1">
+            <AlertCircle className="size-3.5 shrink-0 text-amber-400" />
+            <span>{catalogWarning}</span>
+          </div>
+          {pendingCatalogRecord && (
+            <button
+              type="button"
+              disabled={retryingCatalog}
+              onClick={() => void handleRetryCatalogRegistration()}
+              className="rounded border border-amber-400/40 bg-amber-500/20 hover:bg-amber-500/30 px-2.5 py-1 text-[11px] font-semibold text-white cursor-pointer disabled:opacity-60"
+            >
+              {retryingCatalog ? 'Retrying...' : 'Retry Catalog Registration'}
+            </button>
+          )}
         </div>
       )}
 
-      {/* MODE 1: TIMELINE SCRUBBER */}
+      {errorMessage && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-red-500/15 border border-red-500/30 p-2 text-xs text-red-300">
+          <div className="flex items-center gap-1.5">
+            <AlertCircle className="size-3.5 shrink-0 text-red-400" />
+            <span>{errorMessage}</span>
+          </div>
+          {onRequestUploadPoster && (
+            <button
+              type="button"
+              onClick={onRequestUploadPoster}
+              className="inline-flex items-center gap-1 rounded bg-white/10 hover:bg-white/20 px-2.5 py-1 text-[11px] font-medium text-white transition cursor-pointer"
+            >
+              <Upload className="size-3" />
+              Upload Custom Poster
+            </button>
+          )}
+        </div>
+      )}
+
       {activeTab === 'scrubber' && (
         <div className="space-y-3">
-          {/* Live Preview Box with 9:16 Guide */}
-          <div className="relative aspect-[9/16] w-full max-w-[200px] mx-auto rounded-lg overflow-hidden bg-black border border-white/10 shadow-lg flex items-center justify-center">
+          <div
+            className={`relative ${previewRatioClass} w-full max-w-[260px] mx-auto rounded-lg overflow-hidden bg-black border border-white/10 shadow-lg flex items-center justify-center`}
+            style={previewRatioStyle}
+          >
             <video
               ref={videoRef}
               src={videoUrl}
@@ -210,22 +397,19 @@ export const VideoThumbnailPicker: React.FC<VideoThumbnailPickerProps> = ({
               onLoadedMetadata={handleLoadedMetadata}
               onError={() =>
                 setErrorMessage(
-                  'This video codec cannot play inline for frame capture. You can still publish the uploaded video and upload a 9:16 poster image above.'
+                  'This video codec or CORS setting cannot play inline for frame capture. You can upload a custom poster image instead.'
                 )
               }
               className="h-full w-full object-cover"
             />
-            {/* Timestamp Badge */}
             <div className="absolute top-2 left-2 rounded bg-black/80 px-2 py-0.5 font-mono text-[10px] text-white/90 backdrop-blur">
               {formatTime(currentTime)} / {formatTime(duration)}
             </div>
-            {/* 9:16 Aspect Overlay Indicator */}
-            <div className="absolute bottom-2 right-2 rounded bg-[#2563EB]/85 px-1.5 py-0.5 font-mono text-[9px] text-white backdrop-blur">
-              9:16 WEB-P
+            <div className="absolute bottom-2 right-2 rounded bg-[#2563EB]/85 px-1.5 py-0.5 font-mono text-[9px] text-white backdrop-blur uppercase">
+              {aspectRatio} Poster
             </div>
           </div>
 
-          {/* Time Scrubber Slider */}
           <div className="space-y-1">
             <div className="flex items-center justify-between text-[11px] text-[#94A3B8]">
               <span>Scrub Video Timeline</span>
@@ -244,7 +428,6 @@ export const VideoThumbnailPicker: React.FC<VideoThumbnailPickerProps> = ({
             />
           </div>
 
-          {/* 1-Click Frame Capture Button */}
           <button
             type="button"
             disabled={isCapturing}
@@ -259,17 +442,18 @@ export const VideoThumbnailPicker: React.FC<VideoThumbnailPickerProps> = ({
               <Camera className="size-3.5" />
             )}
             <span>
-              {isCapturing ? 'Capturing 9:16 Frame...' : 'Set This Frame as 9:16 Poster Cover'}
+              {isCapturing
+                ? `Capturing ${aspectRatio} Frame...`
+                : `Extract Frame (${aspectRatio}) as Poster Cover`}
             </span>
           </button>
         </div>
       )}
 
-      {/* MODE 2: AUTO-GENERATED 5-FRAME GRID */}
       {activeTab === 'grid' && (
         <div className="space-y-2.5">
           <div className="flex items-center justify-between text-[11px] text-[#94A3B8]">
-            <span>Click any frame to set as 9:16 poster:</span>
+            <span>Click any sampled frame to save as {aspectRatio} cover:</span>
             <button
               type="button"
               onClick={loadGridFrames}
@@ -295,11 +479,12 @@ export const VideoThumbnailPicker: React.FC<VideoThumbnailPickerProps> = ({
                     key={idx}
                     type="button"
                     onClick={() => handleSelectGridFrame(frame)}
-                    className={`group relative aspect-[9/16] rounded-md overflow-hidden border transition-all cursor-pointer bg-black ${
+                    className={`group relative ${previewRatioClass || 'aspect-[9/16]'} rounded-md overflow-hidden border transition-all cursor-pointer bg-black ${
                       isSelected
-                        ? 'border-[#2563EB] ring-2 ring-[#2563EB]/50 scale-102'
-                        : 'border-white/10 hover:border-white/30 opacity-80 hover:opacity-100'
+                        ? 'border-[#2563EB] ring-2 ring-[#2563EB]/50'
+                        : 'border-white/10 hover:border-white/30 opacity-85 hover:opacity-100'
                     }`}
+                    style={previewRatioStyle}
                   >
                     <img src={frame.dataUrl} alt="" className="h-full w-full object-cover" />
                     <span className="absolute bottom-1 right-1 rounded bg-black/80 px-1 text-[8px] font-mono text-[#38BDF8]">
@@ -316,7 +501,7 @@ export const VideoThumbnailPicker: React.FC<VideoThumbnailPickerProps> = ({
             </div>
           ) : (
             <div className="text-center py-4 text-xs text-white/40">
-              No frames extracted. Click "Rescan" to sample frames.
+              No frames extracted. Click &ldquo;Rescan&rdquo; to sample frames.
             </div>
           )}
         </div>
