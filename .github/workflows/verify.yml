@@ -36,3 +36,17 @@ jobs:
 
       - name: Audit production dependencies
         run: npm audit --omit=dev
+
+      - name: Scan tracked source and build output for secret exposure
+        run: |
+          if grep -rnqE '(sb_secret_[a-zA-Z0-9_-]{16,}|re_[a-zA-Z0-9]{20,}|SUPABASE_SERVICE_ROLE_KEY\s*=\s*["\x27][^"\x27]{10}|RESEND_API_KEY\s*=\s*["\x27][^"\x27]{10})' src/ server.ts worker.ts supabase/ 2>/dev/null; then
+            echo "ERROR: Potential secret token detected in tracked source files!"
+            exit 1
+          fi
+          if [ -d "dist" ]; then
+            if grep -rnqE '(sb_secret_[a-zA-Z0-9_-]{16,}|re_[a-zA-Z0-9]{20,})' dist/ 2>/dev/null; then
+              echo "ERROR: Potential secret token leaked into production dist/ bundle!"
+              exit 1
+            fi
+          fi
+          echo "Secret exposure scan passed successfully."

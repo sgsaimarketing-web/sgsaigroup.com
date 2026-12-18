@@ -1088,6 +1088,21 @@ export default {
       return Response.redirect(targetUrl.toString(), 301);
     }
 
+    if (pathname === '/api/health') {
+      if (method !== 'GET' && method !== 'HEAD') {
+        return jsonResponse({ success: false, error: 'Method not allowed.' }, 405);
+      }
+      return jsonResponse(
+        {
+          status: 'healthy',
+          version: '1.3.0',
+          timestamp: new Date().toISOString(),
+          environment: 'production',
+        },
+        200
+      );
+    }
+
     if (pathname === '/api/public-config') {
       if (method !== 'GET' && method !== 'HEAD') {
         return jsonResponse({ success: false, error: 'Method not allowed.' }, 405);

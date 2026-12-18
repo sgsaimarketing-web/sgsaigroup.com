@@ -3,9 +3,12 @@ import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { useSiteContent } from '../context/ContentContext.tsx';
 import { EditableBlock } from './editor/EditableBlock.tsx';
 import { useEffectiveDevice } from '../hooks/useEffectiveDevice.ts';
+import { useMediaNaturalDimensions } from '../hooks/useMediaNaturalDimensions.ts';
 import {
   getAspectRatioClass,
+  getAspectRatioStyle,
   getFocalClass,
+  getMediaFramingStyle,
   getSectionPaddingClass,
   resolveMediaForDevice,
   resolveSectionLayoutForDevice,
@@ -26,6 +29,7 @@ const INDUSTRY_TO_WORK_CATEGORY: Record<string, string> = {
 export const Industries: React.FC<IndustriesProps> = ({ onSelectCategory }) => {
   const { siteData } = useSiteContent();
   const device = useEffectiveDevice();
+  const { getDimensions, recordDimensions } = useMediaNaturalDimensions();
   const industries = siteData.industries;
   const [startIndex, setStartIndex] = useState(0);
   const scrollContainerRef = React.useRef<HTMLDivElement | null>(null);
@@ -166,21 +170,38 @@ export const Industries: React.FC<IndustriesProps> = ({ onSelectCategory }) => {
             } overflow-x-auto pb-4 pt-2 no-scrollbar snap-x snap-mandatory scroll-smooth`}
           >
             {items.map((item, idx) => {
+              const fallbackAspect = device === 'mobile' ? '4:3' : '16:10';
               const resolvedMedia = resolveMediaForDevice(
                 device,
                 {
-                  aspectRatio: item.cropAspect && item.cropAspect !== 'auto' ? item.cropAspect : '16:10',
-                  fit: 'cover',
-                  focalPoint: item.focalPoint || 'center',
+                  mediaUrl: item.image,
+                  aspectRatio: item.cropAspect,
+                  customAspectRatio: item.customAspectRatio,
+                  fit: item.fit,
+                  focalPoint: item.focalPoint,
+                  focalX: item.focalX,
+                  focalY: item.focalY,
+                  zoom: item.zoom,
+                  crop: item.crop,
                 },
                 item.responsiveMedia,
                 {
-                  mobile: { aspectRatio: '4:3' },
-                  tablet: { aspectRatio: '16:10' },
-                  laptop: { aspectRatio: '16:10' },
+                  mobile: { aspectRatio: '4:3', fit: 'cover', focalPoint: 'center' },
+                  tablet: { aspectRatio: '16:10', fit: 'cover', focalPoint: 'center' },
+                  laptop: { aspectRatio: '16:10', fit: 'cover', focalPoint: 'center' },
                 }
               );
 
+              const activeSrc = resolvedMedia.mediaUrl || item.image;
+              const dims = getDimensions(activeSrc);
+              const framingStyle = getMediaFramingStyle(resolvedMedia);
+              const aspectStyle = getAspectRatioStyle(
+                resolvedMedia.aspectRatio,
+                resolvedMedia.customAspectRatio,
+                dims?.width,
+                dims?.height,
+                fallbackAspect
+              );
               const targetCategory = INDUSTRY_TO_WORK_CATEGORY[item.id] || 'brand-campaigns';
 
               return (
@@ -192,24 +213,32 @@ export const Industries: React.FC<IndustriesProps> = ({ onSelectCategory }) => {
                   className={`group relative flex-none ${cardWidthClass} overflow-hidden rounded-md bg-white border border-black/[0.08] shadow-sm hover:shadow-xl hover:border-[#2563EB]/40 transition-all duration-300 snap-start flex flex-col justify-between text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]`}
                 >
                   {/* Photo Container */}
-                  <div className={`${getAspectRatioClass(resolvedMedia.aspectRatio)} w-full overflow-hidden bg-black/5 relative`}>
-                    <img
-                      src={item.image}
-                      alt={item.imageAlt || item.title}
-                      loading="lazy"
-                      decoding="async"
-                      width={480}
-                      height={300}
-                      onError={(e) => {
-                        e.currentTarget.onerror = null;
-                        e.currentTarget.src = '/assets/nira-connected-earth.webp';
-                      }}
-                      className={`h-full w-full ${
-                        resolvedMedia.fit === 'contain' ? 'object-contain bg-black' : 'object-cover'
-                      } transition-transform duration-700 ease-out group-hover:scale-105 will-change-transform ${getFocalClass(
-                        resolvedMedia.focalPoint
-                      )}`}
-                    />
+                  <div
+                    className={`${getAspectRatioClass(resolvedMedia.aspectRatio)} w-full overflow-hidden bg-black/5 relative`}
+                    style={aspectStyle}
+                  >
+                    <div className="h-full w-full transition-transform duration-700 ease-out group-hover:scale-105 will-change-transform">
+                      <img
+                        src={activeSrc}
+                        alt={item.imageAlt || item.title}
+                        loading="lazy"
+                        decoding="async"
+                        width={480}
+                        height={300}
+                        style={framingStyle}
+                        onLoad={(e) => {
+                          const img = e.currentTarget;
+                          recordDimensions(activeSrc, img.naturalWidth, img.naturalHeight);
+                        }}
+                        onError={(e) => {
+                          e.currentTarget.onerror = null;
+                          e.currentTarget.src = '/assets/nira-connected-earth.webp';
+                        }}
+                        className={`h-full w-full ${
+                          resolvedMedia.fit === 'contain' ? 'object-contain bg-black' : 'object-cover'
+                        } ${getFocalClass(resolvedMedia.focalPoint)}`}
+                      />
+                    </div>
                   </div>
 
                   {/* Card Content */}

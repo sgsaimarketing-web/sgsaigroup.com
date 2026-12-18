@@ -1,5 +1,6 @@
 import React from 'react';
 import { SelectedWorkEditor } from '../components/editor/SelectedWorkEditor.tsx';
+import { MAX_VIDEO_UPLOAD_MB } from '../lib/mediaUpload.ts';
 
 interface AdminPortfolioPageProps {
   mode: 'work' | 'case-studies';
@@ -18,7 +19,7 @@ export const AdminPortfolioPage: React.FC<AdminPortfolioPageProps> = ({ mode }) 
         <p className="mt-1.5 text-sm text-[#94A3B8]">
           {mode === 'case-studies'
             ? 'Edit case-study narratives, challenge/approach copy, deliverables, project facts, and showcase videos across all client profiles.'
-            : 'Manage all five portfolio categories, project cards, cover posters, showcase videos (up to 50 MB), and modal galleries.'}
+            : `Manage all five portfolio categories, project cards, cover posters, showcase videos (up to ${MAX_VIDEO_UPLOAD_MB} MB), and modal galleries.`}
         </p>
       </div>
 

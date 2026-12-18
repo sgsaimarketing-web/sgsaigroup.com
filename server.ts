@@ -5,6 +5,11 @@ import fs from 'fs';
 import path from 'path';
 import { generateSiteContentTs } from './src/data/contentSerializer.ts';
 import {
+  MAX_IMAGE_UPLOAD_BYTES as SHARED_MAX_IMAGE_UPLOAD_BYTES,
+  MAX_VIDEO_UPLOAD_MB as SHARED_MAX_VIDEO_UPLOAD_MB,
+  matchesMediaSignatureBytes,
+} from './src/lib/mediaUpload.ts';
+import {
   applyAdminNoIndexMeta,
   hydrateCrawlerSiteData,
   injectPrerenderedPrivacyHtml,
@@ -45,12 +50,15 @@ const SESSION_SECRET =
   (process.env.CMS_SESSION_SECRET || '').trim() || crypto.randomBytes(32).toString('hex');
 const SESSION_TTL_MS = 1000 * 60 * 60 * 12; // 12 hours
 const LOCAL_SETUP_TOKEN = (process.env.CMS_LOCAL_SETUP_TOKEN || '').trim();
-const MAX_IMAGE_UPLOAD_BYTES = 15 * 1024 * 1024; // 15 MB limit for images
-const CONFIGURED_MAX_VIDEO_MB = parseInt(process.env.CMS_MAX_VIDEO_UPLOAD_MB || '50', 10);
+const MAX_IMAGE_UPLOAD_BYTES = SHARED_MAX_IMAGE_UPLOAD_BYTES; // 15 MB limit for images
+const CONFIGURED_MAX_VIDEO_MB = parseInt(
+  process.env.CMS_MAX_VIDEO_UPLOAD_MB || String(SHARED_MAX_VIDEO_UPLOAD_MB),
+  10
+);
 const MAX_VIDEO_UPLOAD_BYTES =
   (Number.isFinite(CONFIGURED_MAX_VIDEO_MB) && CONFIGURED_MAX_VIDEO_MB > 0
     ? CONFIGURED_MAX_VIDEO_MB
-    : 50) *
+    : SHARED_MAX_VIDEO_UPLOAD_MB) *
   1024 *
   1024;
 const ALLOWED_IMAGE_UPLOAD_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.avif']);
@@ -100,6 +108,7 @@ const ALLOWED_VIDEO_UPLOAD_MIMES = new Set([
 const DATA_DIR = path.resolve(process.cwd(), 'data');
 const DATA_FILE = path.join(DATA_DIR, 'site-content.json');
 const DRAFT_DATA_FILE = path.join(DATA_DIR, 'site-content-draft.json');
+const MEDIA_LIBRARY_FILE = path.join(DATA_DIR, 'media-library.json');
 const ADMIN_CREDENTIAL_FILE = path.join(DATA_DIR, 'cms-admin.json');
 const UPLOADS_DIR = path.resolve(process.cwd(), 'public/assets/uploads');
 
@@ -270,7 +279,11 @@ function loadContentFromDisk() {
   return DEFAULT_SITE_DATA;
 }
 
-function loadDraftFromDisk(): { exists: boolean; data: any; updatedAt?: string } {
+function computeJsonMd5(value: unknown): string {
+  return crypto.createHash('md5').update(JSON.stringify(value ?? null)).digest('hex');
+}
+
+function loadDraftFromDisk(): { exists: boolean; data: any; updatedAt?: string; draftHash?: string } {
   try {
     if (fs.existsSync(DRAFT_DATA_FILE)) {
       const raw = fs.readFileSync(DRAFT_DATA_FILE, 'utf-8');
@@ -281,6 +294,7 @@ function loadDraftFromDisk(): { exists: boolean; data: any; updatedAt?: string }
             exists: true,
             data: parsed.data,
             updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : undefined,
+            draftHash: computeJsonMd5(parsed.data),
           };
         }
       }
@@ -291,10 +305,11 @@ function loadDraftFromDisk(): { exists: boolean; data: any; updatedAt?: string }
   return { exists: false, data: null };
 }
 
-function saveDraftToDisk(data: any): string {
+function saveDraftToDisk(data: any): { updatedAt: string; draftHash: string } {
   const updatedAt = new Date().toISOString();
-  atomicWriteFileSync(DRAFT_DATA_FILE, JSON.stringify({ updatedAt, data }, null, 2));
-  return updatedAt;
+  const draftHash = computeJsonMd5(data);
+  atomicWriteFileSync(DRAFT_DATA_FILE, JSON.stringify({ updatedAt, draftHash, data }, null, 2));
+  return { updatedAt, draftHash };
 }
 
 function clearDraftOnDisk(): void {
@@ -305,6 +320,98 @@ function clearDraftOnDisk(): void {
   } catch (err) {
     console.warn('Warning removing draft file:', err);
   }
+}
+
+interface LocalMediaLibraryRecord {
+  id: string;
+  storagePath: string;
+  publicUrl: string;
+  fileName: string;
+  displayName: string;
+  mediaKind: 'image' | 'video';
+  mimeType: string;
+  sizeBytes: number;
+  width: number | null;
+  height: number | null;
+  aspectRatio: string | null;
+  durationSeconds: number | null;
+  sha256Hash: string | null;
+  isCoverAsset: boolean;
+  uploadedBy: string | null;
+  createdAt: string;
+  updatedAt: string;
+  trashedAt: string | null;
+  trashedBy: string | null;
+}
+
+function readLocalMediaLibrary(): LocalMediaLibraryRecord[] {
+  let stored: LocalMediaLibraryRecord[] = [];
+  try {
+    if (fs.existsSync(MEDIA_LIBRARY_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(MEDIA_LIBRARY_FILE, 'utf-8'));
+      if (Array.isArray(parsed)) {
+        stored = parsed;
+      }
+    }
+  } catch {
+    stored = [];
+  }
+
+  const byPath = new Map<string, LocalMediaLibraryRecord>();
+  for (const row of stored) {
+    if (row?.storagePath) {
+      byPath.set(row.storagePath, row);
+    }
+  }
+
+  // Merge any files present inside public/assets/uploads
+  try {
+    const entries = fs.readdirSync(UPLOADS_DIR);
+    for (const fileName of entries) {
+      if (fileName.startsWith('.tmp-')) continue;
+      const fullPath = path.resolve(UPLOADS_DIR, fileName);
+      if (!fullPath.startsWith(UPLOADS_DIR + path.sep)) continue;
+      const stat = fs.statSync(fullPath);
+      if (!stat.isFile()) continue;
+      const publicUrl = `/assets/uploads/${fileName}`;
+      if (!byPath.has(publicUrl)) {
+        const ext = path.extname(fileName).toLowerCase();
+        const isVid = ALLOWED_VIDEO_UPLOAD_EXTS.has(ext);
+        const nowIso = stat.birthtime?.toISOString() || new Date().toISOString();
+        byPath.set(publicUrl, {
+          id: `local-${fileName}`,
+          storagePath: publicUrl,
+          publicUrl,
+          fileName,
+          displayName: fileName,
+          mediaKind: isVid ? 'video' : 'image',
+          mimeType: isVid ? 'video/mp4' : 'image/webp',
+          sizeBytes: stat.size,
+          width: null,
+          height: null,
+          aspectRatio: null,
+          durationSeconds: null,
+          sha256Hash: null,
+          isCoverAsset: false,
+          uploadedBy: 'local-admin',
+          createdAt: nowIso,
+          updatedAt: stat.mtime?.toISOString() || nowIso,
+          trashedAt: null,
+          trashedBy: null,
+        });
+      }
+    }
+  } catch {
+    // ignore uploads scan error
+  }
+
+  return Array.from(byPath.values()).sort((a, b) =>
+    (b.createdAt || '').localeCompare(a.createdAt || '')
+  );
+}
+
+function writeLocalMediaLibrary(records: LocalMediaLibraryRecord[]): void {
+  atomicWriteFileSync(MEDIA_LIBRARY_FILE, JSON.stringify(records, null, 2));
 }
 
 // Save content atomically to disk
@@ -369,6 +476,16 @@ function normalizePublicSupabaseUrl(rawUrl: string): string {
   }
   return trimmed;
 }
+
+app.get('/api/health', (_req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+  res.json({
+    status: 'healthy',
+    version: '1.3.0',
+    timestamp: new Date().toISOString(),
+    environment: process.env.NODE_ENV || 'development',
+  });
+});
 
 // 0. Public Client Config (only scoped browser-safe Supabase URL/Anon Key, never secrets)
 app.get('/api/public-config', (_req: Request, res: Response) => {
@@ -1127,6 +1244,10 @@ app.get('/api/content', (req: Request, res: Response) => {
 
 // 3. POST /api/content - Protected live CMS persistence
 app.post('/api/content', requireCmsAuth, (req: Request, res: Response) => {
+  if (isProd) {
+    res.status(503).json({ success: false, error: 'Local CMS mutation is disabled in production. Use the authorized Supabase publishing workflow.' });
+    return;
+  }
   const payload = req.body?.content || req.body?.data || req.body;
   if (!payload || typeof payload !== 'object' || !payload.hero || !Array.isArray(payload.caseStudies)) {
     res.status(400).json({
@@ -1160,11 +1281,16 @@ app.get('/api/draft', requireCmsAuth, (req: Request, res: Response) => {
     success: true,
     hasDraft: draft.exists,
     updatedAt: draft.updatedAt || null,
+    draftHash: draft.draftHash || null,
     data: draft.data,
   });
 });
 
 app.post('/api/draft', requireCmsAuth, (req: Request, res: Response) => {
+  if (isProd) {
+    res.status(503).json({ success: false, error: 'Local CMS mutation is disabled in production. Use the authorized Supabase publishing workflow.' });
+    return;
+  }
   const payload = req.body?.content || req.body?.data || req.body;
   if (!payload || typeof payload !== 'object' || !payload.hero || !Array.isArray(payload.caseStudies)) {
     res.status(400).json({
@@ -1175,11 +1301,12 @@ app.post('/api/draft', requireCmsAuth, (req: Request, res: Response) => {
   }
 
   try {
-    const updatedAt = saveDraftToDisk(payload);
+    const { updatedAt, draftHash } = saveDraftToDisk(payload);
     res.json({
       success: true,
       message: 'Draft saved safely (live website unchanged until published).',
       updatedAt,
+      draftHash,
     });
   } catch (err: any) {
     res.status(500).json({
@@ -1190,12 +1317,174 @@ app.post('/api/draft', requireCmsAuth, (req: Request, res: Response) => {
 });
 
 app.delete('/api/draft', requireCmsAuth, (_req: Request, res: Response) => {
+  if (isProd) {
+    res.status(503).json({ success: false, error: 'Local CMS mutation is disabled in production. Use the authorized Supabase publishing workflow.' });
+    return;
+  }
   clearDraftOnDisk();
+  res.json({ success: true });
+});
+
+// 3c. Protected Local CMS Media Library Catalog Endpoints
+app.get('/api/media-library', requireCmsAuth, (_req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+  const items = readLocalMediaLibrary();
+  res.json({ success: true, items });
+});
+
+app.post('/api/media-library', requireCmsAuth, (req: Request, res: Response) => {
+  const storagePath = typeof req.body?.storagePath === 'string' ? req.body.storagePath.trim() : '';
+  const publicUrl = typeof req.body?.publicUrl === 'string' ? req.body.publicUrl.trim() : storagePath;
+  if (!storagePath) {
+    res.status(400).json({ success: false, error: 'storagePath is required.' });
+    return;
+  }
+  const items = readLocalMediaLibrary();
+  const idx = items.findIndex((i) => i.storagePath === storagePath);
+  const nowIso = new Date().toISOString();
+  const existing = idx >= 0 ? items[idx] : null;
+  const nextRecord: LocalMediaLibraryRecord = {
+    id: existing?.id || `local-${Date.now()}`,
+    storagePath,
+    publicUrl,
+    fileName: String(req.body?.fileName || existing?.fileName || path.basename(storagePath)),
+    displayName: String(req.body?.displayName || existing?.displayName || req.body?.fileName || path.basename(storagePath)),
+    mediaKind: req.body?.mediaKind === 'video' ? 'video' : existing?.mediaKind || 'image',
+    mimeType: String(req.body?.mimeType || existing?.mimeType || 'application/octet-stream'),
+    sizeBytes: Number(req.body?.sizeBytes || existing?.sizeBytes || 1),
+    width: typeof req.body?.width === 'number' ? req.body.width : existing?.width ?? null,
+    height: typeof req.body?.height === 'number' ? req.body.height : existing?.height ?? null,
+    aspectRatio: typeof req.body?.aspectRatio === 'string' ? req.body.aspectRatio : existing?.aspectRatio ?? null,
+    durationSeconds:
+      typeof req.body?.durationSeconds === 'number'
+        ? req.body.durationSeconds
+        : existing?.durationSeconds ?? null,
+    sha256Hash: typeof req.body?.sha256Hash === 'string' ? req.body.sha256Hash : existing?.sha256Hash ?? null,
+    isCoverAsset:
+      typeof req.body?.isCoverAsset === 'boolean' ? req.body.isCoverAsset : Boolean(existing?.isCoverAsset),
+    uploadedBy: existing?.uploadedBy || 'local-admin',
+    createdAt: existing?.createdAt || nowIso,
+    updatedAt: nowIso,
+    trashedAt: existing?.trashedAt ?? null,
+    trashedBy: existing?.trashedBy ?? null,
+  };
+  if (idx >= 0) items[idx] = nextRecord;
+  else items.unshift(nextRecord);
+  writeLocalMediaLibrary(items);
+  res.json({ success: true, item: nextRecord });
+});
+
+app.post('/api/media-library/trash', requireCmsAuth, (req: Request, res: Response) => {
+  const storagePath = typeof req.body?.storagePath === 'string' ? req.body.storagePath.trim() : '';
+  if (!storagePath) {
+    res.status(400).json({ success: false, error: 'storagePath is required.' });
+    return;
+  }
+  const items = readLocalMediaLibrary();
+  const idx = items.findIndex((i) => i.storagePath === storagePath);
+  if (idx < 0) {
+    res.status(404).json({ success: false, error: 'Media item not found.' });
+    return;
+  }
+  const nowIso = new Date().toISOString();
+  items[idx] = {
+    ...items[idx],
+    trashedAt: nowIso,
+    trashedBy: 'local-admin',
+    updatedAt: nowIso,
+  };
+  writeLocalMediaLibrary(items);
+  res.json({ success: true, item: items[idx] });
+});
+
+app.post('/api/media-library/restore', requireCmsAuth, (req: Request, res: Response) => {
+  const storagePath = typeof req.body?.storagePath === 'string' ? req.body.storagePath.trim() : '';
+  if (!storagePath) {
+    res.status(400).json({ success: false, error: 'storagePath is required.' });
+    return;
+  }
+  const items = readLocalMediaLibrary();
+  const idx = items.findIndex((i) => i.storagePath === storagePath);
+  if (idx < 0) {
+    res.status(404).json({ success: false, error: 'Media item not found.' });
+    return;
+  }
+  items[idx] = {
+    ...items[idx],
+    trashedAt: null,
+    trashedBy: null,
+    updatedAt: new Date().toISOString(),
+  };
+  writeLocalMediaLibrary(items);
+  res.json({ success: true, item: items[idx] });
+});
+
+app.post('/api/media-library/delete', requireCmsAuth, (req: Request, res: Response) => {
+  if (process.env.NODE_ENV === 'production') {
+    res.status(403).json({
+      success: false,
+      error: 'Permanent media deletion is disabled in production. Use Trash and Restore instead.',
+    });
+    return;
+  }
+
+  const storagePath = typeof req.body?.storagePath === 'string' ? req.body.storagePath.trim() : '';
+  if (!storagePath) {
+    res.status(400).json({ success: false, error: 'storagePath is required.' });
+    return;
+  }
+
+  const records = readLocalMediaLibrary();
+  const existing = records.find((i) => i.storagePath === storagePath);
+  if (!existing || !existing.trashedAt) {
+    res.status(400).json({
+      success: false,
+      error: 'Move this asset to Trash before permanently deleting it.',
+    });
+    return;
+  }
+
+  let decodedPath = storagePath;
+  try {
+    decodedPath = decodeURIComponent(storagePath);
+  } catch {
+    decodedPath = storagePath;
+  }
+  const encodedPath = encodeURI(decodedPath);
+  const candidates = Array.from(new Set([storagePath, decodedPath, encodedPath].filter(Boolean)));
+
+  const liveSerialized = JSON.stringify(loadContentFromDisk() || {});
+  const draftSerialized = JSON.stringify(loadDraftFromDisk().data || {});
+  if (
+    candidates.some(
+      (candidate) => liveSerialized.includes(candidate) || draftSerialized.includes(candidate)
+    )
+  ) {
+    res.status(409).json({
+      success: false,
+      error: 'Asset is still referenced in live or draft content and cannot be deleted.',
+    });
+    return;
+  }
+
+  if (storagePath.startsWith('/assets/uploads/')) {
+    const fileName = path.basename(storagePath);
+    const fullPath = path.resolve(UPLOADS_DIR, fileName);
+    if (fullPath.startsWith(UPLOADS_DIR + path.sep) && fs.existsSync(fullPath)) {
+      fs.unlinkSync(fullPath);
+    }
+  }
+  const next = records.filter((i) => i.storagePath !== storagePath);
+  writeLocalMediaLibrary(next);
   res.json({ success: true });
 });
 
 // 4. Protected Codebase Save Endpoint
 app.post('/api/save-content', requireCmsAuth, (req: Request, res: Response) => {
+  if (isProd) {
+    res.status(503).json({ success: false, error: 'Local CMS mutation is disabled in production. Use the authorized Supabase publishing workflow.' });
+    return;
+  }
   if (req.body && typeof req.body.tsContent === 'string') {
     if (!req.body.tsContent.includes('export const CASE_STUDIES')) {
       res.status(400).json({ success: false, error: 'Invalid siteContent.ts payload.' });
@@ -1353,6 +1642,22 @@ app.post('/api/upload-media', requireCmsAuth, (req: Request, res: Response) => {
           res.status(400).json({ success: false, error: 'Uploaded file is empty.' });
           return;
         }
+        const fd = fs.openSync(tempPath, 'r');
+        const header = Buffer.alloc(64);
+        let bytesRead = 0;
+        try {
+          bytesRead = fs.readSync(fd, header, 0, header.length, 0);
+        } finally {
+          fs.closeSync(fd);
+        }
+        if (!matchesMediaSignatureBytes(header.subarray(0, bytesRead), ext)) {
+          cleanupTemp();
+          res.status(400).json({
+            success: false,
+            error: `The file contents do not match the ${ext.toUpperCase()} extension.`,
+          });
+          return;
+        }
         fs.renameSync(tempPath, targetPath);
         res.json({
           success: true,
@@ -1427,6 +1732,13 @@ app.post('/api/upload-media', requireCmsAuth, (req: Request, res: Response) => {
         res.status(400).json({
           success: false,
           error: `Invalid or oversized media payload (max ${Math.round(maxBytes / (1024 * 1024))}MB).`,
+        });
+        return;
+      }
+      if (!matchesMediaSignatureBytes(fileBuffer.subarray(0, 64), ext)) {
+        res.status(400).json({
+          success: false,
+          error: `The file contents do not match the ${ext.toUpperCase()} extension.`,
         });
         return;
       }

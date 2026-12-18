@@ -110,11 +110,20 @@ export const ExportModal: React.FC<ExportModalProps> = ({ isOpen, onClose }) => 
   };
 
   const handlePublish = async () => {
+    if (isPublishing) return;
     setIsPublishing(true);
     setPublishResult(null);
-    const result = await publishToCodebase();
-    setIsPublishing(false);
-    setPublishResult(result);
+    try {
+      const result = await publishToCodebase();
+      setPublishResult(result);
+    } catch {
+      setPublishResult({
+        success: false,
+        message: 'Unexpected error while publishing. Your private draft was preserved.',
+      });
+    } finally {
+      setIsPublishing(false);
+    }
   };
 
   const handleImportSubmit = () => {

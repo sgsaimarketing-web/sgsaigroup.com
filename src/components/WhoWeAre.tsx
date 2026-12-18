@@ -2,9 +2,12 @@ import React from 'react';
 import { useSiteContent } from '../context/ContentContext.tsx';
 import { EditableBlock } from './editor/EditableBlock.tsx';
 import { useEffectiveDevice } from '../hooks/useEffectiveDevice.ts';
+import { useMediaNaturalDimensions } from '../hooks/useMediaNaturalDimensions.ts';
 import {
   getAspectRatioClass,
+  getAspectRatioStyle,
   getFocalClass,
+  getMediaFramingStyle,
   getSectionPaddingClass,
   resolveMediaForDevice,
   resolveSectionLayoutForDevice,
@@ -13,6 +16,7 @@ import {
 export const WhoWeAre: React.FC = () => {
   const { siteData } = useSiteContent();
   const device = useEffectiveDevice();
+  const { getDimensions, recordDimensions } = useMediaNaturalDimensions();
   const whoWeAre = siteData.whoWeAre;
   const pathways = whoWeAre.pathways || [];
 
@@ -79,25 +83,57 @@ export const WhoWeAre: React.FC = () => {
                 const isTabletThirdFull =
                   device === 'tablet' && layout.columnsTablet === 2 && idx === 2 && whoWeAre.cards.length === 3;
 
+                const fallbackAspect =
+                  device === 'mobile'
+                    ? layout.mobileLayout === 'grid-2'
+                      ? '3:4'
+                      : '4:3'
+                    : isTabletThirdFull
+                    ? '16:9'
+                    : '4:5';
+
                 const resolvedMedia = resolveMediaForDevice(
                   device,
                   {
-                    aspectRatio: '4:5',
-                    fit: 'cover',
-                    focalPoint: card.focalPoint || 'center',
+                    mediaUrl: card.image,
+                    aspectRatio: card.aspectRatio,
+                    customAspectRatio: card.customAspectRatio,
+                    fit: card.fit,
+                    focalPoint: card.focalPoint,
+                    focalX: card.focalX,
+                    focalY: card.focalY,
+                    zoom: card.zoom,
+                    crop: card.crop,
                   },
                   card.responsiveMedia,
                   {
                     mobile: {
                       aspectRatio: layout.mobileLayout === 'grid-2' ? '3:4' : '4:3',
+                      fit: 'cover',
+                      focalPoint: 'center',
                     },
                     tablet: {
                       aspectRatio: isTabletThirdFull ? '16:9' : '4:5',
+                      fit: 'cover',
+                      focalPoint: 'center',
                     },
                     laptop: {
                       aspectRatio: '4:5',
+                      fit: 'cover',
+                      focalPoint: 'center',
                     },
                   }
+                );
+
+                const activeSrc = resolvedMedia.mediaUrl || card.image;
+                const dims = getDimensions(activeSrc);
+                const framingStyle = getMediaFramingStyle(resolvedMedia);
+                const aspectStyle = getAspectRatioStyle(
+                  resolvedMedia.aspectRatio,
+                  resolvedMedia.customAspectRatio,
+                  dims?.width,
+                  dims?.height,
+                  fallbackAspect
                 );
 
                 const mobileCardWidthClass =
@@ -112,24 +148,34 @@ export const WhoWeAre: React.FC = () => {
                     key={card.title || idx}
                     className={`group relative overflow-hidden rounded-md bg-[#101318] border border-black/[0.08] shadow-md transition-all duration-300 hover:shadow-2xl hover:-translate-y-1 ${mobileCardWidthClass}`}
                   >
-                    <div className={`${getAspectRatioClass(resolvedMedia.aspectRatio)} w-full overflow-hidden relative`}>
-                      <img
-                        src={card.image}
-                        alt={card.imageAlt || card.title}
-                        loading="lazy"
-                        decoding="async"
-                        width={600}
-                        height={750}
-                        onError={(e) => {
-                          e.currentTarget.onerror = null;
-                          e.currentTarget.src = '/assets/nira-official.webp';
-                        }}
-                        className={`h-full w-full ${
-                          resolvedMedia.fit === 'contain' ? 'object-contain bg-black' : 'object-cover'
-                        } transition-transform duration-700 ease-out group-hover:scale-105 opacity-90 group-hover:opacity-100 will-change-transform ${getFocalClass(
-                          resolvedMedia.focalPoint
-                        )}`}
-                      />
+                    <div
+                      className={`${getAspectRatioClass(resolvedMedia.aspectRatio)} w-full overflow-hidden relative`}
+                      style={aspectStyle}
+                    >
+                      <div className="h-full w-full transition-transform duration-700 ease-out group-hover:scale-105 will-change-transform">
+                        <img
+                          src={activeSrc}
+                          alt={card.imageAlt || card.title}
+                          loading="lazy"
+                          decoding="async"
+                          width={600}
+                          height={750}
+                          style={framingStyle}
+                          onLoad={(e) => {
+                            const img = e.currentTarget;
+                            recordDimensions(activeSrc, img.naturalWidth, img.naturalHeight);
+                          }}
+                          onError={(e) => {
+                            e.currentTarget.onerror = null;
+                            e.currentTarget.src = '/assets/nira-official.webp';
+                          }}
+                          className={`h-full w-full ${
+                            resolvedMedia.fit === 'contain' ? 'object-contain bg-black' : 'object-cover'
+                          } opacity-90 group-hover:opacity-100 ${getFocalClass(
+                            resolvedMedia.focalPoint
+                          )}`}
+                        />
+                      </div>
                       <div className="absolute inset-0 bg-gradient-to-t from-[#101318] via-[#101318]/55 to-transparent pointer-events-none" />
                     </div>
 

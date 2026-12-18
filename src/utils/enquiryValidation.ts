@@ -110,6 +110,20 @@ export function validateEnquiryPayload(
     }
   }
 
+  // 3. Header injection prevention check
+  if (
+    (typeof body.name === 'string' && /[\r\n]/.test(body.name)) ||
+    (typeof body.email === 'string' && /[\r\n]/.test(body.email)) ||
+    (typeof body.service === 'string' && /[\r\n]/.test(body.service))
+  ) {
+    return {
+      ok: false,
+      status: 400,
+      code: 'VALIDATION_ERROR',
+      error: 'Invalid input characters detected.',
+    };
+  }
+
   const fieldErrors: Record<string, string> = {};
 
   const name = cleanOptionalText(body.name, 160) || '';

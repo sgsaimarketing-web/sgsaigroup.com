@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useSiteContent } from '../../context/ContentContext.tsx';
 import { MediaControl } from './MediaControl.tsx';
+import { CoverImageEditor } from './CoverImageEditor.tsx';
 import { DeviceLayoutControl } from './DeviceLayoutControl.tsx';
 import { VideoThumbnailPicker } from './VideoThumbnailPicker.tsx';
 import {
@@ -19,6 +20,7 @@ import {
   ShieldCheck,
   Search,
   Star,
+  Sliders,
 } from 'lucide-react';
 import {
   CASE_STUDIES,
@@ -37,6 +39,7 @@ import {
   resolvePublicStatusLabel,
 } from '../../utils/portfolioMedia.ts';
 import { isImageAssetUrl } from '../../utils/responsiveMedia.ts';
+import { MAX_VIDEO_UPLOAD_MB } from '../../lib/mediaUpload.ts';
 
 type ProjectSubTab = 'media' | 'story' | 'dossier';
 
@@ -68,6 +71,7 @@ export const SelectedWorkEditor: React.FC<SelectedWorkEditorProps> = ({ mode = '
   const [quickFilter, setQuickFilter] = useState<'all' | 'video' | 'featured' | 'needs-media'>('all');
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
   const [editorNotice, setEditorNotice] = useState<string | null>(null);
+  const [expandedGalleryFramingId, setExpandedGalleryFramingId] = useState<string | null>(null);
 
   const filteredProjects = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -180,7 +184,7 @@ export const SelectedWorkEditor: React.FC<SelectedWorkEditorProps> = ({ mode = '
         coverImage: candidatePoster,
         posterUrl: candidatePoster,
       });
-      setEditorNotice('Updated project cover image from video poster.');
+      setEditorNotice('Updated draft cover image from video poster (Save Draft or Publish Live to publish).');
       return;
     }
 
@@ -192,10 +196,16 @@ export const SelectedWorkEditor: React.FC<SelectedWorkEditorProps> = ({ mode = '
     updateSingleCaseStudy(project.id, {
       coverImage: item.url,
       posterUrl: item.url,
+      coverAspectRatio: item.aspectRatio || project.coverAspectRatio,
+      coverCustomAspectRatio: item.customAspectRatio || project.coverCustomAspectRatio,
       coverFit: item.fit || project.coverFit,
       coverFocalPoint: item.focalPoint || project.coverFocalPoint,
+      coverFocalX: item.focalX ?? project.coverFocalX,
+      coverFocalY: item.focalY ?? project.coverFocalY,
+      coverZoom: item.zoom ?? project.coverZoom,
+      coverCrop: item.crop ?? project.coverCrop,
     });
-    setEditorNotice('Updated project cover image from gallery asset.');
+    setEditorNotice('Updated draft cover image & framing from gallery asset (Save Draft or Publish Live to publish).');
   };
 
   const handleAddNewProject = () => {
@@ -631,25 +641,36 @@ export const SelectedWorkEditor: React.FC<SelectedWorkEditorProps> = ({ mode = '
           {/* TAB 1: MEDIA & VISUALS */}
           {projectSubTab === 'media' && (
             <div className="space-y-4 animate-in fade-in duration-150">
-              {/* 1. Dedicated Card Poster / Thumbnail Visual with Per-Device Overrides */}
-              <MediaControl
-                label="Card Poster / Thumbnail Visual"
-                url={activeProject.posterUrl || activeProject.coverImage}
-                mediaType="image"
-                fit={activeProject.coverFit || 'cover'}
-                focalPoint={activeProject.coverFocalPoint || 'center'}
-                aspectRatio="9:16"
-                allowVideo={false}
-                responsiveMedia={activeProject.responsiveMedia}
-                onResponsiveChange={(next) =>
-                  updateSingleCaseStudy(activeProject.id, { responsiveMedia: next })
-                }
-                onChange={(patch) => {
+              {/* 1. Dedicated Cover Visual with Interactive Focal Point, Zoom, Crop & Per-Device Overrides */}
+              <CoverImageEditor
+                label="Card Cover & Poster Visual (Desktop / Tablet / Mobile)"
+                videoUrl={activeProject.videoUrl}
+                defaultAspectRatios={{ laptop: '16:10', tablet: '16:10', mobile: '4:3' }}
+                value={{
+                  mediaUrl: activeProject.posterUrl || activeProject.coverImage || '',
+                  aspectRatio: activeProject.coverAspectRatio || 'auto',
+                  customAspectRatio: activeProject.coverCustomAspectRatio,
+                  fit: activeProject.coverFit || 'cover',
+                  focalPoint: activeProject.coverFocalPoint || 'center',
+                  focalX: activeProject.coverFocalX,
+                  focalY: activeProject.coverFocalY,
+                  zoom: activeProject.coverZoom,
+                  crop: activeProject.coverCrop,
+                  responsiveMedia: activeProject.responsiveMedia,
+                }}
+                onChange={(next) => {
                   updateSingleCaseStudy(activeProject.id, {
-                    coverImage: patch.url || activeProject.coverImage,
-                    posterUrl: patch.url || activeProject.posterUrl,
-                    coverFit: patch.fit ?? activeProject.coverFit,
-                    coverFocalPoint: patch.focalPoint ?? activeProject.coverFocalPoint,
+                    coverImage: next.mediaUrl || activeProject.coverImage,
+                    posterUrl: next.mediaUrl || activeProject.posterUrl,
+                    coverAspectRatio: next.aspectRatio,
+                    coverCustomAspectRatio: next.customAspectRatio,
+                    coverFit: next.fit,
+                    coverFocalPoint: next.focalPoint,
+                    coverFocalX: next.focalX,
+                    coverFocalY: next.focalY,
+                    coverZoom: next.zoom,
+                    coverCrop: next.crop,
+                    responsiveMedia: next.responsiveMedia,
                   });
                 }}
               />
@@ -683,7 +704,7 @@ export const SelectedWorkEditor: React.FC<SelectedWorkEditorProps> = ({ mode = '
                   <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
                     <span className="text-xs font-bold uppercase tracking-wider text-[#38BDF8] flex items-center gap-1.5">
                       <Video className="size-3.5" />
-                      Showcase Video Stream (MP4, MOV, M4V, WebM, MKV · up to 50MB)
+                      Showcase Video Stream (MP4, MOV, M4V, WebM, MKV · up to {MAX_VIDEO_UPLOAD_MB} MB)
                     </span>
                     <div className="flex flex-wrap items-center gap-1.5">
                       <button
@@ -763,6 +784,12 @@ export const SelectedWorkEditor: React.FC<SelectedWorkEditorProps> = ({ mode = '
                       <VideoThumbnailPicker
                         videoUrl={activeProject.videoUrl}
                         currentPosterUrl={activeProject.posterUrl || activeProject.coverImage}
+                        defaultAspectRatio={
+                          !activeProject.coverAspectRatio || activeProject.coverAspectRatio === 'auto'
+                            ? '9:16'
+                            : activeProject.coverAspectRatio
+                        }
+                        customAspectRatio={activeProject.coverCustomAspectRatio}
                         onSelectPoster={(posterDataUrl) => {
                           const currentGall = getProjectGallery(activeProject);
                           const updatedGall = currentGall.map((item, idx) => {
@@ -985,6 +1012,7 @@ export const SelectedWorkEditor: React.FC<SelectedWorkEditorProps> = ({ mode = '
                           fit={item.fit || 'cover'}
                           focalPoint={item.focalPoint || 'center'}
                           aspectRatio={item.aspectRatio || '16:9'}
+                          title={item.title ?? ''}
                           caption={item.caption ?? ''}
                           posterUrl={
                             item.poster || activeProject.posterUrl || getResolvedCardCoverUrl(activeProject)
@@ -1033,6 +1061,66 @@ export const SelectedWorkEditor: React.FC<SelectedWorkEditorProps> = ({ mode = '
                             updateGallery(activeProject, gallery);
                           }}
                         />
+
+                        {/* Progressive Disclosure: Exact Crop, Zoom, Focal & Per-Device Image Override */}
+                        <div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const rowKey = item.id || `g-${gIdx}`;
+                              setExpandedGalleryFramingId((curr) => (curr === rowKey ? null : rowKey));
+                            }}
+                            className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#38BDF8] hover:underline cursor-pointer"
+                          >
+                            <Sliders className="size-3" />
+                            <span>
+                              {expandedGalleryFramingId === (item.id || `g-${gIdx}`)
+                                ? 'Hide Advanced Crop, Zoom & Device Framing'
+                                : 'Advanced Crop, Zoom & Device Framing'}
+                            </span>
+                          </button>
+
+                          {expandedGalleryFramingId === (item.id || `g-${gIdx}`) && (
+                            <div className="mt-2">
+                              <CoverImageEditor
+                                label={`Asset 0${gIdx + 1} Responsive Crop & Framing`}
+                                videoUrl={isVideoKind ? item.url : undefined}
+                                defaultAspectRatios={{ laptop: '16:9', tablet: '4:3', mobile: '4:3' }}
+                                value={{
+                                  mediaUrl: isVideoKind ? item.poster || '' : item.url,
+                                  aspectRatio: item.aspectRatio || 'auto',
+                                  customAspectRatio: item.customAspectRatio,
+                                  fit: item.fit || 'cover',
+                                  focalPoint: item.focalPoint || 'center',
+                                  focalX: item.focalX,
+                                  focalY: item.focalY,
+                                  zoom: item.zoom,
+                                  crop: item.crop,
+                                  responsiveMedia: item.responsiveMedia,
+                                }}
+                                onChange={(next) => {
+                                  const gallery = [...getProjectGallery(activeProject)];
+                                  gallery[gIdx] = {
+                                    ...gallery[gIdx],
+                                    ...(isVideoKind
+                                      ? { poster: next.mediaUrl }
+                                      : { url: next.mediaUrl || gallery[gIdx].url, poster: next.mediaUrl }),
+                                    aspectRatio: next.aspectRatio || gallery[gIdx].aspectRatio,
+                                    customAspectRatio: next.customAspectRatio,
+                                    fit: next.fit || gallery[gIdx].fit,
+                                    focalPoint: next.focalPoint || gallery[gIdx].focalPoint,
+                                    focalX: next.focalX,
+                                    focalY: next.focalY,
+                                    zoom: next.zoom,
+                                    crop: next.crop,
+                                    responsiveMedia: next.responsiveMedia,
+                                  };
+                                  updateGallery(activeProject, gallery);
+                                }}
+                              />
+                            </div>
+                          )}
+                        </div>
                       </div>
                     );
                   })}

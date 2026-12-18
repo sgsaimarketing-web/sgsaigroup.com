@@ -9,6 +9,7 @@ import {
   Download,
   History,
   CheckCircle2,
+  AlertCircle,
   ShieldCheck,
   ExternalLink,
 } from 'lucide-react';
@@ -40,14 +41,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateAdmin 
     isDraft,
     lastSavedAt,
     storageBackend,
+    saveDraft,
     syncWithCodebase,
     importJsonCode,
-    getCmsAuthHeaders,
   } = useSiteContent();
   const [isExportOpen, setIsExportOpen] = useState(false);
   const [versions, setVersions] = useState<VersionSnapshotRow[]>([]);
   const [loadingVersions, setLoadingVersions] = useState(false);
+  const [restoringVersionId, setRestoringVersionId] = useState<number | null>(null);
   const [restoreNotice, setRestoreNotice] = useState<string | null>(null);
+  const [restoreError, setRestoreError] = useState<string | null>(null);
   const [productionChecks, setProductionChecks] = useState<Record<string, boolean> | null>(null);
   const [productionCheckError, setProductionCheckError] = useState('');
 
@@ -88,8 +91,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateAdmin 
 
     void (async () => {
       try {
+        const client = getSupabaseClient();
+        const { data: sessionData } = client ? await client.auth.getSession() : { data: { session: null } };
+        const token = sessionData.session?.access_token;
+        if (!token) {
+          if (!cancelled) setProductionCheckError('Sign in to check production services.');
+          return;
+        }
         const response = await fetch('/api/admin/diagnostics', {
-          headers: getCmsAuthHeaders(),
+          headers: { Authorization: `Bearer ${token}` },
           cache: 'no-store',
         });
         const payload = await response.json() as {
@@ -110,7 +120,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateAdmin 
     return () => {
       cancelled = true;
     };
-  }, [storageBackend, getCmsAuthHeaders]);
+  }, [storageBackend]);
 
   const showreelVideoCount = useMemo(() => {
     const urls = new Set<string>();
@@ -239,13 +249,33 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateAdmin 
     },
   ];
 
-  const handleRestoreVersionToDraft = (ver: VersionSnapshotRow) => {
-    const hydrated = hydrateSiteData(ver.data);
-    const res = importJsonCode(JSON.stringify(hydrated));
-    if (res.success) {
+  const handleRestoreVersionToDraft = async (ver: VersionSnapshotRow) => {
+    if (restoringVersionId !== null) return;
+    setRestoringVersionId(ver.id);
+    setRestoreNotice(null);
+    setRestoreError(null);
+    try {
+      const hydrated = hydrateSiteData(ver.data);
+      const res = importJsonCode(JSON.stringify(hydrated));
+      if (!res.success) {
+        setRestoreError(res.error || `Unable to restore snapshot #${ver.id}.`);
+        return;
+      }
+      const draftSave = await saveDraft();
+      if (!draftSave.success) {
+        setRestoreError(
+          draftSave.message ||
+            `Loaded snapshot #${ver.id} locally, but failed to save remote private draft.`
+        );
+        return;
+      }
       setRestoreNotice(
-        `Loaded snapshot #${ver.id} (${new Date(ver.created_at).toLocaleString()}) into Draft. Review your pages and click Publish Live when ready.`
+        `Restored snapshot #${ver.id} (${new Date(ver.created_at).toLocaleString()}) and saved to private Draft. Review your pages and click Publish Live when ready.`
       );
+    } catch {
+      setRestoreError(`Network error while restoring snapshot #${ver.id} to Draft.`);
+    } finally {
+      setRestoringVersionId(null);
     }
   };
 
@@ -268,8 +298,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateAdmin 
           {isDraft && (
             <button
               type="button"
-              onClick={() => {
-                void syncWithCodebase();
+              onClick={async () => {
+                setRestoreError(null);
+                setRestoreNotice(null);
+                const res = await syncWithCodebase();
+                if (res.success) {
+                  setRestoreNotice(res.message);
+                } else {
+                  setRestoreError(res.message);
+                }
               }}
               className="inline-flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/20 px-3.5 py-2 min-h-[44px] text-sm font-medium text-amber-200 transition cursor-pointer"
             >
@@ -288,8 +325,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateAdmin 
         </div>
       </div>
 
+      {restoreError && (
+        <div
+          role="alert"
+          className="flex items-start gap-2.5 rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-200"
+        >
+          <AlertCircle className="size-4 shrink-0 mt-0.5 text-red-400" aria-hidden="true" />
+          <p>{restoreError}</p>
+        </div>
+      )}
+
       {restoreNotice && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm text-emerald-200">
+        <div
+          role="status"
+          className="flex items-start gap-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm text-emerald-200"
+        >
           <CheckCircle2 className="size-4 shrink-0 mt-0.5 text-emerald-400" aria-hidden="true" />
           <p>{restoreNotice}</p>
         </div>
@@ -349,7 +399,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateAdmin 
         <section aria-label="Production readiness" className="space-y-4">
           <div className="flex items-center gap-2">
             <ShieldCheck className="size-4 text-[#38BDF8]" aria-hidden="true" />
-            <h2 className="text-lg font-bold text-white">Production Readiness</h2>
+            <h2 className="text-lg font-bold text-white">Production Configuration</h2>
           </div>
           <div className="rounded-xl border border-white/10 bg-[#10141D] p-5">
             {productionChecks ? (
@@ -365,7 +415,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateAdmin 
                   <div key={key} className="flex items-center justify-between gap-3 rounded-lg border border-white/10 px-3 py-2.5">
                     <span className="text-sm text-[#CBD5E1]">{label}</span>
                     <span className={`text-xs font-bold ${productionChecks[key] ? 'text-emerald-300' : 'text-amber-300'}`}>
-                      {productionChecks[key] ? 'READY' : 'ACTION NEEDED'}
+                      {productionChecks[key] ? 'CONFIGURED' : 'ACTION NEEDED'}
                     </span>
                   </div>
                 ))}
@@ -423,11 +473,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateAdmin 
                   </div>
                   <button
                     type="button"
-                    onClick={() => handleRestoreVersionToDraft(ver)}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 hover:bg-white/10 px-3 py-2 min-h-[44px] text-xs font-medium text-white transition cursor-pointer"
+                    disabled={restoringVersionId !== null}
+                    onClick={() => {
+                      void handleRestoreVersionToDraft(ver);
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 hover:bg-white/10 px-3 py-2 min-h-[44px] text-xs font-medium text-white transition cursor-pointer disabled:opacity-50"
                   >
                     <RotateCcw className="size-3.5" aria-hidden="true" />
-                    <span>Restore to Draft</span>
+                    <span>
+                      {restoringVersionId === ver.id ? 'Restoring...' : 'Restore to Draft'}
+                    </span>
                   </button>
                 </div>
               ))

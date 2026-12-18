@@ -1,21 +1,35 @@
 import React, { useMemo, useState } from 'react';
-import { Eye, EyeOff, Film, ArrowUp, ArrowDown, Trash2, Upload, RefreshCw } from 'lucide-react';
+import { Eye, EyeOff, Film, ArrowUp, ArrowDown, Trash2, Upload, RefreshCw, AlertCircle } from 'lucide-react';
 import { useSiteContent } from '../context/ContentContext.tsx';
 import { ShowreelAdminManager } from '../components/editor/ShowreelAdminManager.tsx';
 import {
+  applyMimeExtensionToFileName,
   IMAGE_FILE_INPUT_ACCEPT,
+  MAX_VIDEO_UPLOAD_MB,
   uploadCmsMediaFile,
   uploadDataUrlAsset,
+  validateMediaFileSignature,
   validateMediaUploadFile,
 } from '../lib/mediaUpload.ts';
 import { processMediaUpload } from '../utils/mediaCompressor.ts';
+import {
+  readImageDimensionsFromBlob,
+  recordUploadedMediaAsset,
+  type RecordUploadedMediaAssetParams,
+} from '../lib/cmsMediaLibrary.ts';
 import { isImageAssetUrl, isVideoAssetUrl } from '../utils/responsiveMedia.ts';
+import { MediaAssetPickerModal } from '../components/editor/MediaAssetPickerModal.tsx';
 
 export const AdminShowreelPage: React.FC = () => {
   const { siteData, updateHero, getCmsAuthHeaders } = useSiteContent();
   const [selectedPreviewIndex, setSelectedPreviewIndex] = useState(0);
   const [uploadingPosterId, setUploadingPosterId] = useState<string | null>(null);
+  const [pickerTrackId, setPickerTrackId] = useState<string | null>(null);
   const [trackError, setTrackError] = useState<string | null>(null);
+  const [catalogWarning, setCatalogWarning] = useState<string | null>(null);
+  const [pendingCatalogRecord, setPendingCatalogRecord] =
+    useState<RecordUploadedMediaAssetParams | null>(null);
+  const [retryingCatalog, setRetryingCatalog] = useState(false);
 
   const manualVideos = useMemo(
     () => (Array.isArray(siteData.hero.showreelVideos) ? siteData.hero.showreelVideos : []),
@@ -127,28 +141,80 @@ export const AdminShowreelPage: React.FC = () => {
         folder: 'posters',
         contentType: file.type,
       });
-      let uploaded;
+      await validateMediaFileSignature(file, preflight);
+
+      let compressed: { dataUrl: string; format: string } | null = null;
       try {
-        const compressed = await processMediaUpload(file, 1600, 1600, 0.84);
-        uploaded = await uploadDataUrlAsset(compressed.dataUrl, {
-          fileName: `showreel-poster-${file.name.replace(/\.[^.]+$/, '')}.webp`,
-          folder: 'posters',
-          authHeaders: getCmsAuthHeaders(),
-        });
+        compressed = await processMediaUpload(file, 1600, 1600, 0.84);
       } catch {
-        uploaded = await uploadCmsMediaFile(file, {
-          fileName: file.name,
-          folder: 'posters',
-          contentType: file.type || preflight.contentType,
-          authHeaders: getCmsAuthHeaders(),
-        });
+        compressed = null;
       }
+
+      const uploaded = compressed
+        ? await uploadDataUrlAsset(compressed.dataUrl, {
+            fileName: applyMimeExtensionToFileName(`showreel-poster-${file.name}`, compressed.format),
+            folder: 'posters',
+            authHeaders: getCmsAuthHeaders(),
+          })
+        : await uploadCmsMediaFile(file, {
+            fileName: file.name,
+            folder: 'posters',
+            contentType: file.type || preflight.contentType,
+            authHeaders: getCmsAuthHeaders(),
+          });
       handleUpdateField(id, { posterUrl: uploaded.url });
+      setCatalogWarning(null);
+      setPendingCatalogRecord(null);
+
+      const posterDims = await readImageDimensionsFromBlob(file);
+      const catalogParams: RecordUploadedMediaAssetParams = {
+        storagePath: uploaded.storagePath,
+        publicUrl: uploaded.url,
+        fileName: file.name,
+        displayName: file.name.replace(/\.[^.]+$/, ''),
+        mediaKind: 'image',
+        mimeType: compressed?.format || file.type || preflight.contentType,
+        sizeBytes: uploaded.sizeBytes,
+        width: posterDims?.width || null,
+        height: posterDims?.height || null,
+        sha256Hash: uploaded.sha256Hash || null,
+        isCoverAsset: true,
+        authHeaders: getCmsAuthHeaders(),
+      };
+      try {
+        await recordUploadedMediaAsset(catalogParams);
+      } catch (catalogErr: unknown) {
+        setPendingCatalogRecord(catalogParams);
+        setCatalogWarning(
+          catalogErr instanceof Error
+            ? catalogErr.message
+            : 'Poster uploaded to Storage, but catalog registration failed.'
+        );
+      }
     } catch (err: unknown) {
       setTrackError(err instanceof Error ? err.message : 'Unable to upload track poster.');
     } finally {
       setUploadingPosterId(null);
       e.target.value = '';
+    }
+  };
+
+  const handleRetryCatalogRegistration = async () => {
+    if (!pendingCatalogRecord || retryingCatalog) return;
+    setRetryingCatalog(true);
+    try {
+      await recordUploadedMediaAsset({
+        ...pendingCatalogRecord,
+        authHeaders: getCmsAuthHeaders(),
+      });
+      setCatalogWarning(null);
+      setPendingCatalogRecord(null);
+    } catch (err: unknown) {
+      setCatalogWarning(
+        err instanceof Error ? err.message : 'Catalog registration retry failed.'
+      );
+    } finally {
+      setRetryingCatalog(false);
     }
   };
 
@@ -162,7 +228,7 @@ export const AdminShowreelPage: React.FC = () => {
           Showreel Management
         </h1>
         <p className="mt-1.5 text-sm text-[#94A3B8]">
-          Upload MP4, M4V, MOV, WebM, MKV, AVI, or OGV showreel videos (up to 50MB), edit playlist titles and cover posters, reorder custom tracks, and control public visibility. Existing reels remain intact.
+          Upload MP4, M4V, MOV, WebM, MKV, AVI, or OGV showreel videos (up to {MAX_VIDEO_UPLOAD_MB} MB), edit playlist titles and cover posters, reorder custom tracks, and control public visibility. Existing reels remain intact.
         </p>
       </div>
 
@@ -225,6 +291,28 @@ export const AdminShowreelPage: React.FC = () => {
           <h2 className="text-base font-bold text-white">
             Custom Showreel Tracks ({manualVideos.length})
           </h2>
+          {catalogWarning && (
+            <div
+              role="status"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-500/35 bg-amber-500/10 p-3 text-xs text-amber-200"
+            >
+              <div className="flex items-start gap-2 min-w-0 flex-1">
+                <AlertCircle className="size-4 shrink-0 mt-0.5 text-amber-400" />
+                <span>{catalogWarning}</span>
+              </div>
+              {pendingCatalogRecord && (
+                <button
+                  type="button"
+                  disabled={retryingCatalog}
+                  onClick={() => void handleRetryCatalogRegistration()}
+                  className="rounded border border-amber-400/40 bg-amber-500/20 hover:bg-amber-500/30 px-2.5 py-1 text-[11px] font-semibold text-white cursor-pointer disabled:opacity-60"
+                >
+                  {retryingCatalog ? 'Retrying...' : 'Retry Catalog Registration'}
+                </button>
+              )}
+            </div>
+          )}
+
           {trackError && (
             <div
               role="alert"
@@ -358,6 +446,13 @@ export const AdminShowreelPage: React.FC = () => {
                             className="sr-only"
                           />
                         </label>
+                        <button
+                          type="button"
+                          onClick={() => setPickerTrackId(item.id)}
+                          className="inline-flex items-center justify-center rounded-md border border-white/15 bg-white/5 hover:bg-white/10 px-3 min-h-[40px] text-xs font-semibold text-[#38BDF8] shrink-0 cursor-pointer"
+                        >
+                          Library
+                        </button>
                       </div>
                     </div>
                   </div>
@@ -378,6 +473,18 @@ export const AdminShowreelPage: React.FC = () => {
           onCloseManager={() => {}}
         />
       </div>
+
+      <MediaAssetPickerModal
+        isOpen={pickerTrackId !== null}
+        onClose={() => setPickerTrackId(null)}
+        allowedKinds={['image']}
+        title="Choose Showreel Poster from Media Library"
+        onSelectAsset={(asset) => {
+          if (pickerTrackId) {
+            handleUpdateField(pickerTrackId, { posterUrl: asset.publicUrl });
+          }
+        }}
+      />
     </div>
   );
 };

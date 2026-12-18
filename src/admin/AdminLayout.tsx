@@ -49,7 +49,11 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
     isDraft,
     saveStatus,
     saveErrorMessage,
+    draftConflict,
     saveDraft,
+    reloadLatestDraft,
+    overwriteRemoteDraftWithMine,
+    dismissDraftConflict,
     publishToCodebase,
     deauthorize,
   } = useSiteContent();
@@ -97,7 +101,10 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
     try {
       const res = await saveDraft();
       if (res.success) {
-        showToast('success', 'Draft saved (live site remains unchanged until Publish Live)');
+        showToast(
+          'success',
+          res.message || 'Draft saved (live site remains unchanged until Publish Live)'
+        );
       } else {
         showToast('error', res.message || 'Unable to save draft.');
       }
@@ -114,7 +121,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
     try {
       const res = await publishToCodebase();
       if (res.success) {
-        showToast('success', 'Published successfully');
+        showToast('success', res.message || 'Published live successfully.');
       } else {
         showToast('error', res.message || 'Unable to publish live.');
       }
@@ -364,7 +371,71 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
             </div>
           </div>
 
-          {(actionToast || (saveStatus === 'error' && saveErrorMessage)) && (
+          {draftConflict && (
+            <div
+              role="alert"
+              aria-live="assertive"
+              className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-500/40 bg-amber-500/15 px-3.5 py-2.5 text-sm text-amber-100"
+            >
+              <div className="flex items-start gap-2 min-w-0 flex-1">
+                <AlertCircle className="size-4 shrink-0 mt-0.5 text-amber-300" aria-hidden="true" />
+                <div className="min-w-0">
+                  <p className="font-semibold text-amber-200">
+                    Draft conflict detected — local changes are preserved
+                  </p>
+                  <p className="text-xs text-amber-100/85 break-words">
+                    {draftConflict.message}
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  disabled={isActionBusy}
+                  onClick={async () => {
+                    if (isActionBusy) return;
+                    setIsActionBusy(true);
+                    try {
+                      const res = await reloadLatestDraft();
+                      showToast(res.success ? 'success' : 'error', res.message);
+                    } finally {
+                      setIsActionBusy(false);
+                    }
+                  }}
+                  className="inline-flex items-center rounded-md border border-amber-300/40 bg-black/30 hover:bg-black/50 px-3 py-1.5 min-h-[36px] text-xs font-semibold text-white transition cursor-pointer disabled:opacity-50"
+                >
+                  Reload Remote Draft
+                </button>
+                <button
+                  type="button"
+                  disabled={isActionBusy}
+                  onClick={async () => {
+                    if (isActionBusy) return;
+                    setIsActionBusy(true);
+                    try {
+                      const res = await overwriteRemoteDraftWithMine();
+                      showToast(res.success ? 'success' : 'error', res.message);
+                    } finally {
+                      setIsActionBusy(false);
+                    }
+                  }}
+                  className="inline-flex items-center rounded-md bg-amber-500 hover:bg-amber-400 px-3 py-1.5 min-h-[36px] text-xs font-semibold text-black transition cursor-pointer disabled:opacity-50"
+                >
+                  Keep Mine &amp; Overwrite
+                </button>
+                <button
+                  type="button"
+                  onClick={dismissDraftConflict}
+                  aria-label="Dismiss draft conflict notice"
+                  className="inline-flex size-8 items-center justify-center rounded-md text-amber-200/80 hover:text-white hover:bg-white/10 transition cursor-pointer"
+                >
+                  <X className="size-4" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {(actionToast || (saveStatus === 'error' && saveErrorMessage && !draftConflict)) && (
             <div
               role="status"
               aria-live="polite"

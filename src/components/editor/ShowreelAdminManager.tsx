@@ -11,16 +11,26 @@ import {
 } from 'lucide-react';
 import { useSiteContent } from '../../context/ContentContext.tsx';
 import {
+  applyMimeExtensionToFileName,
   formatBytesCompact,
   IMAGE_FILE_INPUT_ACCEPT,
+  MAX_VIDEO_UPLOAD_MB,
   uploadCmsMediaFile,
   uploadDataUrlAsset,
+  validateMediaFileSignature,
   validateMediaUploadFile,
   VIDEO_FILE_INPUT_ACCEPT,
 } from '../../lib/mediaUpload.ts';
 import { processMediaUpload } from '../../utils/mediaCompressor.ts';
+import {
+  readImageDimensionsFromBlob,
+  readVideoMetadataFromBlob,
+  recordUploadedMediaAsset,
+  type RecordUploadedMediaAssetParams,
+} from '../../lib/cmsMediaLibrary.ts';
 import { isImageAssetUrl, isVideoAssetUrl } from '../../utils/responsiveMedia.ts';
 import type { ShowreelVideoItem } from '../../data/siteContent.ts';
+import { MediaAssetPickerModal } from './MediaAssetPickerModal.tsx';
 
 interface ShowreelAdminManagerProps {
   existingTrackSrcs: string[];
@@ -50,7 +60,46 @@ export const ShowreelAdminManager: React.FC<ShowreelAdminManagerProps> = ({
   const [uploadStage, setUploadStage] = useState<string>('');
   const [managerError, setManagerError] = useState<string | null>(null);
   const [managerNotice, setManagerNotice] = useState<string | null>(null);
+  const [catalogWarning, setCatalogWarning] = useState<string | null>(null);
+  const [pendingCatalogRecord, setPendingCatalogRecord] =
+    useState<RecordUploadedMediaAssetParams | null>(null);
+  const [retryingCatalog, setRetryingCatalog] = useState(false);
+  const [pickerTarget, setPickerTarget] = useState<'video' | 'poster' | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+
+  const tryRecordCatalogAsset = async (params: RecordUploadedMediaAssetParams) => {
+    try {
+      await recordUploadedMediaAsset(params);
+      setCatalogWarning(null);
+      setPendingCatalogRecord(null);
+    } catch (err: unknown) {
+      setPendingCatalogRecord(params);
+      setCatalogWarning(
+        err instanceof Error
+          ? err.message
+          : 'Media uploaded to Storage, but catalog registration failed.'
+      );
+    }
+  };
+
+  const handleRetryCatalogRegistration = async () => {
+    if (!pendingCatalogRecord || retryingCatalog) return;
+    setRetryingCatalog(true);
+    try {
+      await recordUploadedMediaAsset({
+        ...pendingCatalogRecord,
+        authHeaders: getCmsAuthHeaders(),
+      });
+      setCatalogWarning(null);
+      setPendingCatalogRecord(null);
+    } catch (err: unknown) {
+      setCatalogWarning(
+        err instanceof Error ? err.message : 'Catalog registration retry failed.'
+      );
+    } finally {
+      setRetryingCatalog(false);
+    }
+  };
 
   // Strict fail-closed gate: never mount/execute if session expired or not active CMS admin
   if (!canUseEditor || (!isEditorOpen && !allowInAdminPage)) return null;
@@ -105,6 +154,24 @@ export const ShowreelAdminManager: React.FC<ShowreelAdminManagerProps> = ({
           setUploadStage(stage);
         },
       });
+      const vidMeta = await readVideoMetadataFromBlob(file);
+      await tryRecordCatalogAsset({
+        storagePath: result.storagePath,
+        publicUrl: result.url,
+        fileName: file.name,
+        displayName: file.name.replace(/\.[^.]+$/, ''),
+        mediaKind: 'video',
+        mimeType: file.type || preflight.contentType,
+        sizeBytes: result.sizeBytes,
+        width: vidMeta?.width || null,
+        height: vidMeta?.height || null,
+        aspectRatio: vidMeta?.aspectRatio || null,
+        durationSeconds: vidMeta?.durationSeconds || null,
+        sha256Hash: result.sha256Hash || null,
+        isCoverAsset: false,
+        authHeaders: getCmsAuthHeaders(),
+      });
+
       setDraftVideoUrl(result.url);
       if (!draftTitle.trim()) {
         const cleanName = file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim();
@@ -113,10 +180,12 @@ export const ShowreelAdminManager: React.FC<ShowreelAdminManagerProps> = ({
         }
       }
       const sizeLabel = formatBytesCompact(file.size);
-      setManagerNotice(
+      const baseNotice =
         result.provider === 'supabase'
           ? `Video (${sizeLabel}) uploaded to Supabase CDN. Enter a label and click Add to Showreel.`
-          : `Video (${sizeLabel}) uploaded to server. Enter a label and click Add to Showreel.`
+          : `Video (${sizeLabel}) uploaded to server. Enter a label and click Add to Showreel.`;
+      setManagerNotice(
+        result.playbackWarning ? `${baseNotice} Note: ${result.playbackWarning}` : baseNotice
       );
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Unable to upload video file.';
@@ -135,6 +204,7 @@ export const ShowreelAdminManager: React.FC<ShowreelAdminManagerProps> = ({
     if (!file) return;
 
     setManagerError(null);
+    setManagerNotice(null);
     setIsUploadingPoster(true);
     try {
       const preflight = validateMediaUploadFile(file, {
@@ -142,24 +212,45 @@ export const ShowreelAdminManager: React.FC<ShowreelAdminManagerProps> = ({
         folder: 'posters',
         contentType: file.type,
       });
-      let uploaded;
+      await validateMediaFileSignature(file, preflight);
+
+      let compressed: { dataUrl: string; format: string } | null = null;
       try {
-        const compressed = await processMediaUpload(file, 1600, 1600, 0.84);
-        uploaded = await uploadDataUrlAsset(compressed.dataUrl, {
-          fileName: `showreel-poster-${file.name.replace(/\.[^.]+$/, '')}.webp`,
-          folder: 'posters',
-          authHeaders: getCmsAuthHeaders(),
-        });
+        compressed = await processMediaUpload(file, 1600, 1600, 0.84);
       } catch {
-        uploaded = await uploadCmsMediaFile(file, {
-          fileName: file.name,
-          folder: 'posters',
-          contentType: file.type || preflight.contentType,
-          authHeaders: getCmsAuthHeaders(),
-        });
+        compressed = null;
       }
+
+      const uploaded = compressed
+        ? await uploadDataUrlAsset(compressed.dataUrl, {
+            fileName: applyMimeExtensionToFileName(`showreel-poster-${file.name}`, compressed.format),
+            folder: 'posters',
+            authHeaders: getCmsAuthHeaders(),
+          })
+        : await uploadCmsMediaFile(file, {
+            fileName: file.name,
+            folder: 'posters',
+            contentType: file.type || preflight.contentType,
+            authHeaders: getCmsAuthHeaders(),
+          });
+      const posterDims = await readImageDimensionsFromBlob(file);
+      await tryRecordCatalogAsset({
+        storagePath: uploaded.storagePath,
+        publicUrl: uploaded.url,
+        fileName: file.name,
+        displayName: file.name.replace(/\.[^.]+$/, ''),
+        mediaKind: 'image',
+        mimeType: compressed?.format || file.type || preflight.contentType,
+        sizeBytes: uploaded.sizeBytes,
+        width: posterDims?.width || null,
+        height: posterDims?.height || null,
+        sha256Hash: uploaded.sha256Hash || null,
+        isCoverAsset: true,
+        authHeaders: getCmsAuthHeaders(),
+      });
+
       setDraftPosterUrl(uploaded.url);
-      setManagerNotice('Poster image uploaded cleanly.');
+      setManagerNotice('Poster image uploaded to storage cleanly.');
     } catch (err: unknown) {
       setManagerError(err instanceof Error ? err.message : 'Unable to upload poster image.');
     } finally {
@@ -243,7 +334,7 @@ export const ShowreelAdminManager: React.FC<ShowreelAdminManagerProps> = ({
         <div>
           <h3 className="type-card-title text-white">Add Videos to Showreel</h3>
           <p className="mt-0.5 type-meta text-[#94A3B8]">
-            Manually add video URLs or upload MP4, M4V, MOV, WebM, MKV, AVI, or OGV files (up to 50MB) into your Showreel playlist.
+            Manually add video URLs or upload MP4, M4V, MOV, WebM, MKV, AVI, or OGV files (up to {MAX_VIDEO_UPLOAD_MB} MB) into your Showreel playlist.
           </p>
         </div>
         {!allowInAdminPage && (
@@ -265,6 +356,28 @@ export const ShowreelAdminManager: React.FC<ShowreelAdminManagerProps> = ({
         >
           <AlertCircle className="size-4 shrink-0 mt-0.5 text-red-400" />
           <span>{managerError}</span>
+        </div>
+      )}
+
+      {catalogWarning && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-500/35 bg-amber-500/10 p-3 type-meta text-amber-200"
+        >
+          <div className="flex items-start gap-2 min-w-0 flex-1">
+            <AlertCircle className="size-4 shrink-0 mt-0.5 text-amber-400" />
+            <span>{catalogWarning}</span>
+          </div>
+          {pendingCatalogRecord && (
+            <button
+              type="button"
+              disabled={retryingCatalog}
+              onClick={() => void handleRetryCatalogRegistration()}
+              className="rounded border border-amber-400/40 bg-amber-500/20 hover:bg-amber-500/30 px-2.5 py-1 text-xs font-semibold text-white cursor-pointer disabled:opacity-60"
+            >
+              {retryingCatalog ? 'Retrying...' : 'Retry Catalog Registration'}
+            </button>
+          )}
         </div>
       )}
 
@@ -329,6 +442,13 @@ export const ShowreelAdminManager: React.FC<ShowreelAdminManagerProps> = ({
                   Cancel
                 </button>
               )}
+              <button
+                type="button"
+                onClick={() => setPickerTarget('video')}
+                className="inline-flex items-center justify-center rounded-md border border-white/15 bg-white/5 hover:bg-white/10 px-3 min-h-[44px] text-xs font-semibold text-[#38BDF8] cursor-pointer"
+              >
+                Library
+              </button>
             </div>
           </div>
           {isUploadingVideo && (
@@ -422,6 +542,13 @@ export const ShowreelAdminManager: React.FC<ShowreelAdminManagerProps> = ({
                 className="sr-only"
               />
             </label>
+            <button
+              type="button"
+              onClick={() => setPickerTarget('poster')}
+              className="inline-flex items-center justify-center rounded-md border border-white/15 bg-white/5 hover:bg-white/10 px-3 min-h-[44px] text-xs font-semibold text-[#38BDF8] shrink-0 cursor-pointer"
+            >
+              Library
+            </button>
           </div>
         </div>
 
@@ -487,6 +614,20 @@ export const ShowreelAdminManager: React.FC<ShowreelAdminManagerProps> = ({
           </div>
         </div>
       )}
+
+      <MediaAssetPickerModal
+        isOpen={pickerTarget !== null}
+        onClose={() => setPickerTarget(null)}
+        allowedKinds={pickerTarget === 'video' ? ['video'] : ['image']}
+        title={pickerTarget === 'video' ? 'Choose Showreel Video' : 'Choose Showreel Poster'}
+        onSelectAsset={(asset) => {
+          if (pickerTarget === 'video') {
+            setDraftVideoUrl(asset.publicUrl);
+          } else {
+            setDraftPosterUrl(asset.publicUrl);
+          }
+        }}
+      />
     </div>
   );
 };

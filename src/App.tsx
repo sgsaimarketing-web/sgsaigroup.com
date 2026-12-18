@@ -73,9 +73,10 @@ function AppRouter() {
   }, []);
 
   const handleNavigateAdmin = useCallback(
-    (route: AdminRoute, options?: { replace?: boolean }) => {
+    (route: AdminRoute, options?: { replace?: boolean; search?: string }) => {
       setCurrentRoute(route);
-      updateUrlWithoutReload(route, options?.replace ? 'replace' : 'push');
+      const searchSuffix = options?.search || '';
+      updateUrlWithoutReload(`${route}${searchSuffix}`, options?.replace ? 'replace' : 'push');
       if (typeof window !== 'undefined') {
         window.scrollTo({ top: 0, behavior: 'auto' });
       }

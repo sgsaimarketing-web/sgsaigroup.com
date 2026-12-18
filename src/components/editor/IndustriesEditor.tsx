@@ -1,6 +1,6 @@
 import React from 'react';
 import { useSiteContent } from '../../context/ContentContext.tsx';
-import { MediaControl } from './MediaControl.tsx';
+import { CoverImageEditor } from './CoverImageEditor.tsx';
 import { DeviceLayoutControl } from './DeviceLayoutControl.tsx';
 import { Briefcase, Plus, Trash2, ArrowUp, ArrowDown } from 'lucide-react';
 import { IndustryItem } from '../../data/siteContent.ts';
@@ -213,19 +213,33 @@ export const IndustriesEditor: React.FC = () => {
               />
             </div>
 
-            <MediaControl
-              label="Track Photography"
-              url={item.image}
-              focalPoint={item.focalPoint || 'center'}
-              aspectRatio={item.cropAspect || '16:10'}
-              fit="cover"
-              allowVideo={false}
-              responsiveMedia={item.responsiveMedia}
-              onResponsiveChange={(next) => updateItem(idx, { responsiveMedia: next })}
-              onChange={(patch) => {
+            <CoverImageEditor
+              label="Track Photography & Responsive Framing"
+              defaultAspectRatios={{ laptop: '16:10', tablet: '16:10', mobile: '4:3' }}
+              value={{
+                mediaUrl: item.image,
+                aspectRatio: item.cropAspect || 'auto',
+                customAspectRatio: item.customAspectRatio,
+                fit: item.fit || 'cover',
+                focalPoint: item.focalPoint || 'center',
+                focalX: item.focalX,
+                focalY: item.focalY,
+                zoom: item.zoom,
+                crop: item.crop,
+                responsiveMedia: item.responsiveMedia,
+              }}
+              onChange={(next) => {
                 updateItem(idx, {
-                  image: patch.url || item.image,
-                  focalPoint: patch.focalPoint ?? item.focalPoint,
+                  image: next.mediaUrl || item.image,
+                  cropAspect: next.aspectRatio,
+                  customAspectRatio: next.customAspectRatio,
+                  fit: next.fit,
+                  focalPoint: next.focalPoint,
+                  focalX: next.focalX,
+                  focalY: next.focalY,
+                  zoom: next.zoom,
+                  crop: next.crop,
+                  responsiveMedia: next.responsiveMedia,
                 });
               }}
             />
