@@ -12,6 +12,8 @@
       "/sitemap.xml",
       "/llms.txt",
       "/api/public-config",
+      "/api/health",
+      "/api/admin/diagnostics",
       "/api/enquiry",
       "/api/enquiry-retry",
       "/services/*",

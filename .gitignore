@@ -11,3 +11,7 @@ data/cms-admin.json
 *.tar.gz
 *.bak
 
+
+.aistudio/
+data/site-content-draft.json
+data/media-library.json
