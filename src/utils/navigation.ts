@@ -7,6 +7,7 @@
 export type AdminRoute =
   | '/admin'
   | '/admin/dashboard'
+  | '/admin/enquiries'
   | '/admin/content'
   | '/admin/portfolio'
   | '/admin/showreel'
@@ -26,6 +27,7 @@ export type SupportedRoute = PublicRoute | AdminRoute;
 const ADMIN_ROUTE_SET = new Set<string>([
   '/admin',
   '/admin/dashboard',
+  '/admin/enquiries',
   '/admin/content',
   '/admin/portfolio',
   '/admin/showreel',

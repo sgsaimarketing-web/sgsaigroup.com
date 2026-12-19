@@ -1,6 +1,7 @@
 import React, { useMemo, useState, useEffect, Suspense, lazy } from 'react';
 import {
   FolderKanban,
+  Inbox,
   FileEdit,
   Film,
   Images,
@@ -219,6 +220,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateAdmin 
   ];
 
   const quickActions = [
+    {
+      title: 'Enquiries & Lead Conversion',
+      description: 'Review incoming leads, filter by service or alert status, update follow-up stages, and inspect attribution.',
+      route: '/admin/enquiries' as AdminRoute,
+      view: 'enquiries' as AdminNavView,
+      icon: Inbox,
+    },
     {
       title: 'Website Content',
       description: 'Edit Hero messaging, Who We Are, Industries, Expertise, Contact, and SEO settings.',

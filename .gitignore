@@ -7,11 +7,8 @@ coverage/
 .env*
 !.env.example
 data/cms-admin.json
+data/dev-enquiries.json
 .wrangler/
 *.tar.gz
 *.bak
 
-
-.aistudio/
-data/site-content-draft.json
-data/media-library.json
