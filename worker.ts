@@ -20,6 +20,12 @@ import {
   validateEnquiryPayload,
 } from './src/utils/enquiryValidation.ts';
 import { buildEnquiryNotificationSubject } from './src/utils/brandAudit.ts';
+import {
+  dispatchEnquiryEmailAndPersistOutcome,
+  executeAtomicEnquiryRetry,
+  verifySupabaseCmsAdminSession,
+  type ServiceEnquiryRecord,
+} from './src/lib/enquiryRetryService.ts';
 
 interface AssetsBinding {
   fetch(input: Request | URL | string): Promise<Response>;
@@ -61,26 +67,9 @@ interface PublicSupabaseConfig {
   anonKey: string;
 }
 
-interface EnquiryRowRecord {
-  id: string;
-  name: string;
-  email: string;
-  phone_or_whatsapp: string | null;
-  engagement_pathway: string | null;
-  service_category: string;
-  message: string;
-  source_page: string | null;
-  utm_source: string | null;
-  utm_medium: string | null;
-  utm_campaign: string | null;
-  notification_status?: string;
-  notification_attempts?: number;
-  notification_error?: string | null;
-}
+type EnquiryRowRecord = ServiceEnquiryRecord;
 
 const SUPABASE_FETCH_TIMEOUT_MS = 2500;
-const VERIFIED_RESEND_FROM =
-  'SGS AI Group — Website Enquiries <enquiries@notify.sgsaigroup.com>';
 let cachedExtractedSupabaseConfig: PublicSupabaseConfig | null | undefined;
 
 const SECURITY_HEADERS: Record<string, string> = {
@@ -363,117 +352,7 @@ async function checkAndIncrementEdgeRateLimit(
   return { limited: false, cacheReq, nextCount };
 }
 
-async function sendEnquiryNotificationAndRecord(params: {
-  enquiry: EnquiryRowRecord;
-  resendKey: string;
-  notifyEmail: string;
-  supabaseOrigin: string;
-  serviceRoleKey: string;
-}): Promise<{ ok: boolean; status: 'sent' | 'failed'; messageId?: string; error?: string }> {
-  const { enquiry, resendKey, notifyEmail, supabaseOrigin, serviceRoleKey } = params;
-  const attemptAt = new Date().toISOString();
-  const nextAttempts = (enquiry.notification_attempts ?? 0) + 1;
-  const safeSubject = sanitizeSingleLineHeader(
-    buildEnquiryNotificationSubject(enquiry),
-    160
-  );
-  const safeReplyTo = sanitizeSingleLineHeader(enquiry.email, 254);
-
-  const plainText =
-    `SGS AI Group — Verified Website Enquiry\n` +
-    `Reference ID: ${enquiry.id}\n\n` +
-    `Name: ${enquiry.name}\n` +
-    `Email: ${enquiry.email}\n` +
-    `WhatsApp/Phone: ${enquiry.phone_or_whatsapp || 'Not provided'}\n` +
-    `Engagement Scope: ${enquiry.engagement_pathway || 'Not specified'}\n` +
-    `Objective: ${enquiry.service_category}\n` +
-    (enquiry.source_page ? `Landing Page: ${enquiry.source_page}\n` : '') +
-    (enquiry.utm_source
-      ? `Campaign Source: ${enquiry.utm_source}${enquiry.utm_medium ? ` / ${enquiry.utm_medium}` : ''}${enquiry.utm_campaign ? ` (${enquiry.utm_campaign})` : ''}\n`
-      : '') +
-    `\nProject Brief:\n${enquiry.message}\n`;
-
-  const htmlBody =
-    `<div style="font-family:Inter,Arial,sans-serif;color:#101318;line-height:1.5;max-width:640px;">` +
-    `<h2 style="margin:0 0 12px;font-size:18px;">New Website Enquiry — SGS AI Group</h2>` +
-    `<p style="margin:0 0 16px;font-size:12px;color:#64748B;">Reference ID: <code>${escapeEmailHtml(enquiry.id)}</code></p>` +
-    `<table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:16px;">` +
-    `<tr><td style="padding:6px 8px;border:1px solid #E2E8F0;font-weight:600;">Name</td><td style="padding:6px 8px;border:1px solid #E2E8F0;">${escapeEmailHtml(enquiry.name)}</td></tr>` +
-    `<tr><td style="padding:6px 8px;border:1px solid #E2E8F0;font-weight:600;">Email</td><td style="padding:6px 8px;border:1px solid #E2E8F0;">${escapeEmailHtml(enquiry.email)}</td></tr>` +
-    `<tr><td style="padding:6px 8px;border:1px solid #E2E8F0;font-weight:600;">WhatsApp / Phone</td><td style="padding:6px 8px;border:1px solid #E2E8F0;">${escapeEmailHtml(enquiry.phone_or_whatsapp || 'Not provided')}</td></tr>` +
-    `<tr><td style="padding:6px 8px;border:1px solid #E2E8F0;font-weight:600;">Engagement Scope</td><td style="padding:6px 8px;border:1px solid #E2E8F0;">${escapeEmailHtml(enquiry.engagement_pathway || 'Not specified')}</td></tr>` +
-    `<tr><td style="padding:6px 8px;border:1px solid #E2E8F0;font-weight:600;">Objective</td><td style="padding:6px 8px;border:1px solid #E2E8F0;">${escapeEmailHtml(enquiry.service_category)}</td></tr>` +
-    `</table>` +
-    `<div style="padding:12px 14px;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:6px;white-space:pre-wrap;font-size:13px;">${escapeEmailHtml(enquiry.message)}</div>` +
-    `</div>`;
-
-  let status: 'sent' | 'failed' = 'failed';
-  let messageId: string | undefined;
-  let errorText: string | undefined;
-
-  const idempotencyKey =
-    (enquiry.notification_attempts ?? 0) > 0 &&
-    typeof enquiry.notification_error === 'string' &&
-    enquiry.notification_error.startsWith('Resend HTTP ')
-      ? `enquiry-${enquiry.id}-attempt-${nextAttempts}`
-      : `enquiry-${enquiry.id}`;
-
-  try {
-    const resendRes = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${resendKey}`,
-        'Content-Type': 'application/json',
-        'Idempotency-Key': idempotencyKey,
-      },
-      body: JSON.stringify({
-        from: VERIFIED_RESEND_FROM,
-        to: [notifyEmail],
-        reply_to: safeReplyTo,
-        subject: safeSubject,
-        text: plainText,
-        html: htmlBody,
-      }),
-    });
-
-    if (resendRes.ok) {
-      const resendData = (await resendRes.json().catch(() => ({}))) as { id?: string };
-      status = 'sent';
-      messageId = typeof resendData.id === 'string' ? resendData.id.slice(0, 120) : undefined;
-    } else {
-      const errBody = await resendRes.text().catch(() => '');
-      errorText = `Resend HTTP ${resendRes.status}${errBody ? `: ${errBody.slice(0, 320)}` : ''}`.slice(0, 500);
-    }
-  } catch (err) {
-    errorText = (err instanceof Error ? err.message : 'Resend network error').slice(0, 500);
-  }
-
-  try {
-    await fetch(
-      `${supabaseOrigin}/rest/v1/contact_enquiries?id=eq.${encodeURIComponent(enquiry.id)}`,
-      {
-        method: 'PATCH',
-        headers: {
-          apikey: serviceRoleKey,
-          Authorization: `Bearer ${serviceRoleKey}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          notification_status: status,
-          notification_attempts: nextAttempts,
-          notification_last_attempt_at: attemptAt,
-          notification_sent_at: status === 'sent' ? attemptAt : null,
-          notification_message_id: status === 'sent' ? messageId || null : null,
-          notification_error: status === 'sent' ? null : errorText || 'Email dispatch failed',
-        }),
-      }
-    );
-  } catch {
-    // Non-fatal: never throw out of background status patch
-  }
-
-  return { ok: status === 'sent', status, messageId, error: errorText };
-}
+// Email notification dispatch, timeout/reconciliation guards, and ownership verification live in src/lib/enquiryRetryService.ts
 
 async function handlePostEnquiry(
   request: Request,
@@ -841,12 +720,15 @@ async function handlePostEnquiry(
 
     if (insertedRow && resendKey && notifyEmail) {
       ctx.waitUntil(
-        sendEnquiryNotificationAndRecord({
+        dispatchEnquiryEmailAndPersistOutcome({
           enquiry: insertedRow,
           resendKey,
           notifyEmail,
           supabaseOrigin,
           serviceRoleKey,
+          expectedStatus: 'pending',
+          expectedAttempts: 0,
+          nextAttempts: 1,
         })
       );
     }
@@ -874,49 +756,6 @@ async function handlePostEnquiry(
   }
 }
 
-async function verifyAdminBearerFromWorker(
-  request: Request,
-  supabaseOrigin: string,
-  serviceRoleKey: string,
-  anonKey: string
-): Promise<string | null> {
-  const authHeader = request.headers.get('authorization') || '';
-  if (!authHeader.startsWith('Bearer ')) return null;
-  const jwt = authHeader.slice(7).trim();
-  if (!jwt) return null;
-
-  try {
-    const userRes = await fetch(`${supabaseOrigin}/auth/v1/user`, {
-      method: 'GET',
-      headers: {
-        apikey: anonKey || serviceRoleKey,
-        Authorization: `Bearer ${jwt}`,
-      },
-    });
-    if (!userRes.ok) return null;
-    const userJson = (await userRes.json()) as { email?: string };
-    const email = typeof userJson.email === 'string' ? userJson.email.trim().toLowerCase() : '';
-    if (!email) return null;
-
-    const adminRes = await fetch(
-      `${supabaseOrigin}/rest/v1/cms_admins?email=ilike.${encodeURIComponent(email)}&select=email`,
-      {
-        method: 'GET',
-        headers: {
-          apikey: serviceRoleKey,
-          Authorization: `Bearer ${serviceRoleKey}`,
-          Accept: 'application/json',
-        },
-      }
-    );
-    if (!adminRes.ok) return null;
-    const admins = (await adminRes.json()) as Array<{ email?: string }>;
-    return Array.isArray(admins) && admins.length > 0 ? email : null;
-  } catch {
-    return null;
-  }
-}
-
 async function handleRetryEnquiryNotification(
   request: Request,
   env: WorkerEnv,
@@ -928,21 +767,23 @@ async function handleRetryEnquiryNotification(
   const resendKey = env.RESEND_API_KEY?.trim() || '';
   const notifyEmail = env.ENQUIRY_NOTIFY_EMAIL?.trim() || '';
 
-  if (!supabaseOrigin || !serviceRoleKey) {
+  if (!supabaseOrigin || !serviceRoleKey || !publicCfg?.anonKey) {
     return jsonResponse(
       { success: false, error: 'Server Supabase configuration missing.' },
       503
     );
   }
 
-  const adminEmail = await verifyAdminBearerFromWorker(
-    request,
+  const adminAuth = await verifySupabaseCmsAdminSession({
+    authorizationHeader: request.headers.get('authorization'),
     supabaseOrigin,
-    serviceRoleKey,
-    publicCfg?.anonKey || ''
-  );
-  if (!adminEmail) {
-    return jsonResponse({ success: false, error: 'Unauthorized: CMS admin token required.' }, 401);
+    anonKey: publicCfg.anonKey,
+  });
+  if (!adminAuth.ok) {
+    return jsonResponse(
+      { success: false, error: adminAuth.reason || 'Unauthorized: CMS admin token required.' },
+      adminAuth.httpStatus
+    );
   }
 
   let body: { enquiryId?: unknown } = {};
@@ -963,52 +804,26 @@ async function handleRetryEnquiryNotification(
     );
   }
 
-  const rowRes = await fetch(
-    `${supabaseOrigin}/rest/v1/contact_enquiries?id=eq.${encodeURIComponent(body.enquiryId)}&select=*`,
-    {
-      method: 'GET',
-      headers: {
-        apikey: serviceRoleKey,
-        Authorization: `Bearer ${serviceRoleKey}`,
-        Accept: 'application/json',
-      },
-    }
-  );
-
-  if (!rowRes.ok) {
-    return jsonResponse({ success: false, error: 'Unable to load enquiry record.' }, 502);
-  }
-
-  const rows = (await rowRes.json()) as EnquiryRowRecord[];
-  const enquiry = Array.isArray(rows) ? rows[0] : null;
-  if (!enquiry) {
-    return jsonResponse({ success: false, error: 'Enquiry not found.' }, 404);
-  }
-
-  if (enquiry.notification_status === 'sent') {
-    return jsonResponse({
-      success: true,
-      alreadySent: true,
-      notification_status: 'sent',
-    }, 200);
-  }
-
-  const result = await sendEnquiryNotificationAndRecord({
-    enquiry,
-    resendKey,
-    notifyEmail,
+  const outcome = await executeAtomicEnquiryRetry({
+    enquiryId: body.enquiryId,
     supabaseOrigin,
     serviceRoleKey,
+    resendKey,
+    notifyEmail,
   });
 
   return jsonResponse(
     {
-      success: result.ok,
-      notification_status: result.status,
-      notification_message_id: result.messageId || null,
-      error: result.error || null,
+      success: outcome.ok,
+      alreadySent: outcome.alreadySent,
+      code: outcome.code,
+      reconciliationRequired: outcome.reconciliationRequired,
+      sentByProvider: outcome.sentByProvider,
+      notification_status: outcome.status,
+      notification_message_id: outcome.messageId || null,
+      error: outcome.error || null,
     },
-    result.ok ? 200 : 502
+    outcome.httpStatus
   );
 }
 
@@ -1028,14 +843,16 @@ async function handleAdminDiagnostics(
     );
   }
 
-  const adminEmail = await verifyAdminBearerFromWorker(
-    request,
+  const adminAuth = await verifySupabaseCmsAdminSession({
+    authorizationHeader: request.headers.get('authorization'),
     supabaseOrigin,
-    serviceRoleKey,
-    publicCfg.anonKey
-  );
-  if (!adminEmail) {
-    return jsonResponse({ success: false, error: 'Unauthorized: CMS admin token required.' }, 401);
+    anonKey: publicCfg.anonKey,
+  });
+  if (!adminAuth.ok) {
+    return jsonResponse(
+      { success: false, error: adminAuth.reason || 'Unauthorized: CMS admin token required.' },
+      adminAuth.httpStatus
+    );
   }
 
   let enquiryStoreReachable = false;

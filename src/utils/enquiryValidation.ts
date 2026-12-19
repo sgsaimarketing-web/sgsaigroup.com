@@ -65,6 +65,30 @@ export const ALLOWED_ENGAGEMENT_PATHWAYS = new Set<string>([
 
 const EMAIL_REGEX = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+$/;
 
+export function isValidEmailAddress(raw: unknown): raw is string {
+  if (typeof raw !== 'string') return false;
+  if (/[\r\n\u0000-\u001F\u007F]/.test(raw)) return false;
+  const email = raw.trim();
+  if (!email || email.length > 254 || !EMAIL_REGEX.test(email)) return false;
+  const atIdx = email.indexOf('@');
+  if (atIdx <= 0 || atIdx !== email.lastIndexOf('@')) return false;
+  const local = email.slice(0, atIdx);
+  const domain = email.slice(atIdx + 1);
+  if (local.length > 64 || local.startsWith('.') || local.endsWith('.') || local.includes('..')) {
+    return false;
+  }
+  if (domain.length > 253 || domain.includes('..')) return false;
+  const labels = domain.split('.');
+  if (labels.length < 2) return false;
+  for (const label of labels) {
+    if (!label || label.length > 63 || label.startsWith('-') || label.endsWith('-')) {
+      return false;
+    }
+  }
+  const tld = labels[labels.length - 1];
+  return /^[a-zA-Z]{2,}$/.test(tld) || /^xn--[a-zA-Z0-9]{2,}$/.test(tld);
+}
+
 function cleanOptionalText(val: unknown, maxLen: number): string | null {
   if (typeof val !== 'string') return null;
   const cleaned = val.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '').trim();
@@ -133,7 +157,7 @@ export function validateEnquiryPayload(
 
   const emailRaw = cleanOptionalText(body.email, 254) || '';
   const email = emailRaw.toLowerCase();
-  if (!email || !EMAIL_REGEX.test(email)) {
+  if (!isValidEmailAddress(email)) {
     fieldErrors.email = 'Please enter a valid work or business email address.';
   }
 

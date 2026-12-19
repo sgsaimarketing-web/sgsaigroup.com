@@ -4,6 +4,7 @@ import { AdminErrorBoundary } from './AdminErrorBoundary.tsx';
 import { AdminLoginPage } from './AdminLoginPage.tsx';
 import { AdminLayout, AdminNavView } from './AdminLayout.tsx';
 import { AdminDashboard } from './AdminDashboard.tsx';
+import { AdminEnquiriesPage } from './AdminEnquiriesPage.tsx';
 import { AdminContentPage } from './AdminContentPage.tsx';
 import { AdminPortfolioPage } from './AdminPortfolioPage.tsx';
 import { AdminShowreelPage } from './AdminShowreelPage.tsx';
@@ -64,7 +65,9 @@ export const AdminPortalRouter: React.FC<AdminPortalRouterProps> = ({
   );
 
   const activeNavView: AdminNavView =
-    currentRoute === '/admin/content'
+    currentRoute === '/admin/enquiries'
+      ? 'enquiries'
+      : currentRoute === '/admin/content'
       ? 'content'
       : currentRoute === '/admin/portfolio'
       ? portfolioView
@@ -99,6 +102,7 @@ export const AdminPortalRouter: React.FC<AdminPortalRouterProps> = ({
             {currentRoute === '/admin/dashboard' && (
               <AdminDashboard onNavigateAdmin={handleNavigateInPortal} />
             )}
+            {currentRoute === '/admin/enquiries' && <AdminEnquiriesPage />}
             {currentRoute === '/admin/content' && <AdminContentPage />}
             {currentRoute === '/admin/portfolio' && (
               <AdminPortfolioPage mode={portfolioView} />

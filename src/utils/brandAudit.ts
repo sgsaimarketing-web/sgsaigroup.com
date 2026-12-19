@@ -109,8 +109,12 @@ export function isValidPhoneOrWhatsapp(raw: unknown): boolean {
   const cleaned = raw.replace(/[\u0000-\u001F\u007F]/g, '').trim();
   if (!cleaned || cleaned.length > 40) return false;
   if (!/^[+\d()\s.-]+$/.test(cleaned)) return false;
+  if (cleaned.indexOf('+', 1) !== -1) return false;
+  if (!/\d$/.test(cleaned)) return false;
   const digits = cleaned.replace(/\D/g, '');
-  return digits.length >= 7 && digits.length <= 15;
+  if (digits.length < 7 || digits.length > 15) return false;
+  if (/^(\d)\1+$/.test(digits)) return false;
+  return true;
 }
 
 export interface BrandAuditSummaryInput {

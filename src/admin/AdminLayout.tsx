@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
   LayoutDashboard,
+  Inbox,
   FileEdit,
   FolderKanban,
   Briefcase,
@@ -22,6 +23,7 @@ import type { AdminRoute } from '../utils/navigation.ts';
 
 export type AdminNavView =
   | 'dashboard'
+  | 'enquiries'
   | 'content'
   | 'work'
   | 'case-studies'
@@ -145,6 +147,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
     icon: React.ComponentType<{ className?: string }>;
   }> = [
     { id: 'dashboard', label: 'Dashboard', route: '/admin/dashboard', icon: LayoutDashboard },
+    { id: 'enquiries', label: 'Enquiries', route: '/admin/enquiries', icon: Inbox },
     { id: 'content', label: 'Website Content', route: '/admin/content', icon: FileEdit },
     { id: 'work', label: 'Selected Work', route: '/admin/portfolio', icon: FolderKanban },
     { id: 'case-studies', label: 'Case Studies', route: '/admin/portfolio', icon: Briefcase },

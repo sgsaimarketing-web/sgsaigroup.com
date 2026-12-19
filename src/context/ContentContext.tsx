@@ -54,10 +54,20 @@ import {
   executeSafeDraftDiscard,
   isDraftConflictRpcError,
 } from '../lib/cmsPublishing.ts';
+import {
+  DRAFT_BASELINE_META_KEY,
+  evaluateDraftPersistenceGate,
+  parsePersistedDraftBaseline,
+  resolveAuthorizedDraftRecovery,
+  serializePersistedDraftBaseline,
+  validatePersistedDraftBaseline,
+  type PersistedDraftBaseline,
+} from '../lib/cmsDraftRecovery.ts';
 
 export const CODEBASE_CONTENT_VERSION = '2026-12-07-v13-portfolio-editorial';
 const DRAFT_STORAGE_KEY = 'sgs_site_content_draft_v5';
 const DRAFT_DIRTY_FLAG_KEY = 'sgs_site_content_dirty_v1';
+const LEGACY_BASELINE_UPDATED_AT_KEY = 'sgs_site_content_baseline_at_v1';
 const PUBLIC_LIVE_CACHE_KEY = 'sgs_public_live_cache_v1';
 
 export const DEFAULT_SITE_DATA: SiteData = {
@@ -1555,15 +1565,117 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const lastPublishedEpochRef = useRef<number>(-1);
   const remoteDraftUpdatedAtRef = useRef<string | null>(null);
   const remoteDraftHashRef = useRef<string | null>(null);
+  const authoritativeLiveUpdatedAtRef = useRef<string | null>(null);
+  const persistedDirtyBaselineRef = useRef<PersistedDraftBaseline | null>(null);
+  const unresolvedConflictReasonRef = useRef<string | null>(null);
   const draftSaveQueueRef = useRef(createSerializedDraftQueue());
   const inFlightDraftSaveRef = useRef<Promise<{
     success: boolean;
     message: string;
+    conflict?: boolean;
     draftUpdatedAt?: string | null;
     draftHash?: string | null;
   }> | null>(null);
   const autoSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const createdBlobUrlsRef = useRef<Map<string, string>>(new Map());
+
+  const clearDirtyBaselineStorage = useCallback(() => {
+    persistedDirtyBaselineRef.current = null;
+    try {
+      localStorage.removeItem(DRAFT_BASELINE_META_KEY);
+      localStorage.removeItem(LEGACY_BASELINE_UPDATED_AT_KEY);
+    } catch {
+      // ignore
+    }
+    void removeFromIndexedDB(DRAFT_BASELINE_META_KEY);
+  }, []);
+
+  const replaceDirtyBaseline = useCallback((baseline: PersistedDraftBaseline | null) => {
+    const validated = validatePersistedDraftBaseline(baseline);
+    persistedDirtyBaselineRef.current = validated;
+    if (!validated) {
+      try {
+        localStorage.removeItem(DRAFT_BASELINE_META_KEY);
+        localStorage.removeItem(LEGACY_BASELINE_UPDATED_AT_KEY);
+      } catch {
+        // ignore
+      }
+      void removeFromIndexedDB(DRAFT_BASELINE_META_KEY);
+      return;
+    }
+    try {
+      safeSetLocalStorage(DRAFT_BASELINE_META_KEY, serializePersistedDraftBaseline(validated));
+      localStorage.removeItem(LEGACY_BASELINE_UPDATED_AT_KEY);
+    } catch {
+      // ignore
+    }
+    saveToIndexedDB(DRAFT_BASELINE_META_KEY, validated);
+  }, []);
+
+  const readPersistedDirtyBaseline = useCallback(async (): Promise<PersistedDraftBaseline | null> => {
+    try {
+      const fromLs = parsePersistedDraftBaseline(localStorage.getItem(DRAFT_BASELINE_META_KEY));
+      if (fromLs) {
+        return fromLs;
+      }
+    } catch {
+      // ignore localStorage read errors
+    }
+    const fromIdb = await loadFromIndexedDB<unknown>(DRAFT_BASELINE_META_KEY);
+    return validatePersistedDraftBaseline(fromIdb);
+  }, []);
+
+  const captureDirtyBaselineIfNeeded = useCallback(() => {
+    if (persistedDirtyBaselineRef.current) {
+      return;
+    }
+    try {
+      const existingLs = parsePersistedDraftBaseline(localStorage.getItem(DRAFT_BASELINE_META_KEY));
+      if (existingLs) {
+        persistedDirtyBaselineRef.current = existingLs;
+        return;
+      }
+    } catch {
+      // ignore
+    }
+
+    if (remoteDraftUpdatedAtRef.current && remoteDraftHashRef.current) {
+      replaceDirtyBaseline({
+        origin: 'remote_draft',
+        updatedAt: remoteDraftUpdatedAtRef.current,
+        draftHash: remoteDraftHashRef.current,
+      });
+      return;
+    }
+
+    if (authoritativeLiveUpdatedAtRef.current) {
+      replaceDirtyBaseline({
+        origin: 'remote_live',
+        updatedAt: authoritativeLiveUpdatedAtRef.current,
+        draftHash: null,
+      });
+    }
+  }, [replaceDirtyBaseline]);
+
+  const blockIfUnresolvedConflict = useCallback((forceOverwrite = false): string | null => {
+    const gate = evaluateDraftPersistenceGate({
+      unresolvedConflictReason: unresolvedConflictReasonRef.current,
+      forceOverwrite,
+    });
+    if (!gate.allowed) {
+      setDraftConflict((prev) =>
+        prev || {
+          message: gate.message,
+          remoteUpdatedAt: null,
+          detectedAt: new Date().toISOString(),
+        }
+      );
+      setSaveStatus('error');
+      setSaveErrorMessage(gate.message);
+      return gate.message;
+    }
+    return null;
+  }, []);
 
   const getActiveBlobUrlSet = useCallback(() => {
     return new Set<string>(createdBlobUrlsRef.current.values());
@@ -1645,12 +1757,12 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
           }
         }
 
-        // Fallback check: direct allowlist query in public.cms_admins
+        // Fallback check: exact lowercase match in public.cms_admins (never wildcard ilike)
         if (email) {
           const { data, error } = await supabase
             .from('cms_admins')
             .select('email')
-            .ilike('email', email.trim())
+            .eq('email', email.trim().toLowerCase())
             .maybeSingle();
 
           if (!error && data?.email) {
@@ -1909,6 +2021,9 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
                 const hydrated = hydrateSiteData(row.data as Partial<SiteData>);
                 hasAuthoritativeRemoteRef.current = true;
                 writePublicLiveCache(hydrated);
+                if (typeof row.updated_at === 'string' && row.updated_at.trim()) {
+                  authoritativeLiveUpdatedAtRef.current = row.updated_at.trim();
+                }
                 setSiteDataState(hydrated);
                 setPublishedBaselineJson(JSON.stringify(hydrated));
                 setSaveStatus('saved');
@@ -1929,10 +2044,19 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
                 const hydrated = hydrateSiteData(json.data);
                 hasAuthoritativeRemoteRef.current = true;
                 writePublicLiveCache(hydrated);
+                const liveUpdatedAt =
+                  typeof json.updatedAt === 'string' && json.updatedAt.trim()
+                    ? json.updatedAt.trim()
+                    : typeof json.savedAt === 'string' && json.savedAt.trim()
+                      ? json.savedAt.trim()
+                      : null;
+                if (liveUpdatedAt) {
+                  authoritativeLiveUpdatedAtRef.current = liveUpdatedAt;
+                }
                 setSiteDataState(hydrated);
                 setPublishedBaselineJson(JSON.stringify(hydrated));
                 setSaveStatus('saved');
-                setLastSavedAt(new Date());
+                setLastSavedAt(liveUpdatedAt ? new Date(liveUpdatedAt) : new Date());
                 return;
               }
             }
@@ -1976,94 +2100,183 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
           hasDirtyLocalDraft = false;
         }
 
-        if (hasDirtyLocalDraft) {
-          const idbDraft = await loadFromIndexedDB<SiteData>(DRAFT_STORAGE_KEY);
-          if (idbDraft && idbDraft.caseStudies && isMounted) {
-            const recovered = await rehydrateOfflineVideoBlobs(idbDraft);
-            if (isMounted) {
-              setSiteDataState(hydrateSiteData(recovered, getActiveBlobUrlSet()));
-              setSaveStatus('saved');
-              return;
-            }
-          }
-        }
+        const [idbDraft, localBaseline] = await Promise.all([
+          loadFromIndexedDB<SiteData>(DRAFT_STORAGE_KEY),
+          hasDirtyLocalDraft ? readPersistedDirtyBaseline() : Promise.resolve(null),
+        ]);
+        const recoveredLocal =
+          idbDraft && idbDraft.caseStudies ? await rehydrateOfflineVideoBlobs(idbDraft) : null;
 
-        // Check authoritative remote draft row/file so drafts sync safely without altering live visitors
+        let rpcSucceeded = false;
+        let rpcErrorMessage: string | null = null;
+        let remoteState: {
+          has_draft?: boolean;
+          data?: Partial<SiteData> | null;
+          updated_at?: string | null;
+          draft_hash?: string | null;
+        } | null = null;
+        let remoteLiveUpdatedAt: string | null = null;
+
         if (storageBackend === 'supabase') {
           const supabase = getSupabaseClient();
           if (supabase) {
-            const { data: statePayload, error: stateErr } = await supabase.rpc(
-              'get_site_content_draft_state'
-            );
-            if (
-              !stateErr &&
-              statePayload &&
-              typeof statePayload === 'object' &&
-              (statePayload as { has_draft?: boolean; data?: unknown }).has_draft &&
-              (statePayload as { data?: unknown }).data &&
-              isMounted
-            ) {
-              const parsedState = statePayload as {
-                data: Partial<SiteData>;
-                updated_at?: string | null;
-                draft_hash?: string | null;
-              };
-              const hydratedDraft = hydrateSiteData(parsedState.data);
-              remoteDraftUpdatedAtRef.current = parsedState.updated_at || null;
-              remoteDraftHashRef.current = parsedState.draft_hash || null;
-              setSiteDataState(hydratedDraft);
-              setSaveStatus('saved');
-              setDraftConflict(null);
-              setLastSavedAt(
-                parsedState.updated_at ? new Date(parsedState.updated_at) : new Date()
-              );
-              return;
+            const [{ data: statePayload, error: stateErr }, { data: liveRow }] = await Promise.all([
+              supabase.rpc('get_site_content_draft_state'),
+              supabase
+                .from('site_content')
+                .select('updated_at')
+                .eq('id', SUPABASE_SITE_ROW_ID)
+                .maybeSingle(),
+            ]);
+
+            remoteLiveUpdatedAt =
+              typeof liveRow?.updated_at === 'string' && liveRow.updated_at.trim()
+                ? liveRow.updated_at.trim()
+                : null;
+            if (remoteLiveUpdatedAt) {
+              authoritativeLiveUpdatedAtRef.current = remoteLiveUpdatedAt;
             }
 
-            const { data: draftRow, error } = await supabase
-              .from('site_content')
-              .select('data, updated_at')
-              .eq('id', SUPABASE_DRAFT_ROW_ID)
-              .maybeSingle();
-
-            if (!error && draftRow?.data && isMounted) {
-              const hydratedDraft = hydrateSiteData(draftRow.data as Partial<SiteData>);
-              remoteDraftUpdatedAtRef.current = draftRow.updated_at || null;
-              remoteDraftHashRef.current = null;
-              setSiteDataState(hydratedDraft);
-              setSaveStatus('saved');
-              setDraftConflict(null);
-              setLastSavedAt(draftRow.updated_at ? new Date(draftRow.updated_at) : new Date());
-              return;
+            if (!stateErr && statePayload && typeof statePayload === 'object') {
+              rpcSucceeded = true;
+              remoteState = statePayload as typeof remoteState;
+            } else {
+              rpcSucceeded = false;
+              rpcErrorMessage =
+                stateErr?.message ||
+                'Authoritative draft concurrency metadata could not be verified.';
             }
           }
         } else {
-          const res = await fetch('/api/draft', {
-            cache: 'no-store',
-            headers: { ...getCmsAuthHeaders() },
-          });
-          if (res.ok) {
-            const json = await res.json();
-            if (json?.hasDraft && json?.data && isMounted) {
-              const hydratedDraft = hydrateSiteData(json.data);
-              remoteDraftUpdatedAtRef.current = json.updatedAt || null;
-              remoteDraftHashRef.current = json.draftHash || null;
-              setSiteDataState(hydratedDraft);
-              setSaveStatus('saved');
-              if (json.updatedAt) setLastSavedAt(new Date(json.updatedAt));
-              return;
+          const [draftRes, liveRes] = await Promise.all([
+            fetch('/api/draft', {
+              cache: 'no-store',
+              headers: { ...getCmsAuthHeaders() },
+            }),
+            fetch('/api/content', { cache: 'no-store' }).catch(() => null),
+          ]);
+
+          if (liveRes && liveRes.ok) {
+            const liveJson = await liveRes.json().catch(() => null);
+            const liveTs =
+              typeof liveJson?.updatedAt === 'string' && liveJson.updatedAt.trim()
+                ? liveJson.updatedAt.trim()
+                : null;
+            if (liveTs) {
+              remoteLiveUpdatedAt = liveTs;
+              authoritativeLiveUpdatedAtRef.current = liveTs;
             }
+          }
+
+          if (draftRes.ok) {
+            const json = await draftRes.json();
+            rpcSucceeded = true;
+            remoteState = {
+              has_draft: Boolean(json?.hasDraft && json?.data),
+              data: json?.data || null,
+              updated_at: json?.updatedAt || null,
+              draft_hash: json?.draftHash || null,
+            };
+          } else {
+            rpcSucceeded = false;
+            rpcErrorMessage = `Unable to load draft metadata (HTTP ${draftRes.status}).`;
           }
         }
 
-        if (!hasAuthoritativeRemoteRef.current) {
-          const idbDraft = await loadFromIndexedDB<SiteData>(DRAFT_STORAGE_KEY);
-          if (idbDraft && idbDraft.caseStudies && isMounted) {
-            const recovered = await rehydrateOfflineVideoBlobs(idbDraft);
-            if (isMounted) {
-              setSiteDataState(hydrateSiteData(recovered, getActiveBlobUrlSet()));
-            }
+        if (!isMounted) return;
+
+        const resolution = resolveAuthorizedDraftRecovery<Partial<SiteData>>({
+          storageBackend,
+          rpcSucceeded,
+          rpcErrorMessage,
+          remoteState,
+          remoteLiveUpdatedAt,
+          local: {
+            hasDirtyLocalDraft: Boolean(hasDirtyLocalDraft && recoveredLocal),
+            localData: recoveredLocal,
+            baseline: localBaseline,
+          },
+        });
+
+        if (resolution.action === 'error') {
+          remoteDraftUpdatedAtRef.current = null;
+          remoteDraftHashRef.current = null;
+          persistedDirtyBaselineRef.current = localBaseline;
+          if (hasDirtyLocalDraft && recoveredLocal) {
+            unresolvedConflictReasonRef.current = resolution.reason;
           }
+          setSaveStatus('error');
+          setSaveErrorMessage(resolution.reason);
+          return;
+        }
+
+        if (resolution.action === 'conflict') {
+          // Preserve ONLY the local draft's original OCC baseline if it came from remote_draft;
+          // NEVER adopt the conflicting remote revision's hash/timestamp onto stale local content.
+          if (localBaseline?.origin === 'remote_draft') {
+            remoteDraftUpdatedAtRef.current = localBaseline.updatedAt;
+            remoteDraftHashRef.current = localBaseline.draftHash;
+          } else {
+            remoteDraftUpdatedAtRef.current = null;
+            remoteDraftHashRef.current = null;
+          }
+          persistedDirtyBaselineRef.current = localBaseline;
+          unresolvedConflictReasonRef.current = resolution.reason;
+          setDraftConflict({
+            message: resolution.reason,
+            remoteUpdatedAt: resolution.conflictRemoteUpdatedAt,
+            detectedAt: new Date().toISOString(),
+          });
+          setSaveStatus('error');
+          setSaveErrorMessage(resolution.reason);
+          if (recoveredLocal) {
+            setSiteDataState(hydrateSiteData(recoveredLocal, getActiveBlobUrlSet()));
+          }
+          return;
+        }
+
+        if (resolution.action === 'restore_local_dirty') {
+          unresolvedConflictReasonRef.current = null;
+          replaceDirtyBaseline(resolution.baseline);
+          remoteDraftUpdatedAtRef.current = resolution.remoteUpdatedAt;
+          remoteDraftHashRef.current = resolution.remoteDraftHash;
+          setDraftConflict(null);
+          setSaveErrorMessage(null);
+          setSiteDataState(
+            hydrateSiteData(resolution.data as Partial<SiteData>, getActiveBlobUrlSet())
+          );
+          setSaveStatus('saved');
+          return;
+        }
+
+        if (resolution.action === 'restore_remote_draft') {
+          const hydratedDraft = hydrateSiteData(resolution.data as Partial<SiteData>);
+          unresolvedConflictReasonRef.current = null;
+          clearDirtyBaselineStorage();
+          try {
+            localStorage.removeItem(DRAFT_DIRTY_FLAG_KEY);
+          } catch {
+            // ignore
+          }
+          remoteDraftUpdatedAtRef.current = resolution.remoteUpdatedAt;
+          remoteDraftHashRef.current = resolution.remoteDraftHash;
+          setSiteDataState(hydratedDraft);
+          setSaveStatus('saved');
+          setSaveErrorMessage(null);
+          setDraftConflict(null);
+          setLastSavedAt(new Date(resolution.remoteUpdatedAt));
+          return;
+        }
+
+        unresolvedConflictReasonRef.current = null;
+        remoteDraftUpdatedAtRef.current = null;
+        remoteDraftHashRef.current = null;
+        setDraftConflict(null);
+        if (!hasDirtyLocalDraft) {
+          clearDirtyBaselineStorage();
+        }
+        if (!hasAuthoritativeRemoteRef.current && recoveredLocal) {
+          setSiteDataState(hydrateSiteData(recoveredLocal, getActiveBlobUrlSet()));
         }
       } catch (e) {
         console.warn('Authorized admin draft recovery error:', e);
@@ -2081,6 +2294,9 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
     rehydrateOfflineVideoBlobs,
     getActiveBlobUrlSet,
     getCmsAuthHeaders,
+    readPersistedDirtyBaseline,
+    replaceDirtyBaseline,
+    clearDirtyBaselineStorage,
   ]);
 
   // 2. Real-Time Cross-Device Sync (Supabase Realtime or Local Server SSE)
@@ -2179,6 +2395,11 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
         return { success: false, message: 'Administrator authentication required.' };
       }
 
+      const conflictMessage = blockIfUnresolvedConflict(false);
+      if (conflictMessage) {
+        return { success: false, message: conflictMessage };
+      }
+
       const rawSnapshot = overrideData || latestSiteDataRef.current;
       const cleanSnapshot = sanitizeForRemotePersistence(rawSnapshot);
       setSaveStatus('saving');
@@ -2208,9 +2429,17 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
         });
 
         if (res.ok) {
-          const nowIso = new Date().toISOString();
+          const json = await res.json().catch(() => null);
+          const nowIso =
+            (typeof json?.updatedAt === 'string' && json.updatedAt.trim()) ||
+            (typeof json?.savedAt === 'string' && json.savedAt.trim()) ||
+            new Date().toISOString();
           lastLocalEditTimestampRef.current = Date.now();
           hasAuthoritativeRemoteRef.current = true;
+          authoritativeLiveUpdatedAtRef.current = nowIso;
+          unresolvedConflictReasonRef.current = null;
+          clearDirtyBaselineStorage();
+          setDraftConflict(null);
           writePublicLiveCache(cleanSnapshot);
           setPublishedBaselineJson(JSON.stringify(cleanSnapshot));
           setSaveStatus('saved');
@@ -2243,7 +2472,7 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
         return { success: false, message: msg };
       }
     },
-    [storageBackend, adminEmail, getCmsAuthHeaders, verifySupabaseAdminUser]
+    [storageBackend, getCmsAuthHeaders, blockIfUnresolvedConflict, clearDirtyBaselineStorage]
   );
 
   const isPublishingRef = useRef<boolean>(false);
@@ -2262,6 +2491,11 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }> => {
       if (!isAuthorizedRef.current) {
         return { success: false, message: 'Administrator authentication required.' };
+      }
+
+      const preQueueConflict = blockIfUnresolvedConflict(Boolean(options?.forceOverwrite));
+      if (preQueueConflict) {
+        return { success: false, conflict: true, message: preQueueConflict };
       }
 
       const callEpoch = options?.epoch ?? draftEditEpochRef.current;
@@ -2285,6 +2519,11 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
         draftUpdatedAt?: string | null;
         draftHash?: string | null;
       }> => {
+        const inQueueConflict = blockIfUnresolvedConflict(Boolean(options?.forceOverwrite));
+        if (inQueueConflict) {
+          return { success: false, conflict: true, message: inQueueConflict };
+        }
+
         // Re-check queue ordering inside serialized execution so stale autosaves never overwrite newer edits or published live snapshots
         if (
           !options?.fromPublish &&
@@ -2306,6 +2545,7 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
         setSaveStatus('saving');
         setSaveErrorMessage(null);
 
+        captureDirtyBaselineIfNeeded();
         safeSetLocalStorage(DRAFT_DIRTY_FLAG_KEY, 'true');
         saveToIndexedDB(DRAFT_STORAGE_KEY, rawSnapshot);
         safeSetLocalStorage(DRAFT_STORAGE_KEY, JSON.stringify(cleanSnapshot));
@@ -2379,6 +2619,7 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
               const conflictMsg =
                 rpcError.message ||
                 'Another administrator session saved a newer remote draft. Your local draft is preserved safely.';
+              unresolvedConflictReasonRef.current = conflictMsg;
               setDraftConflict({
                 message: conflictMsg,
                 remoteUpdatedAt: null,
@@ -2417,12 +2658,14 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
             return { success: false, message: missingRpcMsg };
           }
 
+          unresolvedConflictReasonRef.current = null;
           remoteDraftUpdatedAtRef.current = authoritativeUpdatedAt;
           remoteDraftHashRef.current = authoritativeDraftHash;
           setDraftConflict(null);
 
-          // If a newer local edit happened while this save was in flight, keep dirty flag active
+          // If a newer local edit happened while this save was in flight, anchor the dirty local baseline to the newly saved remote revision
           if (callEpoch >= draftEditEpochRef.current || options?.forceOverwrite) {
+            clearDirtyBaselineStorage();
             try {
               localStorage.removeItem(DRAFT_DIRTY_FLAG_KEY);
             } catch {
@@ -2432,6 +2675,12 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
             if (authoritativeUpdatedAt) {
               setLastSavedAt(new Date(authoritativeUpdatedAt));
             }
+          } else if (authoritativeUpdatedAt && authoritativeDraftHash) {
+            replaceDirtyBaseline({
+              origin: 'remote_draft',
+              updatedAt: authoritativeUpdatedAt,
+              draftHash: authoritativeDraftHash,
+            });
           }
           return {
             success: true,
@@ -2475,11 +2724,13 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
             const json = await res.json().catch(() => null);
             const updatedAt = json?.updatedAt || new Date().toISOString();
             const draftHash = typeof json?.draftHash === 'string' ? json.draftHash : null;
+            unresolvedConflictReasonRef.current = null;
             remoteDraftUpdatedAtRef.current = updatedAt;
             remoteDraftHashRef.current = draftHash;
             setDraftConflict(null);
 
             if (callEpoch >= draftEditEpochRef.current || options?.forceOverwrite) {
+              clearDirtyBaselineStorage();
               try {
                 localStorage.removeItem(DRAFT_DIRTY_FLAG_KEY);
               } catch {
@@ -2487,6 +2738,12 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
               }
               setSaveStatus('saved');
               setLastSavedAt(new Date(updatedAt));
+            } else if (updatedAt && draftHash) {
+              replaceDirtyBaseline({
+                origin: 'remote_draft',
+                updatedAt,
+                draftHash,
+              });
             }
             return {
               success: true,
@@ -2499,6 +2756,7 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
           const errData = await res.json().catch(() => null);
           const msg = errData?.error || `Draft save failed (HTTP ${res.status})`;
           if (res.status === 409) {
+            unresolvedConflictReasonRef.current = msg;
             setDraftConflict({
               message: msg,
               remoteUpdatedAt:
@@ -2527,13 +2785,21 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
         }
       }
     },
-    [storageBackend, adminEmail, getCmsAuthHeaders]
+    [
+      storageBackend,
+      getCmsAuthHeaders,
+      blockIfUnresolvedConflict,
+      captureDirtyBaselineIfNeeded,
+      clearDirtyBaselineStorage,
+      replaceDirtyBaseline,
+    ]
   );
 
   const persistSnapshot = useCallback(
     (snapshot: SiteData) => {
       if (!isAuthorizedRef.current) return;
       cancelPendingAutoSave();
+      captureDirtyBaselineIfNeeded();
       draftEditEpochRef.current += 1;
       const editEpoch = draftEditEpochRef.current;
       lastLocalEditTimestampRef.current = Date.now();
@@ -2542,15 +2808,24 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
       safeSetLocalStorage(DRAFT_DIRTY_FLAG_KEY, 'true');
       saveToIndexedDB(DRAFT_STORAGE_KEY, snapshot);
       safeSetLocalStorage(DRAFT_STORAGE_KEY, JSON.stringify(snapshot));
+      if (blockIfUnresolvedConflict(false)) {
+        return;
+      }
       void saveDraftToRemote(snapshot, { epoch: editEpoch });
     },
-    [cancelPendingAutoSave, saveDraftToRemote]
+    [
+      cancelPendingAutoSave,
+      captureDirtyBaselineIfNeeded,
+      blockIfUnresolvedConflict,
+      saveDraftToRemote,
+    ]
   );
 
   // 4. State mutation handler with Undo/Redo & Debounced Private Draft Auto-Save
   const pushState = useCallback(
     (newState: SiteData) => {
       if (!isAuthorizedRef.current) return;
+      captureDirtyBaselineIfNeeded();
       const previous = latestSiteDataRef.current;
       draftEditEpochRef.current += 1;
       const editEpoch = draftEditEpochRef.current;
@@ -2559,21 +2834,35 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
       setUndoStack((prev) => [...prev.slice(-25), previous]);
       setRedoStack([]);
       setSiteDataState(newState);
-      setSaveStatus('saving');
 
       safeSetLocalStorage(DRAFT_DIRTY_FLAG_KEY, 'true');
       saveToIndexedDB(DRAFT_STORAGE_KEY, newState);
       safeSetLocalStorage(DRAFT_STORAGE_KEY, JSON.stringify(newState));
 
       cancelPendingAutoSave();
+      if (unresolvedConflictReasonRef.current) {
+        blockIfUnresolvedConflict(false);
+        return;
+      }
+
+      setSaveStatus('saving');
       autoSaveTimerRef.current = setTimeout(() => {
         autoSaveTimerRef.current = null;
-        if (isAuthorizedRef.current && !isPublishingRef.current) {
+        if (
+          isAuthorizedRef.current &&
+          !isPublishingRef.current &&
+          !unresolvedConflictReasonRef.current
+        ) {
           void saveDraftToRemote(newState, { epoch: editEpoch });
         }
       }, 600);
     },
-    [cancelPendingAutoSave, saveDraftToRemote]
+    [
+      cancelPendingAutoSave,
+      captureDirtyBaselineIfNeeded,
+      blockIfUnresolvedConflict,
+      saveDraftToRemote,
+    ]
   );
 
   const undo = useCallback(() => {
@@ -2762,6 +3051,11 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setIsPasscodeModalOpen(false);
     setUndoStack([]);
     setRedoStack([]);
+    unresolvedConflictReasonRef.current = null;
+    remoteDraftUpdatedAtRef.current = null;
+    remoteDraftHashRef.current = null;
+    setDraftConflict(null);
+    clearDirtyBaselineStorage();
     try {
       localStorage.removeItem(DRAFT_DIRTY_FLAG_KEY);
       localStorage.removeItem(DRAFT_STORAGE_KEY);
@@ -2777,12 +3071,15 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
         try {
           const { data: row, error } = await supabase
             .from('site_content')
-            .select('data')
+            .select('data, updated_at')
             .eq('id', SUPABASE_SITE_ROW_ID)
             .maybeSingle();
           if (!error && row?.data) {
             const live = hydrateSiteData(row.data as Partial<SiteData>);
             hasAuthoritativeRemoteRef.current = true;
+            if (typeof row.updated_at === 'string' && row.updated_at.trim()) {
+              authoritativeLiveUpdatedAtRef.current = row.updated_at.trim();
+            }
             setSiteDataState(live);
             setPublishedBaselineJson(JSON.stringify(live));
             return;
@@ -2799,6 +3096,9 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
           if (json?.data) {
             const live = hydrateSiteData(json.data);
             hasAuthoritativeRemoteRef.current = true;
+            if (typeof json.updatedAt === 'string' && json.updatedAt.trim()) {
+              authoritativeLiveUpdatedAtRef.current = json.updatedAt.trim();
+            }
             setSiteDataState(live);
             setPublishedBaselineJson(JSON.stringify(live));
             return;
@@ -2812,7 +3112,7 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
     hasAuthoritativeRemoteRef.current = false;
     setSiteDataState(DEFAULT_SITE_DATA);
     setPublishedBaselineJson(DEFAULT_SITE_DATA_JSON);
-  }, [storageBackend, cancelPendingAutoSave]);
+  }, [storageBackend, cancelPendingAutoSave, clearDirtyBaselineStorage]);
 
   const openPasscodeModal = useCallback(() => {
     if (typeof window === 'undefined') return;
@@ -2980,6 +3280,7 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const resetToDefaults = useCallback(() => {
     if (!isAuthorizedRef.current) return;
+    captureDirtyBaselineIfNeeded();
     removeFromIndexedDB(DRAFT_STORAGE_KEY);
     try {
       localStorage.removeItem(DRAFT_STORAGE_KEY);
@@ -2990,7 +3291,7 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setUndoStack((prev) => [...prev, latestSiteDataRef.current]);
     setRedoStack([]);
     persistSnapshot(DEFAULT_SITE_DATA);
-  }, [persistSnapshot]);
+  }, [captureDirtyBaselineIfNeeded, persistSnapshot]);
 
   const reloadLatestDraft = useCallback(async (): Promise<{
     success: boolean;
@@ -3017,37 +3318,38 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
         const { data: statePayload, error: stateErr } = await supabase.rpc(
           'get_site_content_draft_state'
         );
-        if (!stateErr && statePayload && typeof statePayload === 'object') {
-          const parsed = statePayload as {
-            has_draft?: boolean;
-            data?: Partial<SiteData> | null;
-            updated_at?: string | null;
-            draft_hash?: string | null;
-          };
-          if (parsed.has_draft && parsed.data) {
-            loadedDraftData = parsed.data;
-            loadedUpdatedAt = parsed.updated_at || null;
-            loadedHash = parsed.draft_hash || null;
-          }
-        } else {
-          const { data: draftRow, error: draftErr } = await supabase
-            .from('site_content')
-            .select('data, updated_at')
-            .eq('id', SUPABASE_DRAFT_ROW_ID)
-            .maybeSingle();
-          if (draftErr) {
+        if (stateErr || !statePayload || typeof statePayload !== 'object') {
+          const errMsg =
+            stateErr?.message ||
+            'Authoritative get_site_content_draft_state RPC failed. Reload aborted to preserve draft hash guarantees.';
+          setSaveStatus('error');
+          setSaveErrorMessage(errMsg);
+          return { success: false, message: errMsg };
+        }
+
+        const parsed = statePayload as {
+          has_draft?: boolean;
+          data?: Partial<SiteData> | null;
+          updated_at?: string | null;
+          draft_hash?: string | null;
+        };
+        if (parsed.has_draft && parsed.data) {
+          if (!parsed.updated_at || !parsed.draft_hash) {
+            const missingHashMsg =
+              'Remote draft exists without an authoritative timestamp or hash. Apply Phase 3 SQL migration before reloading.';
             setSaveStatus('error');
-            setSaveErrorMessage(draftErr.message);
-            return { success: false, message: draftErr.message };
+            setSaveErrorMessage(missingHashMsg);
+            return { success: false, message: missingHashMsg };
           }
-          if (draftRow?.data) {
-            loadedDraftData = draftRow.data as Partial<SiteData>;
-            loadedUpdatedAt = draftRow.updated_at || null;
-          }
+          loadedDraftData = parsed.data;
+          loadedUpdatedAt = parsed.updated_at;
+          loadedHash = parsed.draft_hash;
         }
 
         if (loadedDraftData) {
           const hydratedDraft = hydrateSiteData(loadedDraftData);
+          unresolvedConflictReasonRef.current = null;
+          clearDirtyBaselineStorage();
           remoteDraftUpdatedAtRef.current = loadedUpdatedAt;
           remoteDraftHashRef.current = loadedHash;
           latestSiteDataRef.current = hydratedDraft;
@@ -3081,6 +3383,11 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
         const hydratedLive = liveRow?.data
           ? hydrateSiteData(liveRow.data as Partial<SiteData>)
           : DEFAULT_SITE_DATA;
+        if (typeof liveRow?.updated_at === 'string' && liveRow.updated_at.trim()) {
+          authoritativeLiveUpdatedAtRef.current = liveRow.updated_at.trim();
+        }
+        unresolvedConflictReasonRef.current = null;
+        clearDirtyBaselineStorage();
         remoteDraftUpdatedAtRef.current = null;
         remoteDraftHashRef.current = null;
         latestSiteDataRef.current = hydratedLive;
@@ -3096,13 +3403,18 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
         } catch {
           // ignore
         }
+        safeSetLocalStorage(DRAFT_STORAGE_KEY, JSON.stringify(hydratedLive));
+        saveToIndexedDB(DRAFT_STORAGE_KEY, hydratedLive);
         return { success: true, message: 'No active remote draft; loaded latest live snapshot.' };
       }
 
-      const res = await fetch('/api/draft', {
-        cache: 'no-store',
-        headers: { ...getCmsAuthHeaders() },
-      });
+      const [res, liveRes] = await Promise.all([
+        fetch('/api/draft', {
+          cache: 'no-store',
+          headers: { ...getCmsAuthHeaders() },
+        }),
+        fetch('/api/content', { cache: 'no-store' }).catch(() => null),
+      ]);
       if (!res.ok) {
         const errData = await res.json().catch(() => null);
         const msg = errData?.error || `Unable to reload draft (HTTP ${res.status})`;
@@ -3113,6 +3425,8 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
       const json = await res.json();
       if (json?.hasDraft && json?.data) {
         const hydratedDraft = hydrateSiteData(json.data);
+        unresolvedConflictReasonRef.current = null;
+        clearDirtyBaselineStorage();
         remoteDraftUpdatedAtRef.current = json.updatedAt || null;
         remoteDraftHashRef.current = json.draftHash || null;
         latestSiteDataRef.current = hydratedDraft;
@@ -3128,19 +3442,46 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
         } catch {
           // ignore
         }
+        safeSetLocalStorage(DRAFT_STORAGE_KEY, JSON.stringify(hydratedDraft));
+        saveToIndexedDB(DRAFT_STORAGE_KEY, hydratedDraft);
         return { success: true, message: 'Reloaded latest remote draft safely.' };
       }
 
+      if (liveRes && liveRes.ok) {
+        const liveJson = await liveRes.json().catch(() => null);
+        if (liveJson?.data) {
+          const hydratedLive = hydrateSiteData(liveJson.data);
+          if (typeof liveJson.updatedAt === 'string' && liveJson.updatedAt.trim()) {
+            authoritativeLiveUpdatedAtRef.current = liveJson.updatedAt.trim();
+          }
+          latestSiteDataRef.current = hydratedLive;
+          setSiteDataState(hydratedLive);
+          setPublishedBaselineJson(JSON.stringify(hydratedLive));
+          safeSetLocalStorage(DRAFT_STORAGE_KEY, JSON.stringify(hydratedLive));
+          saveToIndexedDB(DRAFT_STORAGE_KEY, hydratedLive);
+        }
+      }
+
+      unresolvedConflictReasonRef.current = null;
+      clearDirtyBaselineStorage();
+      remoteDraftUpdatedAtRef.current = null;
+      remoteDraftHashRef.current = null;
+      try {
+        localStorage.removeItem(DRAFT_DIRTY_FLAG_KEY);
+      } catch {
+        // ignore
+      }
       setDraftConflict(null);
+      setSaveErrorMessage(null);
       setSaveStatus('saved');
-      return { success: true, message: 'Remote draft is clean.' };
+      return { success: true, message: 'No active remote draft; loaded latest live snapshot.' };
     } catch (err: any) {
       const msg = err?.message || 'Unable to reload latest remote draft.';
       setSaveStatus('error');
       setSaveErrorMessage(msg);
       return { success: false, message: msg };
     }
-  }, [cancelPendingAutoSave, storageBackend, getCmsAuthHeaders]);
+  }, [cancelPendingAutoSave, storageBackend, getCmsAuthHeaders, clearDirtyBaselineStorage]);
 
   const overwriteRemoteDraftWithMine = useCallback(async () => {
     if (!isAuthorizedRef.current) {
@@ -3157,6 +3498,8 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
     cancelPendingAutoSave();
 
     const clearLocalDraftStorage = async () => {
+      unresolvedConflictReasonRef.current = null;
+      clearDirtyBaselineStorage();
       await removeFromIndexedDB(DRAFT_STORAGE_KEY);
       try {
         localStorage.removeItem(DRAFT_STORAGE_KEY);
@@ -3175,6 +3518,7 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
         return { success: false, message: msg };
       }
 
+      let fetchedLiveUpdatedAt: string | null = null;
       const discardResult = await executeSafeDraftDiscard({
         storageBackend: 'supabase',
         isAuthorized: isAuthorizedRef.current,
@@ -3194,11 +3538,14 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
         fetchAuthoritativeLive: async () => {
           const { data: row, error } = await supabase
             .from('site_content')
-            .select('data')
+            .select('data, updated_at')
             .eq('id', SUPABASE_SITE_ROW_ID)
             .maybeSingle();
           if (error) {
             return { found: false, error: error.message };
+          }
+          if (typeof row?.updated_at === 'string' && row.updated_at.trim()) {
+            fetchedLiveUpdatedAt = row.updated_at.trim();
           }
           return { found: Boolean(row?.data), data: (row?.data as Partial<SiteData>) || null };
         },
@@ -3212,8 +3559,12 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
         return { success: false, message: discardResult.message };
       }
 
+      unresolvedConflictReasonRef.current = null;
       remoteDraftUpdatedAtRef.current = null;
       remoteDraftHashRef.current = null;
+      if (fetchedLiveUpdatedAt) {
+        authoritativeLiveUpdatedAtRef.current = fetchedLiveUpdatedAt;
+      }
       setDraftConflict(null);
       setSaveErrorMessage(null);
 
@@ -3239,13 +3590,21 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
       return { success: true, message: discardResult.message };
     }
 
+    let fetchedExpressLiveUpdatedAt: string | null = null;
     const discardResult = await executeSafeDraftDiscard({
       storageBackend: 'server',
       isAuthorized: isAuthorizedRef.current,
       discardRemote: async () => {
         const res = await fetch('/api/draft', {
           method: 'DELETE',
-          headers: { ...getCmsAuthHeaders() },
+          headers: {
+            'Content-Type': 'application/json',
+            ...getCmsAuthHeaders(),
+          },
+          body: JSON.stringify({
+            expectedUpdatedAt: remoteDraftUpdatedAtRef.current,
+            expectedDraftHash: remoteDraftHashRef.current,
+          }),
         });
         if (!res.ok) {
           const errData = await res.json().catch(() => null);
@@ -3262,6 +3621,9 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
           return { found: false, error: `HTTP ${res.status}` };
         }
         const json = await res.json();
+        if (typeof json?.updatedAt === 'string' && json.updatedAt.trim()) {
+          fetchedExpressLiveUpdatedAt = json.updatedAt.trim();
+        }
         return { found: Boolean(json?.data), data: json?.data || null };
       },
       clearLocalDraftStorage,
@@ -3274,8 +3636,12 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
       return { success: false, message: discardResult.message };
     }
 
+    unresolvedConflictReasonRef.current = null;
     remoteDraftUpdatedAtRef.current = null;
     remoteDraftHashRef.current = null;
+    if (fetchedExpressLiveUpdatedAt) {
+      authoritativeLiveUpdatedAtRef.current = fetchedExpressLiveUpdatedAt;
+    }
     setDraftConflict(null);
     setSaveErrorMessage(null);
 
@@ -3299,7 +3665,7 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setPublishedBaselineJson(DEFAULT_SITE_DATA_JSON);
     setSaveStatus('saved');
     return { success: true, message: discardResult.message };
-  }, [cancelPendingAutoSave, storageBackend, getCmsAuthHeaders]);
+  }, [cancelPendingAutoSave, storageBackend, getCmsAuthHeaders, clearDirtyBaselineStorage]);
 
   const discardDraft = useCallback(() => {
     return syncWithCodebase();
@@ -3337,6 +3703,10 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
     if (!isAuthorizedRef.current) {
       return { success: false, message: 'Administrator authentication required.' };
     }
+    const entryConflict = blockIfUnresolvedConflict(false);
+    if (entryConflict) {
+      return { success: false, message: entryConflict };
+    }
     if (isPublishingRef.current) {
       return {
         success: false,
@@ -3353,6 +3723,11 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
       await draftSaveQueueRef.current.waitIdle();
       if (inFlightDraftSaveRef.current) {
         await inFlightDraftSaveRef.current.catch(() => null);
+      }
+
+      const settledConflict = blockIfUnresolvedConflict(false);
+      if (settledConflict) {
+        return { success: false, message: settledConflict };
       }
 
       const publishStartEpoch = draftEditEpochRef.current;
@@ -3372,8 +3747,15 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
       if (result.success) {
         const publishedAtDate = result.publishedAt ? new Date(result.publishedAt) : new Date();
+        const publishedAtIso =
+          typeof result.publishedAt === 'string' && result.publishedAt.trim()
+            ? result.publishedAt.trim()
+            : publishedAtDate.toISOString();
         lastLocalEditTimestampRef.current = Date.now();
         hasAuthoritativeRemoteRef.current = true;
+        authoritativeLiveUpdatedAtRef.current = publishedAtIso;
+        unresolvedConflictReasonRef.current = null;
+        setDraftConflict(null);
         writePublicLiveCache(cleanSnapshot);
         setPublishedBaselineJson(JSON.stringify(cleanSnapshot));
         lastPublishedEpochRef.current = publishStartEpoch;
@@ -3384,6 +3766,7 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
         if (!hasNewerLocalEdits && isDraftConfirmedCleared) {
           remoteDraftUpdatedAtRef.current = null;
           remoteDraftHashRef.current = null;
+          clearDirtyBaselineStorage();
           latestSiteDataRef.current = cleanSnapshot;
           setSiteDataState(cleanSnapshot);
           setUndoStack([]);
@@ -3431,14 +3814,27 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
       return result;
     } finally {
       isPublishingRef.current = false;
-      if (preserveNewerEditsAfterPublish && isAuthorizedRef.current) {
+      if (
+        preserveNewerEditsAfterPublish &&
+        isAuthorizedRef.current &&
+        !unresolvedConflictReasonRef.current
+      ) {
         void saveDraftToRemote(latestSiteDataRef.current, {
           fromPublish: true,
           epoch: draftEditEpochRef.current,
         });
       }
     }
-  }, [storageBackend, adminEmail, cancelPendingAutoSave, saveDraftToRemote, saveToServer, getCmsAuthHeaders]);
+  }, [
+    storageBackend,
+    adminEmail,
+    cancelPendingAutoSave,
+    saveDraftToRemote,
+    saveToServer,
+    getCmsAuthHeaders,
+    blockIfUnresolvedConflict,
+    clearDirtyBaselineStorage,
+  ]);
 
   const openEditor = useCallback(
     (tab?: EditorTab, projectId?: string | null) => {

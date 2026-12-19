@@ -20,13 +20,17 @@ import {
 import {
   computeSubmissionHash,
   computeSubmissionWindow,
-  escapeEmailHtml,
   isLocalDevHostname,
   isUuid,
-  sanitizeSingleLineHeader,
   validateEnquiryPayload,
 } from './src/utils/enquiryValidation.ts';
-import { buildEnquiryNotificationSubject } from './src/utils/brandAudit.ts';
+import {
+  classifyNotificationRetryEligibility,
+  dispatchEnquiryEmailAndPersistOutcome,
+  executeAtomicEnquiryRetry,
+  verifySupabaseCmsAdminSession,
+  type ServiceEnquiryRecord,
+} from './src/lib/enquiryRetryService.ts';
 import {
   SITE_CONFIG,
   NAV_LINKS,
@@ -110,6 +114,7 @@ const DATA_FILE = path.join(DATA_DIR, 'site-content.json');
 const DRAFT_DATA_FILE = path.join(DATA_DIR, 'site-content-draft.json');
 const MEDIA_LIBRARY_FILE = path.join(DATA_DIR, 'media-library.json');
 const ADMIN_CREDENTIAL_FILE = path.join(DATA_DIR, 'cms-admin.json');
+const DEV_ENQUIRIES_FILE = path.join(DATA_DIR, 'dev-enquiries.json');
 const UPLOADS_DIR = path.resolve(process.cwd(), 'public/assets/uploads');
 
 if (!fs.existsSync(DATA_DIR)) {
@@ -533,14 +538,17 @@ app.get('/api/public-config', (_req: Request, res: Response) => {
 });
 
 // 0a. Public Enquiry Persistence & Verified Notification Endpoints (/api/enquiry, /api/enquiry-retry)
-const VERIFIED_RESEND_FROM =
-  'SGS AI Group — Website Enquiries <enquiries@notify.sgsaigroup.com>';
 const enquiryIpWindows = new Map<string, number[]>();
 const enquiryDedupeHashes = new Map<string, number>();
 const usedTurnstileTokens = new Map<string, number>();
 
-interface ServerEnquiryRow {
+type ServerEnquiryRow = ServiceEnquiryRecord;
+
+const VALID_DEV_ENQUIRY_STATUSES = new Set(['new', 'contacted', 'qualified', 'archived']);
+
+interface LocalDevEnquiryFixture {
   id: string;
+  created_at: string;
   name: string;
   email: string;
   phone_or_whatsapp: string | null;
@@ -551,171 +559,151 @@ interface ServerEnquiryRow {
   utm_source: string | null;
   utm_medium: string | null;
   utm_campaign: string | null;
-  notification_status?: string;
-  notification_attempts?: number;
-  notification_error?: string | null;
+  status: 'new' | 'contacted' | 'qualified' | 'archived';
+  notification_status: 'pending' | 'sent' | 'failed' | 'skipped';
+  notification_attempts: number;
+  notification_last_attempt_at: string | null;
+  notification_sent_at: string | null;
+  notification_message_id: string | null;
+  notification_error: string | null;
 }
 
-async function sendEnquiryNotificationAndRecordServer(params: {
-  enquiry: ServerEnquiryRow;
-  resendKey: string;
-  notifyEmail: string;
-  supabaseOrigin: string;
-  serviceRoleKey: string;
-}): Promise<{ ok: boolean; status: 'sent' | 'failed'; messageId?: string; error?: string }> {
-  const { enquiry, resendKey, notifyEmail, supabaseOrigin, serviceRoleKey } = params;
-  const attemptAt = new Date().toISOString();
-  const nextAttempts = (enquiry.notification_attempts ?? 0) + 1;
-  const safeSubject = sanitizeSingleLineHeader(
-    buildEnquiryNotificationSubject(enquiry),
-    160
-  );
-  const safeReplyTo = sanitizeSingleLineHeader(enquiry.email, 254);
+function buildSeedDevEnquiries(): LocalDevEnquiryFixture[] {
+  const now = Date.now();
+  const day = 24 * 60 * 60 * 1000;
+  return [
+    {
+      id: '00000000-0000-4000-8000-000000000101',
+      created_at: new Date(now - 2 * 60 * 60 * 1000).toISOString(),
+      name: 'Haris Iskandar (Sample Dev)',
+      email: 'haris.sample@example.my',
+      phone_or_whatsapp: '+60123456789',
+      engagement_pathway: 'Brand & AI Growth Sprint',
+      service_category: 'AI Business Applications & Workflows',
+      message: 'Local development sample enquiry: interested in automating quotation intake and WhatsApp customer follow-up for our regional distributor team.',
+      source_page: '/services/ai-business-applications-malaysia',
+      utm_source: 'linkedin',
+      utm_medium: 'paid-social',
+      utm_campaign: 'sme-ai-q4',
+      status: 'new',
+      notification_status: 'sent',
+      notification_attempts: 1,
+      notification_last_attempt_at: new Date(now - 2 * 60 * 60 * 1000).toISOString(),
+      notification_sent_at: new Date(now - 2 * 60 * 60 * 1000).toISOString(),
+      notification_message_id: 'dev_msg_101',
+      notification_error: null,
+    },
+    {
+      id: '00000000-0000-4000-8000-000000000102',
+      created_at: new Date(now - 1 * day - 4 * 60 * 60 * 1000).toISOString(),
+      name: 'Mei Ling Tan (Sample Dev)',
+      email: 'meiling.sample@example.my',
+      phone_or_whatsapp: '01122334455',
+      engagement_pathway: 'Full Brand Strategy & Repositioning',
+      service_category: 'Brand Strategy & Positioning',
+      message: 'Local development sample enquiry: looking to reposition our B2B industrial brand ahead of regional expansion across Malaysia and Singapore.',
+      source_page: '/services/brand-strategy-malaysia',
+      utm_source: 'google',
+      utm_medium: 'cpc',
+      utm_campaign: 'brand-strategy-my',
+      status: 'contacted',
+      notification_status: 'failed',
+      notification_attempts: 1,
+      notification_last_attempt_at: new Date(now - 1 * day - 4 * 60 * 60 * 1000).toISOString(),
+      notification_sent_at: null,
+      notification_message_id: null,
+      notification_error: 'Simulated dev transport timeout',
+    },
+    {
+      id: '00000000-0000-4000-8000-000000000103',
+      created_at: new Date(now - 3 * day).toISOString(),
+      name: 'Prakash Nair (Sample Dev)',
+      email: 'prakash.sample@example.my',
+      phone_or_whatsapp: '+60198887766',
+      engagement_pathway: 'Digital Campaign & Film Production',
+      service_category: 'AI Commercial Film & Showreel Production',
+      message: 'Local development sample enquiry: seeking a high-impact launch film and digital campaign asset suite for an engineering flagship milestone.',
+      source_page: '/industries/sewerage-engineering',
+      utm_source: null,
+      utm_medium: null,
+      utm_campaign: null,
+      status: 'qualified',
+      notification_status: 'sent',
+      notification_attempts: 1,
+      notification_last_attempt_at: new Date(now - 3 * day).toISOString(),
+      notification_sent_at: new Date(now - 3 * day).toISOString(),
+      notification_message_id: 'dev_msg_103',
+      notification_error: null,
+    },
+    {
+      id: '00000000-0000-4000-8000-000000000104',
+      created_at: new Date(now - 6 * day).toISOString(),
+      name: 'Nadia Rahman (Sample Dev)',
+      email: 'nadia.sample@example.my',
+      phone_or_whatsapp: null,
+      engagement_pathway: 'Advisory Retainer',
+      service_category: 'Practical AI Systems Consulting',
+      message: 'Local development sample enquiry: exploring internal AI knowledge retrieval and compliance workflow review with privacy-first guardrails.',
+      source_page: null,
+      utm_source: null,
+      utm_medium: null,
+      utm_campaign: null,
+      status: 'new',
+      notification_status: 'skipped',
+      notification_attempts: 0,
+      notification_last_attempt_at: null,
+      notification_sent_at: null,
+      notification_message_id: null,
+      notification_error: null,
+    },
+    {
+      id: '00000000-0000-4000-8000-000000000105',
+      created_at: new Date(now - 7 * day).toISOString(),
+      name: 'Farid Zulkifli (Sample Dev)',
+      email: 'farid.sample@example.my',
+      phone_or_whatsapp: '+60175554433',
+      engagement_pathway: 'Strategic Brand & Web Architecture',
+      service_category: 'Web & Commerce Platforms',
+      message: 'Local development sample enquiry: definitive Resend 422 validation failure fixture safe for manual retry.',
+      source_page: '/services/brand-strategy-malaysia',
+      utm_source: null,
+      utm_medium: null,
+      utm_campaign: null,
+      status: 'new',
+      notification_status: 'failed',
+      notification_attempts: 1,
+      notification_last_attempt_at: new Date(now - 7 * day).toISOString(),
+      notification_sent_at: null,
+      notification_message_id: null,
+      notification_error: 'Resend HTTP 422: validation_error sender configuration check',
+    },
+  ];
+}
 
-  const plainText =
-    `SGS AI Group — Verified Website Enquiry\n` +
-    `Reference ID: ${enquiry.id}\n\n` +
-    `Name: ${enquiry.name}\n` +
-    `Email: ${enquiry.email}\n` +
-    `WhatsApp/Phone: ${enquiry.phone_or_whatsapp || 'Not provided'}\n` +
-    `Engagement Scope: ${enquiry.engagement_pathway || 'Not specified'}\n` +
-    `Objective: ${enquiry.service_category}\n` +
-    (enquiry.source_page ? `Landing Page: ${enquiry.source_page}\n` : '') +
-    (enquiry.utm_source
-      ? `Campaign Source: ${enquiry.utm_source}${enquiry.utm_medium ? ` / ${enquiry.utm_medium}` : ''}${enquiry.utm_campaign ? ` (${enquiry.utm_campaign})` : ''}\n`
-      : '') +
-    `\nProject Brief:\n${enquiry.message}\n`;
-
-  const htmlBody =
-    `<div style="font-family:Inter,Arial,sans-serif;color:#101318;line-height:1.5;max-width:640px;">` +
-    `<h2 style="margin:0 0 12px;font-size:18px;">New Website Enquiry — SGS AI Group</h2>` +
-    `<p style="margin:0 0 16px;font-size:12px;color:#64748B;">Reference ID: <code>${escapeEmailHtml(enquiry.id)}</code></p>` +
-    `<table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:16px;">` +
-    `<tr><td style="padding:6px 8px;border:1px solid #E2E8F0;font-weight:600;">Name</td><td style="padding:6px 8px;border:1px solid #E2E8F0;">${escapeEmailHtml(enquiry.name)}</td></tr>` +
-    `<tr><td style="padding:6px 8px;border:1px solid #E2E8F0;font-weight:600;">Email</td><td style="padding:6px 8px;border:1px solid #E2E8F0;">${escapeEmailHtml(enquiry.email)}</td></tr>` +
-    `<tr><td style="padding:6px 8px;border:1px solid #E2E8F0;font-weight:600;">WhatsApp / Phone</td><td style="padding:6px 8px;border:1px solid #E2E8F0;">${escapeEmailHtml(enquiry.phone_or_whatsapp || 'Not provided')}</td></tr>` +
-    `<tr><td style="padding:6px 8px;border:1px solid #E2E8F0;font-weight:600;">Engagement Scope</td><td style="padding:6px 8px;border:1px solid #E2E8F0;">${escapeEmailHtml(enquiry.engagement_pathway || 'Not specified')}</td></tr>` +
-    `<tr><td style="padding:6px 8px;border:1px solid #E2E8F0;font-weight:600;">Objective</td><td style="padding:6px 8px;border:1px solid #E2E8F0;">${escapeEmailHtml(enquiry.service_category)}</td></tr>` +
-    `</table>` +
-    `<div style="padding:12px 14px;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:6px;white-space:pre-wrap;font-size:13px;">${escapeEmailHtml(enquiry.message)}</div>` +
-    `</div>`;
-
-  let status: 'sent' | 'failed' = 'failed';
-  let messageId: string | undefined;
-  let errorText: string | undefined;
-
-  const idempotencyKey =
-    (enquiry.notification_attempts ?? 0) > 0 &&
-    typeof enquiry.notification_error === 'string' &&
-    enquiry.notification_error.startsWith('Resend HTTP ')
-      ? `enquiry-${enquiry.id}-attempt-${nextAttempts}`
-      : `enquiry-${enquiry.id}`;
-
+function readDevEnquiries(): LocalDevEnquiryFixture[] {
+  if (isProd) return [];
   try {
-    const resendRes = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${resendKey}`,
-        'Content-Type': 'application/json',
-        'Idempotency-Key': idempotencyKey,
-      },
-      body: JSON.stringify({
-        from: VERIFIED_RESEND_FROM,
-        to: [notifyEmail],
-        reply_to: safeReplyTo,
-        subject: safeSubject,
-        text: plainText,
-        html: htmlBody,
-      }),
-    });
-
-    if (resendRes.ok) {
-      const resendData = (await resendRes.json().catch(() => ({}))) as { id?: string };
-      status = 'sent';
-      messageId = typeof resendData.id === 'string' ? resendData.id.slice(0, 120) : undefined;
-    } else {
-      const errBody = await resendRes.text().catch(() => '');
-      errorText = `Resend HTTP ${resendRes.status}${errBody ? `: ${errBody.slice(0, 320)}` : ''}`.slice(0, 500);
+    if (fs.existsSync(DEV_ENQUIRIES_FILE)) {
+      const raw = fs.readFileSync(DEV_ENQUIRIES_FILE, 'utf-8');
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        return parsed as LocalDevEnquiryFixture[];
+      }
     }
-  } catch (err) {
-    errorText = (err instanceof Error ? err.message : 'Resend network error').slice(0, 500);
-  }
-
-  try {
-    await fetch(
-      `${supabaseOrigin}/rest/v1/contact_enquiries?id=eq.${encodeURIComponent(enquiry.id)}`,
-      {
-        method: 'PATCH',
-        headers: {
-          apikey: serviceRoleKey,
-          Authorization: `Bearer ${serviceRoleKey}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          notification_status: status,
-          notification_attempts: nextAttempts,
-          notification_last_attempt_at: attemptAt,
-          notification_sent_at: status === 'sent' ? attemptAt : null,
-          notification_message_id: status === 'sent' ? messageId || null : null,
-          notification_error: status === 'sent' ? null : errorText || 'Email dispatch failed',
-        }),
-      }
-    );
   } catch {
-    // Non-fatal: never delete or fail enquiry on status update issue
+    // fall back to fresh seed
   }
-
-  return { ok: status === 'sent', status, messageId, error: errorText };
+  const seeded = buildSeedDevEnquiries();
+  atomicWriteFileSync(DEV_ENQUIRIES_FILE, JSON.stringify(seeded, null, 2));
+  return seeded;
 }
 
-async function verifySupabaseAdminBearerServer(
-  req: Request,
-  supabaseOrigin: string,
-  serviceRoleKey: string
-): Promise<boolean> {
-  if (!supabaseOrigin || !serviceRoleKey) return false;
-  const authHeader = typeof req.headers.authorization === 'string' ? req.headers.authorization.trim() : '';
-  if (!authHeader.startsWith('Bearer ')) return false;
-  const jwt = authHeader.slice(7).trim();
-  if (!jwt) return false;
-
-  const anonKey = (
-    process.env.VITE_SUPABASE_ANON_KEY ||
-    process.env.SUPABASE_ANON_KEY ||
-    ''
-  ).trim();
-
-  try {
-    const userRes = await fetch(`${supabaseOrigin}/auth/v1/user`, {
-      method: 'GET',
-      headers: {
-        apikey: anonKey || serviceRoleKey,
-        Authorization: `Bearer ${jwt}`,
-      },
-    });
-    if (!userRes.ok) return false;
-    const userJson = (await userRes.json()) as { email?: string };
-    const email = typeof userJson.email === 'string' ? userJson.email.trim().toLowerCase() : '';
-    if (!email) return false;
-
-    const adminRes = await fetch(
-      `${supabaseOrigin}/rest/v1/cms_admins?email=ilike.${encodeURIComponent(email)}&select=email`,
-      {
-        method: 'GET',
-        headers: {
-          apikey: serviceRoleKey,
-          Authorization: `Bearer ${serviceRoleKey}`,
-          Accept: 'application/json',
-        },
-      }
-    );
-    if (!adminRes.ok) return false;
-    const admins = (await adminRes.json()) as Array<{ email?: string }>;
-    return Array.isArray(admins) && admins.length > 0;
-  } catch {
-    return false;
-  }
+function writeDevEnquiries(rows: LocalDevEnquiryFixture[]): void {
+  if (isProd) return;
+  atomicWriteFileSync(DEV_ENQUIRIES_FILE, JSON.stringify(rows, null, 2));
 }
+
+// Notification dispatch, idempotency, timeout handling, and strict is_cms_admin() RPC verification live in src/lib/enquiryRetryService.ts
 
 app.post('/api/enquiry', async (req: Request, res: Response) => {
   const validation = validateEnquiryPayload(req.body);
@@ -986,12 +974,15 @@ app.post('/api/enquiry', async (req: Request, res: Response) => {
     enquiryDedupeHashes.set(dedupeKey, now);
 
     if (insertedRow && resendKey && notifyEmail) {
-      void sendEnquiryNotificationAndRecordServer({
+      void dispatchEnquiryEmailAndPersistOutcome({
         enquiry: insertedRow,
         resendKey,
         notifyEmail,
         supabaseOrigin,
         serviceRoleKey,
+        expectedStatus: 'pending',
+        expectedAttempts: 0,
+        nextAttempts: 1,
       });
     }
 
@@ -1017,17 +1008,28 @@ app.post('/api/enquiry-retry', async (req: Request, res: Response) => {
     process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || ''
   );
   const serviceRoleKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  const anonKey = (
+    process.env.VITE_SUPABASE_ANON_KEY ||
+    process.env.SUPABASE_ANON_KEY ||
+    ''
+  ).trim();
 
-  if (!supabaseOrigin || !serviceRoleKey) {
+  if (!supabaseOrigin || !serviceRoleKey || !anonKey) {
     res.status(503).json({ success: false, error: 'Server Supabase configuration missing.' });
     return;
   }
 
-  const authorized =
-    isAuthorizedCmsRequest(req) ||
-    (await verifySupabaseAdminBearerServer(req, supabaseOrigin, serviceRoleKey));
-  if (!authorized) {
-    res.status(401).json({ success: false, error: 'Unauthorized: CMS admin token required.' });
+  const adminAuth = await verifySupabaseCmsAdminSession({
+    authorizationHeader:
+      typeof req.headers.authorization === 'string' ? req.headers.authorization : null,
+    supabaseOrigin,
+    anonKey,
+  });
+  if (!adminAuth.ok) {
+    res.status(adminAuth.httpStatus).json({
+      success: false,
+      error: adminAuth.reason || 'Unauthorized: CMS admin token required.',
+    });
     return;
   }
 
@@ -1047,52 +1049,121 @@ app.post('/api/enquiry-retry', async (req: Request, res: Response) => {
   }
 
   try {
-    const rowRes = await fetch(
-      `${supabaseOrigin}/rest/v1/contact_enquiries?id=eq.${encodeURIComponent(req.body.enquiryId)}&select=*`,
-      {
-        method: 'GET',
-        headers: {
-          apikey: serviceRoleKey,
-          Authorization: `Bearer ${serviceRoleKey}`,
-          Accept: 'application/json',
-        },
-      }
-    );
-    if (!rowRes.ok) {
-      res.status(502).json({ success: false, error: 'Unable to load enquiry record.' });
-      return;
-    }
-    const rows = (await rowRes.json()) as ServerEnquiryRow[];
-    const enquiry = Array.isArray(rows) ? rows[0] : null;
-    if (!enquiry) {
-      res.status(404).json({ success: false, error: 'Enquiry not found.' });
-      return;
-    }
-    if (enquiry.notification_status === 'sent') {
-      res.status(200).json({
-        success: true,
-        alreadySent: true,
-        notification_status: 'sent',
-      });
-      return;
-    }
-
-    const result = await sendEnquiryNotificationAndRecordServer({
-      enquiry,
-      resendKey,
-      notifyEmail,
+    const outcome = await executeAtomicEnquiryRetry({
+      enquiryId: req.body.enquiryId,
       supabaseOrigin,
       serviceRoleKey,
+      resendKey,
+      notifyEmail,
     });
-    res.status(result.ok ? 200 : 502).json({
-      success: result.ok,
-      notification_status: result.status,
-      notification_message_id: result.messageId || null,
-      error: result.error || null,
+    res.status(outcome.httpStatus).json({
+      success: outcome.ok,
+      alreadySent: outcome.alreadySent,
+      code: outcome.code,
+      reconciliationRequired: outcome.reconciliationRequired,
+      sentByProvider: outcome.sentByProvider,
+      notification_status: outcome.status,
+      notification_message_id: outcome.messageId || null,
+      error: outcome.error || null,
     });
   } catch {
     res.status(502).json({ success: false, error: 'Unable to retry email notification.' });
   }
+});
+
+// Isolated local development enquiries workspace endpoints (disabled in production)
+app.get('/api/admin/dev-enquiries', requireCmsAuth, (req: Request, res: Response) => {
+  if (isProd) {
+    res.status(403).json({
+      success: false,
+      error: 'Development enquiry endpoints are disabled in production.',
+    });
+    return;
+  }
+  res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+  res.json({
+    success: true,
+    items: readDevEnquiries(),
+  });
+});
+
+app.patch('/api/admin/dev-enquiries/:id/status', requireCmsAuth, (req: Request, res: Response) => {
+  if (isProd) {
+    res.status(403).json({
+      success: false,
+      error: 'Development enquiry endpoints are disabled in production.',
+    });
+    return;
+  }
+  const { id } = req.params;
+  const nextStatus = typeof req.body?.status === 'string' ? req.body.status.trim() : '';
+  if (!isUuid(id) || !VALID_DEV_ENQUIRY_STATUSES.has(nextStatus)) {
+    res.status(400).json({ success: false, error: 'Valid enquiry UUID and pipeline status required.' });
+    return;
+  }
+  const rows = readDevEnquiries();
+  const idx = rows.findIndex((row) => row.id === id);
+  if (idx === -1) {
+    res.status(404).json({ success: false, error: 'Development enquiry not found.' });
+    return;
+  }
+  rows[idx] = {
+    ...rows[idx],
+    status: nextStatus as LocalDevEnquiryFixture['status'],
+  };
+  writeDevEnquiries(rows);
+  res.json({ success: true, item: rows[idx] });
+});
+
+app.post('/api/admin/dev-enquiries/:id/retry-dev', requireCmsAuth, (req: Request, res: Response) => {
+  if (isProd) {
+    res.status(403).json({
+      success: false,
+      error: 'Development enquiry endpoints are disabled in production.',
+    });
+    return;
+  }
+  const { id } = req.params;
+  if (!isUuid(id)) {
+    res.status(400).json({ success: false, error: 'Valid enquiry UUID required.' });
+    return;
+  }
+  const rows = readDevEnquiries();
+  const idx = rows.findIndex((row) => row.id === id);
+  if (idx === -1) {
+    res.status(404).json({ success: false, error: 'Development enquiry not found.' });
+    return;
+  }
+  const existing = rows[idx];
+  const eligibility = classifyNotificationRetryEligibility(existing);
+  if (eligibility.reasonKind === 'already_sent') {
+    res.status(200).json({ success: true, alreadySent: true, item: existing });
+    return;
+  }
+  if (!eligibility.retryable) {
+    res.status(409).json({
+      success: false,
+      reconciliationRequired: eligibility.reconciliationRequired,
+      code: eligibility.reconciliationRequired ? 'RECONCILIATION_REQUIRED' : 'RETRY_IN_PROGRESS',
+      error:
+        eligibility.reason ||
+        'Only definitively failed or skipped development notifications may be retried.',
+    });
+    return;
+  }
+  const nowIso = new Date().toISOString();
+  const attempts = (existing.notification_attempts || 0) + 1;
+  rows[idx] = {
+    ...existing,
+    notification_status: 'sent',
+    notification_attempts: attempts,
+    notification_last_attempt_at: nowIso,
+    notification_sent_at: nowIso,
+    notification_message_id: `dev_retry_${attempts}_${id.slice(-4)}`,
+    notification_error: null,
+  };
+  writeDevEnquiries(rows);
+  res.json({ success: true, item: rows[idx] });
 });
 
 // 0b. Local Express Admin Auth Endpoints (used when Supabase is not configured)
@@ -1106,6 +1177,13 @@ app.get('/api/auth/status', (req: Request, res: Response) => {
 });
 
 app.post('/api/auth/setup', (req: Request, res: Response) => {
+  if (isProd) {
+    res.status(403).json({
+      success: false,
+      error: 'Local CMS passcode setup is disabled in production.',
+    });
+    return;
+  }
   const remoteAddress = req.socket.remoteAddress || '';
   const isLoopback =
     remoteAddress === '127.0.0.1' ||
@@ -1235,19 +1313,32 @@ app.get('/api/content', (req: Request, res: Response) => {
   res.setHeader('Expires', '0');
 
   const content = loadContentFromDisk();
+  let updatedAt: string | null = null;
+  try {
+    if (fs.existsSync(DATA_FILE)) {
+      updatedAt = fs.statSync(DATA_FILE).mtime.toISOString();
+    }
+  } catch {
+    updatedAt = null;
+  }
   res.json({
     success: true,
     version: contentVersion,
+    updatedAt,
     data: content,
   });
 });
 
-// 3. POST /api/content - Protected live CMS persistence
+// 3. POST /api/content - Protected live CMS persistence (disabled in production)
 app.post('/api/content', requireCmsAuth, (req: Request, res: Response) => {
   if (isProd) {
-    res.status(503).json({ success: false, error: 'Local CMS mutation is disabled in production. Use the authorized Supabase publishing workflow.' });
+    res.status(403).json({
+      success: false,
+      error: 'Express filesystem content mutations are disabled in production.',
+    });
     return;
   }
+
   const payload = req.body?.content || req.body?.data || req.body;
   if (!payload || typeof payload !== 'object' || !payload.hero || !Array.isArray(payload.caseStudies)) {
     res.status(400).json({
@@ -1259,11 +1350,20 @@ app.post('/api/content', requireCmsAuth, (req: Request, res: Response) => {
 
   try {
     const updatedVersion = saveContentToDisk(payload);
+    let updatedAt = new Date().toISOString();
+    try {
+      if (fs.existsSync(DATA_FILE)) {
+        updatedAt = fs.statSync(DATA_FILE).mtime.toISOString();
+      }
+    } catch {
+      // use fallback timestamp
+    }
     res.json({
       success: true,
       message: 'Successfully saved to server 24/7 live storage.',
       version: updatedVersion,
-      savedAt: new Date().toISOString(),
+      updatedAt,
+      savedAt: updatedAt,
     });
   } catch (err: any) {
     res.status(500).json({
@@ -1273,8 +1373,15 @@ app.post('/api/content', requireCmsAuth, (req: Request, res: Response) => {
   }
 });
 
-// 3b. Protected CMS Draft Endpoints (keeps live site clean until Publish Live)
+// 3b. Protected CMS Draft Endpoints (keeps live site clean until Publish Live; disabled in production)
 app.get('/api/draft', requireCmsAuth, (req: Request, res: Response) => {
+  if (isProd) {
+    res.status(403).json({
+      success: false,
+      error: 'Express filesystem draft endpoints are disabled in production.',
+    });
+    return;
+  }
   res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
   const draft = loadDraftFromDisk();
   res.json({
@@ -1288,9 +1395,13 @@ app.get('/api/draft', requireCmsAuth, (req: Request, res: Response) => {
 
 app.post('/api/draft', requireCmsAuth, (req: Request, res: Response) => {
   if (isProd) {
-    res.status(503).json({ success: false, error: 'Local CMS mutation is disabled in production. Use the authorized Supabase publishing workflow.' });
+    res.status(403).json({
+      success: false,
+      error: 'Express filesystem draft mutations are disabled in production.',
+    });
     return;
   }
+
   const payload = req.body?.content || req.body?.data || req.body;
   if (!payload || typeof payload !== 'object' || !payload.hero || !Array.isArray(payload.caseStudies)) {
     res.status(400).json({
@@ -1298,6 +1409,51 @@ app.post('/api/draft', requireCmsAuth, (req: Request, res: Response) => {
       error: 'Invalid draft payload: SiteData must contain hero and caseStudies array.',
     });
     return;
+  }
+
+  const expectedUpdatedAt =
+    typeof req.body?.expectedUpdatedAt === 'string' && req.body.expectedUpdatedAt.trim()
+      ? req.body.expectedUpdatedAt.trim()
+      : null;
+  const expectedDraftHash =
+    typeof req.body?.expectedDraftHash === 'string' && req.body.expectedDraftHash.trim()
+      ? req.body.expectedDraftHash.trim()
+      : null;
+  const forceOverwrite = Boolean(req.body?.forceOverwrite);
+
+  const existingDraft = loadDraftFromDisk();
+  if (!forceOverwrite) {
+    if (existingDraft.exists) {
+      if (!expectedDraftHash || expectedDraftHash !== existingDraft.draftHash) {
+        res.status(409).json({
+          success: false,
+          conflict: true,
+          code: 'DRAFT_CONFLICT',
+          error: 'Draft conflict: remote local draft hash changed or is missing. Reload before saving.',
+        });
+        return;
+      }
+      if (
+        existingDraft.updatedAt &&
+        (!expectedUpdatedAt || expectedUpdatedAt !== existingDraft.updatedAt)
+      ) {
+        res.status(409).json({
+          success: false,
+          conflict: true,
+          code: 'DRAFT_CONFLICT',
+          error: 'Draft conflict: a newer local draft revision already exists.',
+        });
+        return;
+      }
+    } else if (expectedUpdatedAt || expectedDraftHash) {
+      res.status(409).json({
+        success: false,
+        conflict: true,
+        code: 'DRAFT_CONFLICT',
+        error: 'Draft conflict: the existing remote draft was published or discarded elsewhere.',
+      });
+      return;
+    }
   }
 
   try {
@@ -1316,23 +1472,75 @@ app.post('/api/draft', requireCmsAuth, (req: Request, res: Response) => {
   }
 });
 
-app.delete('/api/draft', requireCmsAuth, (_req: Request, res: Response) => {
+app.delete('/api/draft', requireCmsAuth, (req: Request, res: Response) => {
   if (isProd) {
-    res.status(503).json({ success: false, error: 'Local CMS mutation is disabled in production. Use the authorized Supabase publishing workflow.' });
+    res.status(403).json({
+      success: false,
+      error: 'Express filesystem draft mutations are disabled in production.',
+    });
     return;
   }
+
+  const expectedUpdatedAt =
+    typeof req.body?.expectedUpdatedAt === 'string' && req.body.expectedUpdatedAt.trim()
+      ? req.body.expectedUpdatedAt.trim()
+      : null;
+  const expectedDraftHash =
+    typeof req.body?.expectedDraftHash === 'string' && req.body.expectedDraftHash.trim()
+      ? req.body.expectedDraftHash.trim()
+      : null;
+
+  const existingDraft = loadDraftFromDisk();
+  if (existingDraft.exists) {
+    if (!expectedDraftHash || expectedDraftHash !== existingDraft.draftHash) {
+      res.status(409).json({
+        success: false,
+        conflict: true,
+        code: 'DRAFT_CONFLICT',
+        error: 'Draft conflict: authoritative draft hash mismatch when discarding draft.',
+      });
+      return;
+    }
+    if (
+      existingDraft.updatedAt &&
+      (!expectedUpdatedAt || expectedUpdatedAt !== existingDraft.updatedAt)
+    ) {
+      res.status(409).json({
+        success: false,
+        conflict: true,
+        code: 'DRAFT_CONFLICT',
+        error: 'Draft conflict: authoritative draft revision timestamp mismatch when discarding draft.',
+      });
+      return;
+    }
+  }
+
   clearDraftOnDisk();
   res.json({ success: true });
 });
 
-// 3c. Protected Local CMS Media Library Catalog Endpoints
+// 3c. Protected Local CMS Media Library Catalog Endpoints (disabled in production)
 app.get('/api/media-library', requireCmsAuth, (_req: Request, res: Response) => {
+  if (isProd) {
+    res.status(403).json({
+      success: false,
+      error: 'Express filesystem media catalog endpoints are disabled in production.',
+    });
+    return;
+  }
   res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
   const items = readLocalMediaLibrary();
   res.json({ success: true, items });
 });
 
 app.post('/api/media-library', requireCmsAuth, (req: Request, res: Response) => {
+  if (isProd) {
+    res.status(403).json({
+      success: false,
+      error: 'Express filesystem media catalog endpoints are disabled in production.',
+    });
+    return;
+  }
   const storagePath = typeof req.body?.storagePath === 'string' ? req.body.storagePath.trim() : '';
   const publicUrl = typeof req.body?.publicUrl === 'string' ? req.body.publicUrl.trim() : storagePath;
   if (!storagePath) {
@@ -1375,6 +1583,13 @@ app.post('/api/media-library', requireCmsAuth, (req: Request, res: Response) => 
 });
 
 app.post('/api/media-library/trash', requireCmsAuth, (req: Request, res: Response) => {
+  if (isProd) {
+    res.status(403).json({
+      success: false,
+      error: 'Express filesystem media catalog endpoints are disabled in production.',
+    });
+    return;
+  }
   const storagePath = typeof req.body?.storagePath === 'string' ? req.body.storagePath.trim() : '';
   if (!storagePath) {
     res.status(400).json({ success: false, error: 'storagePath is required.' });
@@ -1398,6 +1613,13 @@ app.post('/api/media-library/trash', requireCmsAuth, (req: Request, res: Respons
 });
 
 app.post('/api/media-library/restore', requireCmsAuth, (req: Request, res: Response) => {
+  if (isProd) {
+    res.status(403).json({
+      success: false,
+      error: 'Express filesystem media catalog endpoints are disabled in production.',
+    });
+    return;
+  }
   const storagePath = typeof req.body?.storagePath === 'string' ? req.body.storagePath.trim() : '';
   if (!storagePath) {
     res.status(400).json({ success: false, error: 'storagePath is required.' });
@@ -1479,10 +1701,13 @@ app.post('/api/media-library/delete', requireCmsAuth, (req: Request, res: Respon
   res.json({ success: true });
 });
 
-// 4. Protected Codebase Save Endpoint
+// 4. Protected Codebase Save Endpoint (disabled in production)
 app.post('/api/save-content', requireCmsAuth, (req: Request, res: Response) => {
   if (isProd) {
-    res.status(503).json({ success: false, error: 'Local CMS mutation is disabled in production. Use the authorized Supabase publishing workflow.' });
+    res.status(403).json({
+      success: false,
+      error: 'Codebase filesystem writes are disabled in production.',
+    });
     return;
   }
   if (req.body && typeof req.body.tsContent === 'string') {
@@ -1523,8 +1748,15 @@ app.post('/api/save-content', requireCmsAuth, (req: Request, res: Response) => {
   res.status(400).json({ success: false, error: 'Missing valid content in payload.' });
 });
 
-// 5. Protected & Allowlist-Validated Media Upload Handler
+// 5. Protected & Allowlist-Validated Media Upload Handler (disabled in production)
 app.post('/api/upload-media', requireCmsAuth, (req: Request, res: Response) => {
+  if (isProd) {
+    res.status(403).json({
+      success: false,
+      error: 'Express local media uploads are disabled in production.',
+    });
+    return;
+  }
   // Disable Node's default request timeout so large multi-hundred-MB video uploads never drop prematurely
   req.setTimeout(0);
 
@@ -1974,7 +2206,11 @@ async function startServer() {
   });
 }
 
-startServer().catch((err) => {
-  console.error('Fatal error starting server:', err);
-  process.exit(1);
-});
+export { app };
+
+if (process.env.SGS_NO_AUTO_LISTEN !== '1') {
+  startServer().catch((err) => {
+    console.error('Fatal error starting server:', err);
+    process.exit(1);
+  });
+}
